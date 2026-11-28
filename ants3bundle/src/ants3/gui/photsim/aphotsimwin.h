@@ -214,6 +214,8 @@ private slots:
 
     void on_pbConfigureTracks_clicked();
 
+    void on_cobFloodShape_currentIndexChanged(int index);
+
 private:
     APhotonSimSettings & SimSet;
     const AMonitorHub  & MonitorHub;

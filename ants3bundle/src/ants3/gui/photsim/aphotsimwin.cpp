@@ -2521,7 +2521,8 @@ void APhotSimWin::setupFloodGui()
         AFloodProfileUi r; r.Name = "Radial profile"; r.Radial = true; r.Profile = &fs.ProfileRadial; r.cobType = ui->cobFloodTypeS;
         r.ledLambda = ui->ledFloodLambdaS; r.ledSigma = ui->ledFloodSigmaS;
         r.leFormula = ui->leFloodFormulaS; r.sbBins = ui->sbFloodBinsS; r.pbCheck = ui->pbFloodCheckS;
-        r.cobTableMode = ui->cobFloodTableModeS; r.pbLoad = ui->pbFloodLoadS; r.pbShow = ui->pbFloodShowS; r.labTable = ui->labFloodTableS;
+        r.cobTableMode = ui->cobFloodTableModeS; r.pbLoad = ui->pbFloodLoadS; r.pbShow = ui->pbFloodShowS;
+        r.labTable = ui->labFloodTableS;
         r.MeaningCombos = {ui->cobFloodMeaningExpS, ui->cobFloodMeaningFormulaS, ui->cobFloodMeaningTableS};
         FloodProfileUis.push_back(r);
     }
@@ -2651,7 +2652,6 @@ void APhotSimWin::updateFloodGui()
 
     ui->cobFloodShape->setCurrentIndex(static_cast<int>(fs.Shape));   // emits currentIndexChanged: the .ui switches the pages
     ui->cobFloodAxis->setCurrentIndex(static_cast<int>(fs.Axis));
-    ui->labFloodSecondRow->setText(fs.Shape == AFloodSettings::Box ? "Size:" : "Diameter:");
 
     ui->ledFloodCenterX->setText(floodNumOrStr(fs.X0, fs.X0Str));
     ui->ledFloodCenterY->setText(floodNumOrStr(fs.Y0, fs.Y0Str));
@@ -2683,6 +2683,8 @@ void APhotSimWin::updateFloodGui()
         r.cobTableMode->setCurrentIndex(p.TableMode == AFloodProfile::Points ? 0 : 1);
         updateFloodProfileRow(r);
     }
+
+    on_cobFloodShape_currentIndexChanged(ui->cobFloodShape->currentIndex());
 }
 
 void APhotSimWin::updateFloodProfileRow(const AFloodProfileUi & r)
@@ -2699,3 +2701,9 @@ void APhotSimWin::onFloodTestGeneration()
     connect(d, &AFloodTestDialog::requestDraw, this, &APhotSimWin::requestDraw);
     d->show();
 }
+
+void APhotSimWin::on_cobFloodShape_currentIndexChanged(int index)
+{
+    ui->frFloodCylAxis->setVisible(index == 1);
+}
+
