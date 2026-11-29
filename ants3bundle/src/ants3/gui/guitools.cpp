@@ -372,3 +372,20 @@ void guitools::setHistAxisTitles(TH1 *h, QString xaxis, QString yaxis, QString z
     if (h->GetZaxis())
         h->GetZaxis()->SetTitle(zaxis.toLatin1().constData());
 }
+
+#include <QStackedWidget>
+void guitools::fitStackedWidgetToCurrentPage(QStackedWidget * sw)
+{
+    // hidden pages get the Ignored size policy, which QStackedLayout leaves out of its size hints
+    auto fit = [sw]()
+    {
+        for (int i = 0; i < sw->count(); i++)
+        {
+            const QSizePolicy::Policy policy = (i == sw->currentIndex() ? QSizePolicy::Preferred : QSizePolicy::Ignored);
+            sw->widget(i)->setSizePolicy(policy, policy);
+        }
+        sw->updateGeometry();
+    };
+    fit();
+    QObject::connect(sw, &QStackedWidget::currentChanged, sw, fit);
+}

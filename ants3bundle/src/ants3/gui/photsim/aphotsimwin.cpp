@@ -2474,6 +2474,12 @@ void APhotSimWin::setupFloodGui()
     connect(ui->cobFloodTypeA, &QComboBox::currentIndexChanged, ui->swFloodParamA,   &QStackedWidget::setCurrentIndex);
     connect(ui->cobFloodTypeS, &QComboBox::currentIndexChanged, ui->swFloodParamS,   &QStackedWidget::setCurrentIndex);
 
+    // each stack takes the size of its current page, not of its largest one (e.g. cylinder: 2 profile rows, not 3)
+    for (QStackedWidget * sw : {ui->swFloodSize, ui->swFloodProfiles,
+                                ui->swFloodParamX, ui->swFloodParamY, ui->swFloodParamZ,
+                                ui->swFloodParamR, ui->swFloodParamA, ui->swFloodParamS})
+        guitools::fitStackedWidgetToCurrentPage(sw);
+
     AFloodSettings & fs = SimSet.BombSet.FloodSettings;
 
     FloodProfileUis.clear();
@@ -2482,7 +2488,7 @@ void APhotSimWin::setupFloodGui()
         r.ledLambda = ui->ledFloodLambdaX; r.ledSigma = ui->ledFloodSigmaX;
         r.cobDir = ui->cobFloodDirX; r.ledMean = ui->ledFloodMeanX;
         r.leFormula = ui->leFloodFormulaX; r.sbBins = ui->sbFloodBinsX; r.pbCheck = ui->pbFloodCheckX;
-        r.cobTableMode = ui->cobFloodTableModeX; r.pbLoad = ui->pbFloodLoadX; r.pbShow = ui->pbFloodShowX; r.labTable = ui->labFloodTableX;
+        r.cobTableMode = ui->cobFloodTableModeX; r.pbLoad = ui->pbFloodLoadX; r.pbShow = ui->pbFloodShowX;
         FloodProfileUis.push_back(r);
     }
     {
@@ -2490,7 +2496,7 @@ void APhotSimWin::setupFloodGui()
         r.ledLambda = ui->ledFloodLambdaY; r.ledSigma = ui->ledFloodSigmaY;
         r.cobDir = ui->cobFloodDirY; r.ledMean = ui->ledFloodMeanY;
         r.leFormula = ui->leFloodFormulaY; r.sbBins = ui->sbFloodBinsY; r.pbCheck = ui->pbFloodCheckY;
-        r.cobTableMode = ui->cobFloodTableModeY; r.pbLoad = ui->pbFloodLoadY; r.pbShow = ui->pbFloodShowY; r.labTable = ui->labFloodTableY;
+        r.cobTableMode = ui->cobFloodTableModeY; r.pbLoad = ui->pbFloodLoadY; r.pbShow = ui->pbFloodShowY;
         FloodProfileUis.push_back(r);
     }
     {
@@ -2498,14 +2504,14 @@ void APhotSimWin::setupFloodGui()
         r.ledLambda = ui->ledFloodLambdaZ; r.ledSigma = ui->ledFloodSigmaZ;
         r.cobDir = ui->cobFloodDirZ; r.ledMean = ui->ledFloodMeanZ;
         r.leFormula = ui->leFloodFormulaZ; r.sbBins = ui->sbFloodBinsZ; r.pbCheck = ui->pbFloodCheckZ;
-        r.cobTableMode = ui->cobFloodTableModeZ; r.pbLoad = ui->pbFloodLoadZ; r.pbShow = ui->pbFloodShowZ; r.labTable = ui->labFloodTableZ;
+        r.cobTableMode = ui->cobFloodTableModeZ; r.pbLoad = ui->pbFloodLoadZ; r.pbShow = ui->pbFloodShowZ;
         FloodProfileUis.push_back(r);
     }
     {
         AFloodProfileUi r; r.Name = "Radial profile"; r.Radial = true; r.Profile = &fs.ProfileRadial; r.cobType = ui->cobFloodTypeR;
         r.ledLambda = ui->ledFloodLambdaR; r.ledSigma = ui->ledFloodSigmaR;
         r.leFormula = ui->leFloodFormulaR; r.sbBins = ui->sbFloodBinsR; r.pbCheck = ui->pbFloodCheckR;
-        r.cobTableMode = ui->cobFloodTableModeR; r.pbLoad = ui->pbFloodLoadR; r.pbShow = ui->pbFloodShowR; r.labTable = ui->labFloodTableR;
+        r.cobTableMode = ui->cobFloodTableModeR; r.pbLoad = ui->pbFloodLoadR; r.pbShow = ui->pbFloodShowR;
         r.MeaningCombos = {ui->cobFloodMeaningExpR, ui->cobFloodMeaningFormulaR, ui->cobFloodMeaningTableR};
         FloodProfileUis.push_back(r);
     }
@@ -2514,7 +2520,7 @@ void APhotSimWin::setupFloodGui()
         r.ledLambda = ui->ledFloodLambdaA; r.ledSigma = ui->ledFloodSigmaA;
         r.cobDir = ui->cobFloodDirA; r.ledMean = ui->ledFloodMeanA;
         r.leFormula = ui->leFloodFormulaA; r.sbBins = ui->sbFloodBinsA; r.pbCheck = ui->pbFloodCheckA;
-        r.cobTableMode = ui->cobFloodTableModeA; r.pbLoad = ui->pbFloodLoadA; r.pbShow = ui->pbFloodShowA; r.labTable = ui->labFloodTableA;
+        r.cobTableMode = ui->cobFloodTableModeA; r.pbLoad = ui->pbFloodLoadA; r.pbShow = ui->pbFloodShowA;
         FloodProfileUis.push_back(r);
     }
     {
@@ -2522,7 +2528,7 @@ void APhotSimWin::setupFloodGui()
         r.ledLambda = ui->ledFloodLambdaS; r.ledSigma = ui->ledFloodSigmaS;
         r.leFormula = ui->leFloodFormulaS; r.sbBins = ui->sbFloodBinsS; r.pbCheck = ui->pbFloodCheckS;
         r.cobTableMode = ui->cobFloodTableModeS; r.pbLoad = ui->pbFloodLoadS; r.pbShow = ui->pbFloodShowS;
-        r.labTable = ui->labFloodTableS;
+       
         r.MeaningCombos = {ui->cobFloodMeaningExpS, ui->cobFloodMeaningFormulaS, ui->cobFloodMeaningTableS};
         FloodProfileUis.push_back(r);
     }
@@ -2623,11 +2629,7 @@ void APhotSimWin::setupFloodGui()
         });
         connect(r.pbShow, &QPushButton::clicked, this, [this, r]()
         {
-            if (r.Profile->Data.empty())
-            {
-                guitools::message("Table is empty", this);
-                return;
-            }
+            if (r.Profile->Data.empty()) return;   // the button is disabled then
             TGraph * g = new TGraph();
             for (const auto & pair : r.Profile->Data) g->AddPoint(pair.first, pair.second);
             g->SetTitle(r.Name.toLatin1().data());
@@ -2691,7 +2693,9 @@ void APhotSimWin::updateFloodProfileRow(const AFloodProfileUi & r)
 {
     for (QComboBox * cob : r.MeaningCombos)
         cob->setCurrentIndex(r.Profile->RadialMeaning == AFloodProfile::Density ? 0 : 1);
-    r.labTable->setText(r.Profile->Data.empty() ? "no data" : QString("%1 points").arg(r.Profile->Data.size()));
+    const bool haveData = !r.Profile->Data.empty();
+    r.pbShow->setEnabled(haveData);
+    r.pbShow->setToolTip(haveData ? QString("Show the loaded table (%1 points)").arg(r.Profile->Data.size()) : "No table loaded");
 }
 
 void APhotSimWin::onFloodTestGeneration()
