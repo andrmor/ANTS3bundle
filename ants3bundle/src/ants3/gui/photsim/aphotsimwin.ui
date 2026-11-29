@@ -6,7 +6,7 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>662</width>
+    <width>655</width>
     <height>725</height>
    </rect>
   </property>
@@ -3180,13 +3180,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                </widget>
                               </item>
                               <item>
-                               <widget class="QLabel" name="labFloodTableX">
-                                <property name="text">
-                                 <string>no data</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
                                <spacer name="hs_fl55">
                                 <property name="orientation">
                                  <enum>Qt::Orientation::Horizontal</enum>
@@ -3640,13 +3633,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                 </property>
                                 <property name="text">
                                  <string>Show</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="labFloodTableY">
-                                <property name="text">
-                                 <string>no data</string>
                                 </property>
                                </widget>
                               </item>
@@ -4108,13 +4094,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                </widget>
                               </item>
                               <item>
-                               <widget class="QLabel" name="labFloodTableZ">
-                                <property name="text">
-                                 <string>no data</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
                                <spacer name="hs_fl97">
                                 <property name="orientation">
                                  <enum>Qt::Orientation::Horizontal</enum>
@@ -4557,6 +4536,27 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                </widget>
                               </item>
                               <item>
+                               <widget class="QComboBox" name="cobFloodMeaningTableR">
+                                <property name="toolTip">
+                                 <string>density: per unit area (cylinder) or volume (sphere)
+distribution: the profile is the distribution of r itself</string>
+                                </property>
+                                <property name="sizeAdjustPolicy">
+                                 <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
+                                </property>
+                                <item>
+                                 <property name="text">
+                                  <string>density</string>
+                                 </property>
+                                </item>
+                                <item>
+                                 <property name="text">
+                                  <string>distribution</string>
+                                 </property>
+                                </item>
+                               </widget>
+                              </item>
+                              <item>
                                <widget class="QPushButton" name="pbFloodLoadR">
                                 <property name="maximumSize">
                                  <size>
@@ -4583,34 +4583,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                 <property name="text">
                                  <string>Show</string>
                                 </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="labFloodTableR">
-                                <property name="text">
-                                 <string>no data</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="cobFloodMeaningTableR">
-                                <property name="toolTip">
-                                 <string>density: per unit area (cylinder) or volume (sphere)
-distribution: the profile is the distribution of r itself</string>
-                                </property>
-                                <property name="sizeAdjustPolicy">
-                                 <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
-                                </property>
-                                <item>
-                                 <property name="text">
-                                  <string>density</string>
-                                 </property>
-                                </item>
-                                <item>
-                                 <property name="text">
-                                  <string>distribution</string>
-                                 </property>
-                                </item>
                                </widget>
                               </item>
                               <item>
@@ -5054,13 +5026,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                 </property>
                                 <property name="text">
                                  <string>Show</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="labFloodTableA">
-                                <property name="text">
-                                 <string>no data</string>
                                 </property>
                                </widget>
                               </item>
@@ -5562,13 +5527,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                 </property>
                                 <property name="text">
                                  <string>Show</string>
-                                </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QLabel" name="labFloodTableS">
-                                <property name="text">
-                                 <string>no data</string>
                                 </property>
                                </widget>
                               </item>
