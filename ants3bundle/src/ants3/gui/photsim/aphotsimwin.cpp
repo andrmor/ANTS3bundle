@@ -222,7 +222,7 @@ void APhotSimWin::readFromJson(const QJsonObject & json)
             bool bSwap = false;
             jstools::parseJson(js, "Swap", bSwap); ui->cbSensorTableSwap->setChecked(bSwap);
             bool bHide = false;
-            jstools::parseJson(js, "HideIndex", bSwap); ui->cbSensorTableHideIndex->setChecked(bHide);
+            jstools::parseJson(js, "HideIndex", bHide); ui->cbSensorTableHideIndex->setChecked(bHide);
         }
     }
 }
@@ -2644,7 +2644,9 @@ void APhotSimWin::setupFloodGui()
             const QString fileName = guitools::dialogLoadFile(this, "Load profile table: two columns, x and value", "");
             if (fileName.isEmpty()) return;
             std::vector<std::pair<double,double>> data;
-            const QString err = ftools::loadPairs(fileName, data, true);
+            // The common Flood validator checks every row, including the final one.
+            QString err = ftools::loadPairs(fileName, data, false);
+            if (err.isEmpty()) err = AFloodRuntime::validateTable(data, r.Radial, r.Name);
             if (!err.isEmpty())
             {
                 guitools::message(err, this);

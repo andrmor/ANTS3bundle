@@ -2956,7 +2956,7 @@
                               <item>
                                <widget class="QLabel" name="label_fl46">
                                 <property name="toolTip">
-                                 <string>Measured from the Position; accepts geometry constants</string>
+                                 <string>Measured from the region center; accepts geometry constants</string>
                                 </property>
                                 <property name="text">
                                  <string>mean</string>
@@ -3039,7 +3039,7 @@
                               <item>
                                <widget class="QLabel" name="label_fl52">
                                 <property name="toolTip">
-                                 <string>x is the coordinate measured from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the local coordinate in mm, relative to the region center. The formula defines spatial density; geometry constants are allowed.</string>
                                 </property>
                                 <property name="text">
                                  <string>f(x) =</string>
@@ -3061,7 +3061,7 @@
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>x is the coordinate measured from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the local coordinate in mm, relative to the region center. The formula defines spatial density; geometry constants are allowed.</string>
                                 </property>
                                </widget>
                               </item>
@@ -3074,7 +3074,7 @@
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of fixed interpolation intervals</string>
+                                 <string>Number of fixed interpolation intervals. Increase this number to resolve narrow features in the formula.</string>
                                 </property>
                                 <property name="minimum">
                                  <number>1</number>
@@ -3132,8 +3132,8 @@
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeX">
                                 <property name="toolTip">
-                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
-Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
+                                 <string>Density: piecewise-linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Sampling is uniform in the coordinate (also for radius), not in shell volume. Last row supplies final edge; its weight is unused. Both modes use zero density outside the supplied interval.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
@@ -3159,7 +3159,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Load two columns (x, value) from a text file; x is measured from the Position</string>
+                                 <string>Load two columns (x, value) from a text file; x is the local coordinate in mm, relative to the region center.</string>
                                 </property>
                                 <property name="text">
                                  <string>Load</string>
@@ -3413,7 +3413,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl67">
                                 <property name="toolTip">
-                                 <string>Measured from the Position; accepts geometry constants</string>
+                                 <string>Measured from the region center; accepts geometry constants</string>
                                 </property>
                                 <property name="text">
                                  <string>mean</string>
@@ -3496,7 +3496,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl73">
                                 <property name="toolTip">
-                                 <string>x is the coordinate measured from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the local coordinate in mm, relative to the region center. The formula defines spatial density; geometry constants are allowed.</string>
                                 </property>
                                 <property name="text">
                                  <string>f(x) =</string>
@@ -3518,7 +3518,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>x is the coordinate measured from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the local coordinate in mm, relative to the region center. The formula defines spatial density; geometry constants are allowed.</string>
                                 </property>
                                </widget>
                               </item>
@@ -3531,7 +3531,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of fixed interpolation intervals</string>
+                                 <string>Number of fixed interpolation intervals. Increase this number to resolve narrow features in the formula.</string>
                                 </property>
                                 <property name="minimum">
                                  <number>1</number>
@@ -3589,8 +3589,8 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeY">
                                 <property name="toolTip">
-                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
-Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
+                                 <string>Density: piecewise-linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Sampling is uniform in the coordinate (also for radius), not in shell volume. Last row supplies final edge; its weight is unused. Both modes use zero density outside the supplied interval.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
@@ -3616,7 +3616,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Load two columns (x, value) from a text file; x is measured from the Position</string>
+                                 <string>Load two columns (x, value) from a text file; x is the local coordinate in mm, relative to the region center.</string>
                                 </property>
                                 <property name="text">
                                  <string>Load</string>
@@ -3870,7 +3870,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl88">
                                 <property name="toolTip">
-                                 <string>Measured from the Position; accepts geometry constants</string>
+                                 <string>Measured from the region center; accepts geometry constants</string>
                                 </property>
                                 <property name="text">
                                  <string>mean</string>
@@ -3953,7 +3953,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl94">
                                 <property name="toolTip">
-                                 <string>x is the coordinate measured from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the local coordinate in mm, relative to the region center. The formula defines spatial density; geometry constants are allowed.</string>
                                 </property>
                                 <property name="text">
                                  <string>f(x) =</string>
@@ -3975,7 +3975,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>x is the coordinate measured from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the local coordinate in mm, relative to the region center. The formula defines spatial density; geometry constants are allowed.</string>
                                 </property>
                                </widget>
                               </item>
@@ -3988,7 +3988,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of fixed interpolation intervals</string>
+                                 <string>Number of fixed interpolation intervals. Increase this number to resolve narrow features in the formula.</string>
                                 </property>
                                 <property name="minimum">
                                  <number>1</number>
@@ -4046,8 +4046,8 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeZ">
                                 <property name="toolTip">
-                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
-Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
+                                 <string>Density: piecewise-linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Sampling is uniform in the coordinate (also for radius), not in shell volume. Last row supplies final edge; its weight is unused. Both modes use zero density outside the supplied interval.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
@@ -4073,7 +4073,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Load two columns (x, value) from a text file; x is measured from the Position</string>
+                                 <string>Load two columns (x, value) from a text file; x is the local coordinate in mm, relative to the region center.</string>
                                 </property>
                                 <property name="text">
                                  <string>Load</string>
@@ -4385,7 +4385,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl114">
                                 <property name="toolTip">
-                                 <string>x is the radius r from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the distance from the cylinder axis in mm. The formula defines spatial density, not probability density in radius; geometry constants are allowed.</string>
                                 </property>
                                 <property name="text">
                                  <string>f(x) =</string>
@@ -4407,7 +4407,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>x is the radius r from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the distance from the cylinder axis in mm. The formula defines spatial density, not probability density in radius; geometry constants are allowed.</string>
                                 </property>
                                </widget>
                               </item>
@@ -4420,7 +4420,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of fixed interpolation intervals</string>
+                                 <string>Number of fixed interpolation intervals. Increase this number to resolve narrow features in the formula.</string>
                                 </property>
                                 <property name="minimum">
                                  <number>1</number>
@@ -4478,8 +4478,8 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeR">
                                 <property name="toolTip">
-                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
-Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
+                                 <string>Density: piecewise-linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Sampling is uniform in the coordinate (also for radius), not in shell volume. Last row supplies final edge; its weight is unused. Both modes use zero density outside the supplied interval.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
@@ -4505,7 +4505,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Load two columns (x, value) from a text file; x is measured from the Position</string>
+                                 <string>Load two columns (x, value) from a text file; x is the distance from the cylinder axis in mm.</string>
                                 </property>
                                 <property name="text">
                                  <string>Load</string>
@@ -4759,7 +4759,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl129">
                                 <property name="toolTip">
-                                 <string>Measured from the Position; accepts geometry constants</string>
+                                 <string>Measured from the region center; accepts geometry constants</string>
                                 </property>
                                 <property name="text">
                                  <string>mean</string>
@@ -4842,7 +4842,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl135">
                                 <property name="toolTip">
-                                 <string>x is the coordinate measured from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the axial coordinate in mm, relative to the region center. The formula defines spatial density; geometry constants are allowed.</string>
                                 </property>
                                 <property name="text">
                                  <string>f(x) =</string>
@@ -4864,7 +4864,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>x is the coordinate measured from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the axial coordinate in mm, relative to the region center. The formula defines spatial density; geometry constants are allowed.</string>
                                 </property>
                                </widget>
                               </item>
@@ -4877,7 +4877,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of fixed interpolation intervals</string>
+                                 <string>Number of fixed interpolation intervals. Increase this number to resolve narrow features in the formula.</string>
                                 </property>
                                 <property name="minimum">
                                  <number>1</number>
@@ -4935,8 +4935,8 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeA">
                                 <property name="toolTip">
-                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
-Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
+                                 <string>Density: piecewise-linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Sampling is uniform in the coordinate (also for radius), not in shell volume. Last row supplies final edge; its weight is unused. Both modes use zero density outside the supplied interval.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
@@ -4962,7 +4962,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Load two columns (x, value) from a text file; x is measured from the Position</string>
+                                 <string>Load two columns (x, value) from a text file; x is the axial coordinate in mm, relative to the region center.</string>
                                 </property>
                                 <property name="text">
                                  <string>Load</string>
@@ -5298,7 +5298,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl155">
                                 <property name="toolTip">
-                                 <string>x is the radius r from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the distance from the sphere center in mm. The formula defines spatial density, not probability density in radius; geometry constants are allowed.</string>
                                 </property>
                                 <property name="text">
                                  <string>f(x) =</string>
@@ -5320,7 +5320,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>x is the radius r from the Position, in mm; geometry constants are allowed</string>
+                                 <string>x is the distance from the sphere center in mm. The formula defines spatial density, not probability density in radius; geometry constants are allowed.</string>
                                 </property>
                                </widget>
                               </item>
@@ -5333,7 +5333,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of fixed interpolation intervals</string>
+                                 <string>Number of fixed interpolation intervals. Increase this number to resolve narrow features in the formula.</string>
                                 </property>
                                 <property name="minimum">
                                  <number>1</number>
@@ -5397,8 +5397,8 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeS">
                                 <property name="toolTip">
-                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
-Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
+                                 <string>Density: piecewise-linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Sampling is uniform in the coordinate (also for radius), not in shell volume. Last row supplies final edge; its weight is unused. Both modes use zero density outside the supplied interval.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
@@ -5424,7 +5424,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Load two columns (x, value) from a text file; x is measured from the Position</string>
+                                 <string>Load two columns (x, value) from a text file; x is the distance from the sphere center in mm.</string>
                                 </property>
                                 <property name="text">
                                  <string>Load</string>

@@ -101,13 +101,10 @@ namespace
     QString configureTable(AFloodCoordSampler & s, const AFloodProfile & p, const QString & name)
     {
         const auto & d = p.Data;
-        if (d.size() < 2) return name + ": table needs at least two rows";
-        for (size_t i=0; i<d.size(); ++i)
-        {
-            if (!std::isfinite(d[i].first) || (s.Dim > 1 && d[i].first < 0) ||
-                (i && !(d[i].first > d[i-1].first))) return name + ": invalid table coordinates";
-            if (!validDensity(d[i].second)) return name + ": invalid table values";
-        }
+        const QString error = AFloodRuntime::validateTable(d, s.Dim > 1, name);
+        if (!error.isEmpty()) return error;
+        if (d.back().first <= s.Lo || d.front().first >= s.Hi)
+            return name + ": table does not overlap the generation interval";
         s.Histogram = p.TableMode == AFloodProfile::Bins;
         for (size_t i=0; i+1<d.size(); ++i)
         {
@@ -123,7 +120,9 @@ namespace
                 s.Intervals.push_back({a,b,value(a),value(b)});
             }
         }
-        return finishGrid(s,name);
+        const QString gridError = finishGrid(s,name);
+        if (!gridError.isEmpty()) return gridError + " within the generation interval";
+        return "";
     }
 
     QString configureFormula(AFloodCoordSampler & s, const AFloodProfile & p, const QString & name)
@@ -173,7 +172,7 @@ namespace
         };
         const double left=boundary(s.Lo), right=boundary(s.Hi);
         if (!(right>left) || (left==s.Peak && s.Lo<left) || (right==s.Peak && s.Hi>right))
-            return name + ": Gaussian width is below coordinate precision";
+            return name + ": Gaussian distribution cannot be resolved within numerical coordinate precision";
         bool envelopeValid=true;
         auto add=[&](double entry,double width,double sign,double rate,double height)
         {
@@ -377,6 +376,24 @@ double AFloodCoordSampler::expectedPdf(double x) const
     }
     }
     return 0;
+}
+
+QString AFloodRuntime::validateTable(const std::vector<std::pair<double,double>> & data, bool radial, const QString & name)
+{
+    if (data.size() < 2) return name + ": table needs at least two rows";
+    for (size_t i = 0; i < data.size(); ++i)
+    {
+        const auto row = [i](){return QString(" (row %1)").arg(static_cast<qulonglong>(i+1));};
+        if (!std::isfinite(data[i].first))
+            return name + ": invalid table coordinates: expected a finite number" + row();
+        if (radial && data[i].first < 0)
+            return name + ": invalid table coordinates: radius must be nonnegative" + row();
+        if (i && !(data[i].first > data[i-1].first))
+            return name + ": invalid table coordinates: coordinates must be strictly increasing" + row();
+        if (!validDensity(data[i].second))
+            return name + ": invalid table values: expected a finite nonnegative number" + row();
+    }
+    return "";
 }
 
 QString AFloodRuntime::checkFormula(const QString & formula,double x,double & value)

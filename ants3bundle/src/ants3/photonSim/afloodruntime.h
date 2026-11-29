@@ -53,6 +53,8 @@ public:
     void clear();
     QString configure(const AFloodSettings & settings, QString * warnings);
     bool generatePosition(double * r) const;
+    // Intrinsic table validation, independent of the generation interval.
+    static QString validateTable(const std::vector<std::pair<double,double>> & data, bool radial, const QString & name);
     static QString checkFormula(const QString & formula, double x, double & value);
     static QString configureAxis(AFloodCoordSampler & s, const AFloodProfile & p, double size, const QString & name, QString * warnings);
     static QString configureRadial(AFloodCoordSampler & s, const AFloodProfile & p, double rIn, double rOut, int dim, const QString & name, QString * warnings);
