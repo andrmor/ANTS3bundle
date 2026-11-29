@@ -512,8 +512,9 @@ void AMainWindow::updateAllGuiFromConfig()
     // Photon sim
     {
         QJsonObject js;
-        bool ok = jstools::parseJson(json, "PhotonSimWindow", js);
-        if (ok) PhotSimWin->readFromJson(js);
+        jstools::parseJson(json, "PhotonSimWindow", js);
+        // Missing tester preferences must not inherit the previous detector's values.
+        PhotSimWin->readFromJson(js);
     }
 
     GeoWin->fRecallWindow = false;

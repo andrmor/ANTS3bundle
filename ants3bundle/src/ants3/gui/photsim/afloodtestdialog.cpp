@@ -6,11 +6,11 @@
 
 #include <QVBoxLayout>
 #include <QHBoxLayout>
-#include <QGridLayout>
 #include <QSpinBox>
 #include <QCheckBox>
-#include <QRadioButton>
-#include <QButtonGroup>
+#include <QFrame>
+#include <QJsonObject>
+#include <QSignalBlocker>
 #include <QComboBox>
 #include <QLineEdit>
 #include <QLabel>
@@ -21,7 +21,6 @@
 #include <QApplication>
 #include <QCloseEvent>
 #include <QPointer>
-#include <QAbstractButton>
 #include <QElapsedTimer>
 
 #include "TH1D.h"
@@ -38,139 +37,193 @@ AFloodTestDialog::AFloodTestDialog(const APhotonBombsSettings & bombSettings, QW
     setWindowTitle("Flood: test generation");
 
     QVBoxLayout * v = new QVBoxLayout(this);
-    QLabel * labInfo = new QLabel("Uses the current Flood settings and the same generator as the simulation. Results go to the graph window.", this);
-    labInfo->setWordWrap(true);
-    v->addWidget(labInfo);
+    SettingsPanel = new QWidget(this);
+    QVBoxLayout * settings = new QVBoxLayout(SettingsPanel);
+    settings->setContentsMargins(0,0,0,0);
+    v->addWidget(SettingsPanel);
 
-    QGridLayout * g = new QGridLayout();
-    int row = 0;
+    auto separator = [](QVBoxLayout * layout)
+    {
+        QFrame * line = new QFrame();
+        line->setFrameShape(QFrame::HLine);
+        line->setFrameShadow(QFrame::Sunken);
+        layout->addWidget(line);
+    };
 
-    g->addWidget(new QLabel("Points", this), row, 0);
-    sbPoints = new QSpinBox(this);
-    sbPoints->setRange(1, 10000000);
-    sbPoints->setValue(10000);
-    g->addWidget(sbPoints, row++, 1);
-
-    cbLimits = new QCheckBox("Apply material/object limits", this);
-    const APhotonBombAdvancedSettings & adv = BombSet.AdvancedSettings;
-    const bool anyLimit = adv.bOnlyMaterial || adv.bOnlyVolume;
-    cbLimits->setChecked(anyLimit);
-    cbLimits->setEnabled(anyLimit);
-    cbLimits->setToolTip(anyLimit ? "As set in \"Only accept bomb positions which are inside of\"" : "No limits are set");
-    g->addWidget(cbLimits, row++, 1);
-
-    g->addWidget(new QLabel("Coordinates", this), row, 0);
+    // What to plot
     {
         QHBoxLayout * h = new QHBoxLayout();
-        rbGlobal = new QRadioButton("global", this);
-        rbLocal  = new QRadioButton("local (minus Position)", this);
-        rbGlobal->setChecked(true);
-        QButtonGroup * bg = new QButtonGroup(this);
-        bg->addButton(rbGlobal);
-        bg->addButton(rbLocal);
-        h->addWidget(rbGlobal);
-        h->addWidget(rbLocal);
-        h->addStretch();
-        g->addLayout(h, row++, 1);
+        h->addWidget(new QLabel("Plot:", this));
+        cobDimension = new QComboBox(this);
+        cobDimension->addItems({"1D", "2D"});
+        h->addWidget(cobDimension);
+        h->addWidget(new QLabel("Quantity:", this));
+        cobQuantity = new QComboBox(this);
+        cobQuantity->setSizeAdjustPolicy(QComboBox::AdjustToContents);
+        h->addWidget(cobQuantity, 1);
+        settings->addLayout(h);
     }
+    cbLocal = new QCheckBox("Local (relative to center)", this);
+    settings->addWidget(cbLocal);
+    cbOverlay = new QCheckBox("Overlay expected curve", this);
+    cbOverlay->setToolTip("1D only, for a profile coordinate of the shape, without material/object restrictions.");
+    settings->addWidget(cbOverlay);
+    separator(settings);
 
-    g->addWidget(new QLabel("Plot", this), row, 0);
+    // Histogram settings
     {
         QHBoxLayout * h = new QHBoxLayout();
-        rb1D = new QRadioButton("1D", this);
-        rb2D = new QRadioButton("2D", this);
-        rb1D->setChecked(true);
-        QButtonGroup * bg = new QButtonGroup(this);
-        for (QRadioButton * rb : {rb1D, rb2D}) {bg->addButton(rb); h->addWidget(rb);}
-        h->addStretch();
-        g->addLayout(h, row++, 1);
-        for (QRadioButton * rb : {rb1D, rb2D})
-            connect(rb, &QRadioButton::toggled, this, [this](bool on){ if (on) {updateQuantities(); updateControls();} });
-    }
-
-    g->addWidget(new QLabel("Quantity", this), row, 0);
-    cobQuantity = new QComboBox(this);
-    g->addWidget(cobQuantity, row++, 1);
-    connect(cobQuantity, &QComboBox::activated, this, [this](int){ updateControls(); });
-
-    g->addWidget(new QLabel("Bins", this), row, 0);
-    {
-        QHBoxLayout * h = new QHBoxLayout();
+        h->addWidget(new QLabel("Bins:", this));
         sbBins1D = new QSpinBox(this);
         sbBinsX = new QSpinBox(this);
         sbBinsY = new QSpinBox(this);
         sbBins1D->setRange(1,10000);
         sbBinsX->setRange(1,1000);
         sbBinsY->setRange(1,1000);
-        for (QSpinBox * sb : {sbBins1D,sbBinsX,sbBinsY}) {sb->setValue(100); h->addWidget(sb);}
-        sbBinsX->setPrefix("X: "); sbBinsY->setPrefix("Y: ");
+        for (QSpinBox * sb : {sbBins1D,sbBinsX,sbBinsY}) sb->setValue(100);
+        h->addWidget(sbBins1D);
+        labBinsX = new QLabel(this); h->addWidget(labBinsX); h->addWidget(sbBinsX);
+        labBinsY = new QLabel(this); h->addWidget(labBinsY); h->addWidget(sbBinsY);
         h->addStretch();
-        g->addLayout(h,row++,1);
+        settings->addLayout(h);
     }
-
-    g->addWidget(new QLabel("Range", this), row, 0);
     {
-        QVBoxLayout * vr = new QVBoxLayout();
         QHBoxLayout * h = new QHBoxLayout();
-        rbAutoRange = new QRadioButton("auto", this);
-        QRadioButton * rbManual = new QRadioButton("manual", this);
-        rbAutoRange->setChecked(true);
-        QButtonGroup * bg = new QButtonGroup(this);
-        bg->addButton(rbAutoRange);
-        bg->addButton(rbManual);
-        h->addWidget(rbAutoRange);
-        h->addWidget(rbManual);
+        h->addWidget(new QLabel("Range:", this));
+        cbAutoRange = new QCheckBox("Auto range", this);
+        cbAutoRange->setChecked(true);
+        h->addWidget(cbAutoRange);
         h->addStretch();
-        vr->addLayout(h);
+        settings->addLayout(h);
         QDoubleValidator * dv = new QDoubleValidator(this);
         for (int i = 0; i < 2; i++)
         {
-            QHBoxLayout * ha = new QHBoxLayout();
-            ha->addWidget(new QLabel(QString("axis %1: from").arg(i+1), this));
-            leFrom[i] = new QLineEdit("0", this);   leFrom[i]->setValidator(dv);  ha->addWidget(leFrom[i]);
+            RangeRows[i] = new QWidget(this);
+            QHBoxLayout * ha = new QHBoxLayout(RangeRows[i]);
+            ha->setContentsMargins(0,0,0,0);
+            labRange[i] = new QLabel(this); ha->addWidget(labRange[i]);
+            leFrom[i] = new QLineEdit("0", this); leFrom[i]->setValidator(dv); ha->addWidget(leFrom[i]);
             ha->addWidget(new QLabel("to", this));
-            leTo[i]   = new QLineEdit("10", this);  leTo[i]->setValidator(dv);    ha->addWidget(leTo[i]);
+            leTo[i] = new QLineEdit("10", this); leTo[i]->setValidator(dv); ha->addWidget(leTo[i]);
             ha->addWidget(new QLabel("mm", this));
-            vr->addLayout(ha);
+            settings->addWidget(RangeRows[i]);
         }
-        g->addLayout(vr, row++, 1);
-        connect(rbAutoRange, &QRadioButton::toggled, this, [this](bool){ updateControls(); });
     }
+    separator(settings);
 
-    cbOverlay = new QCheckBox("Overlay expected curve", this);
-    cbOverlay->setToolTip("1D only, for a profile coordinate of the shape, without material/object restrictions.");
-    g->addWidget(cbOverlay, row++, 1);
-    connect(cbLimits, &QCheckBox::toggled, this, [this](bool){updateControls();});
-
-    v->addLayout(g);
+    // Generation settings
+    {
+        QHBoxLayout * h = new QHBoxLayout();
+        h->addWidget(new QLabel("Positions:", this));
+        sbPoints = new QSpinBox(this);
+        sbPoints->setRange(1, 10000000);
+        sbPoints->setValue(10000);
+        h->addWidget(sbPoints);
+        h->addStretch();
+        settings->addLayout(h);
+    }
+    cbLimits = new QCheckBox("Apply material/object limits", this);
+    settings->addWidget(cbLimits);
+    separator(v);
 
     {
         QHBoxLayout * h = new QHBoxLayout();
         h->addStretch();
         pbGenerate = new QPushButton("Generate", this);
-        pbAbort    = new QPushButton("Abort", this);
+        pbAbort = new QPushButton("Abort", this);
         pbAbort->setEnabled(false);
         h->addWidget(pbGenerate);
         h->addWidget(pbAbort);
         h->addStretch();
         v->addLayout(h);
         connect(pbGenerate, &QPushButton::clicked, this, &AFloodTestDialog::generate);
-        connect(pbAbort,    &QPushButton::clicked, this, [this](){ bAbortRequested = true; });
+        connect(pbAbort, &QPushButton::clicked, this, [this](){ bAbortRequested = true; });
     }
-
+    separator(v);
     labStatus = new QLabel(this);
     labStatus->setWordWrap(true);
     labStatus->setTextInteractionFlags(Qt::TextSelectableByMouse);
     v->addWidget(labStatus);
 
-    updateQuantities();
-    updateControls();
+    connect(cobDimension, &QComboBox::currentIndexChanged, this, [this](int){updateQuantities(); updateControls();});
+    connect(cobQuantity, &QComboBox::activated, this, [this](int i)
+    {
+        if (i >= 0 && i < (int)ShownQuantities.size()) SelectedQuantity[dimension()-1] = ShownQuantities[i];
+        updateControls();
+    });
+    connect(cbAutoRange, &QCheckBox::toggled, this, [this](bool){updateControls();});
+    connect(cbLimits, &QCheckBox::clicked, this, [this](bool checked)
+    {
+        ApplyLimitsPreference = checked;
+        updateControls();
+    });
+    readFromJson(QJsonObject());
 }
 
 int AFloodTestDialog::dimension() const
 {
-    if (rb2D->isChecked()) return 2;
-    return 1;
+    return cobDimension->currentIndex() == 1 ? 2 : 1;
+}
+
+QJsonObject AFloodTestDialog::writeToJson() const
+{
+    QJsonObject js;
+    js["Dimension"] = dimension();
+    js["Quantity1D"] = static_cast<int>(SelectedQuantity[0]);
+    js["Quantity2D"] = static_cast<int>(SelectedQuantity[1]);
+    js["Local"] = cbLocal->isChecked();
+    js["Overlay"] = cbOverlay->isChecked();
+    js["Bins1D"] = sbBins1D->value();
+    js["BinsX"] = sbBinsX->value();
+    js["BinsY"] = sbBinsY->value();
+    js["AutoRange"] = cbAutoRange->isChecked();
+    for (int i = 0; i < 2; ++i)
+    {
+        js[QString("From%1").arg(i)] = leFrom[i]->text();
+        js[QString("To%1").arg(i)] = leTo[i]->text();
+    }
+    js["Positions"] = sbPoints->value();
+    js["ApplyLimits"] = ApplyLimitsPreference;
+    return js;
+}
+
+void AFloodTestDialog::readFromJson(const QJsonObject & js)
+{
+    // Missing keys (including old configurations) restore defaults, not values
+    // from the previously loaded detector. Refresh controls once at the end.
+    const QSignalBlocker blockDimension(cobDimension);
+    const QSignalBlocker blockRange(cbAutoRange);
+    int q = js.value("Quantity1D").toInt(int(QX));
+    SelectedQuantity[0] = (q >= QX && q <= QAxial ? static_cast<EQuantity>(q) : QX);
+    q = js.value("Quantity2D").toInt(int(QXY));
+    SelectedQuantity[1] = (q >= QXY && q <= QAxialR ? static_cast<EQuantity>(q) : QXY);
+    cobDimension->setCurrentIndex(js.value("Dimension").toInt(1) == 2 ? 1 : 0);
+    cbLocal->setChecked(js.value("Local").toBool(false));
+    cbOverlay->setChecked(js.value("Overlay").toBool(false));
+    sbBins1D->setValue(js.value("Bins1D").toInt(100));
+    sbBinsX->setValue(js.value("BinsX").toInt(100));
+    sbBinsY->setValue(js.value("BinsY").toInt(100));
+    cbAutoRange->setChecked(js.value("AutoRange").toBool(true));
+    for (int i = 0; i < 2; ++i)
+    {
+        leFrom[i]->setText(js.value(QString("From%1").arg(i)).toString("0"));
+        leTo[i]->setText(js.value(QString("To%1").arg(i)).toString("10"));
+    }
+    sbPoints->setValue(js.value("Positions").toInt(10000));
+    ApplyLimitsPreference = js.value("ApplyLimits").toBool(true);
+    labStatus->clear();
+    refresh();
+}
+
+void AFloodTestDialog::refresh()
+{
+    if (Generating) return;
+    const bool anyLimit = BombSet.AdvancedSettings.bOnlyMaterial || BombSet.AdvancedSettings.bOnlyVolume;
+    cbLimits->setEnabled(anyLimit);
+    cbLimits->setChecked(anyLimit && ApplyLimitsPreference);
+    cbLimits->setToolTip(anyLimit ? "Apply the material/object restrictions configured in Advanced settings" : "No limits are set");
+    updateQuantities();
+    updateControls();
 }
 
 QString AFloodTestDialog::quantityTitle(EQuantity q, int index)
@@ -180,7 +233,7 @@ QString AFloodTestDialog::quantityTitle(EQuantity q, int index)
     case QX      : return "X";
     case QY      : return "Y";
     case QZ      : return "Z";
-    case QR      : return "R from the Position";
+    case QR      : return "R";
     case QAxial  : return "Axial (local)";
     case QXY     : return (index == 0 ? "X" : "Y");
     case QXZ     : return (index == 0 ? "X" : "Z");
@@ -194,7 +247,6 @@ void AFloodTestDialog::updateQuantities()
 {
     const AFloodSettings & fs = BombSet.FloodSettings;
     const bool cyl = (fs.Shape == AFloodSettings::Cylinder);
-    const QString old = cobQuantity->currentText();
 
     ShownQuantities.clear();
     QStringList names;
@@ -202,7 +254,7 @@ void AFloodTestDialog::updateQuantities()
     {
     case 1 :
         ShownQuantities = {QX, QY, QZ, QR};
-        names = {"X", "Y", "Z", (fs.Shape == AFloodSettings::Cylinder ? "R (transverse)" : "R from the Position")};
+        names = {"X", "Y", "Z", "R"};
         if (cyl) {ShownQuantities.push_back(QAxial); names << "Axial";}
         break;
     case 2 :
@@ -215,8 +267,8 @@ void AFloodTestDialog::updateQuantities()
 
     cobQuantity->clear();
     cobQuantity->addItems(names);
-    const int index = names.indexOf(old);
-    cobQuantity->setCurrentIndex(index >= 0 ? index : 0);
+    const auto it = std::find(ShownQuantities.begin(), ShownQuantities.end(), SelectedQuantity[dimension()-1]);
+    cobQuantity->setCurrentIndex(it == ShownQuantities.end() ? 0 : int(it - ShownQuantities.begin()));
 }
 
 void AFloodTestDialog::updateControls()
@@ -225,16 +277,28 @@ void AFloodTestDialog::updateControls()
     sbBins1D->setVisible(dim == 1);
     sbBinsX->setVisible(dim == 2);
     sbBinsY->setVisible(dim == 2);
+    labBinsX->setVisible(dim == 2);
+    labBinsY->setVisible(dim == 2);
+    const int iq = cobQuantity->currentIndex();
+    const bool valid = iq >= 0 && iq < (int)ShownQuantities.size();
+    const EQuantity q = valid ? ShownQuantities[iq] : QX;
+    auto axisName = [q](int i)
+    {
+        if (q == QAxial || (q == QAxialR && i == 0)) return QString("Axial");
+        return quantityTitle(q, i);
+    };
+    labBinsX->setText(axisName(0) + ":");
+    labBinsY->setText(axisName(1) + ":");
     for (int i = 0; i < 2; i++)
     {
-        const bool used = (i < dim);
-        leFrom[i]->setEnabled(used && !rbAutoRange->isChecked());
-        leTo[i]  ->setEnabled(used && !rbAutoRange->isChecked());
+        RangeRows[i]->setVisible(i < dim && !cbAutoRange->isChecked());
+        labRange[i]->setText(axisName(i) + ": from");
     }
-
-    const int iq = cobQuantity->currentIndex();
-    const bool profileCoord = (dim == 1 && iq >= 0 && iq < (int)ShownQuantities.size() &&
-                               profileCoordinate(BombSet.FloodSettings, ShownQuantities[iq]) >= 0);
+    cbLocal->setEnabled(valid && q != QR && q != QAxial && q != QAxialR);
+    cobQuantity->setToolTip(BombSet.FloodSettings.Shape == AFloodSettings::Cylinder
+                           ? "R is the perpendicular distance to the cylinder axis; Axial is relative to the center."
+                           : "R is the distance from the center.");
+    const bool profileCoord = dim == 1 && valid && profileCoordinate(BombSet.FloodSettings, q) >= 0;
     cbOverlay->setEnabled(profileCoord && !(cbLimits->isEnabled() && cbLimits->isChecked()));
 }
 
@@ -357,11 +421,7 @@ void AFloodTestDialog::reject()
 void AFloodTestDialog::generate()
 {
     if (Generating) return;
-    updateQuantities();   // the shape may have changed since the dialog was opened
-    const bool anyLimit = BombSet.AdvancedSettings.bOnlyMaterial || BombSet.AdvancedSettings.bOnlyVolume;
-    if (anyLimit && !cbLimits->isEnabled()) cbLimits->setChecked(true);
-    cbLimits->setEnabled(anyLimit);
-    updateControls();
+    refresh(); // the shape or restrictions may have changed since the dialog was opened
 
     AFloodSettings fs = BombSet.FloodSettings;   // copy: runtime state stays in the dialog
     AErrorHub::clear();
@@ -393,14 +453,14 @@ void AFloodTestDialog::generate()
     if (iq < 0 || iq >= (int)ShownQuantities.size()) return;
     const EQuantity q   = ShownQuantities[iq];
     const int       dim = dimension();
-    const bool      local = rbLocal->isChecked();
+    const bool      local = cbLocal->isChecked();
     const int       bins = dim == 1 ? sbBins1D->value() : sbBinsX->value();
     const int       binsY = sbBinsY->value();
     const bool overlay = cbOverlay->isEnabled() && cbOverlay->isChecked();
 
     double from[3] = {0, 0, 0}, to[3] = {1, 1, 1};
     autoRange(fs, q, local, from, to);
-    if (!rbAutoRange->isChecked())
+    if (!cbAutoRange->isChecked())
     {
         for (int i = 0; i < dim; i++)
         {
@@ -412,14 +472,6 @@ void AFloodTestDialog::generate()
                 QMessageBox::warning(this, "", "Manual range: 'to' must be larger than 'from'");
                 return;
             }
-        }
-    }
-    else
-    {
-        for (int i = 0; i < dim; i++)
-        {
-            leFrom[i]->setText(QString::number(from[i]));
-            leTo[i]->setText(QString::number(to[i]));
         }
     }
 
@@ -447,14 +499,16 @@ void AFloodTestDialog::generate()
     QString failure;
     bAbortRequested = false; CloseRequested = false; Generating = true;
     // Prevent re-entrant geometry/configuration edits while ROOT navigation is in use.
-    std::vector<QPointer<QWidget>> disabledWindows, disabledControls;
+    std::vector<QPointer<QWidget>> disabledWindows;
     for (QWidget * w : QApplication::topLevelWidgets())
         if (w != this && w->isEnabled() && !isAncestorOf(w)) {disabledWindows.emplace_back(w); w->setEnabled(false);}
-    for (QWidget * w : findChildren<QWidget*>())
-        if (w != pbAbort && w != labStatus && w->isEnabled() &&
-            (qobject_cast<QAbstractButton*>(w) || qobject_cast<QComboBox*>(w) || qobject_cast<QSpinBox*>(w) || qobject_cast<QLineEdit*>(w)))
-        {disabledControls.emplace_back(w); w->setEnabled(false);}
+    // Disabling the parent can implicitly disable this modeless dialog as well.
+    // Re-enable this window explicitly, then lock only its configuration controls.
+    setEnabled(true);
+    SettingsPanel->setEnabled(false);
+    pbGenerate->setEnabled(false);
     pbAbort->setEnabled(true);
+    const QPointer<AFloodTestDialog> alive(this);
     QElapsedTimer timer, responsiveness;
     timer.start(); responsiveness.start();
 
@@ -469,6 +523,12 @@ void AFloodTestDialog::generate()
             {
                 labStatus->setText(QString("Generated %1 of %2 (%3 attempts)").arg(accepted).arg(numPoints).arg(attempts));
                 QCoreApplication::processEvents();
+                if (!alive)
+                {
+                    delete hist;
+                    for (auto & w : disabledWindows) if (w) w->setEnabled(true);
+                    return;
+                }
                 responsiveness.restart();
                 if (bAbortRequested) {failure = "Aborted"; break;}
             }
@@ -500,10 +560,13 @@ void AFloodTestDialog::generate()
 
     }
 
+    const double generationSeconds = 0.001 * timer.elapsed();
+    pbAbort->setEnabled(false);
     for (auto & w : disabledWindows) if (w) w->setEnabled(true);
     disabledWindows.clear();
     const char * opt = dim == 1 ? "hist" : "colz";
     emit requestDraw(hist, opt, true, true);
+    if (!alive) return;
 
     // expected curve
     const int iCoord = profileCoordinate(fs, q);
@@ -574,19 +637,20 @@ void AFloodTestDialog::generate()
             g->SetLineWidth(2);
             if (validCurve) emit requestDraw(g, "L same", true, false);
             else {delete g; failure += "\nReference curve could not be normalized or evaluated.";}
+            if (!alive) return;
         }
     }
 
     QString status = QString("%1 accepted · %2 attempts · acceptance %3 % · %4 s")
                          .arg(accepted).arg(attempts).arg(attempts > 0 ? 100.0 * accepted / attempts : 0, 0, 'g', 4)
-                         .arg(0.001 * timer.elapsed(), 0, 'f', 2);
+                         .arg(generationSeconds, 0, 'f', 2);
     if (!failure.isEmpty())  status += "\n" + failure;
     if (applyLimits) status += "\nReference overlay disabled with spatial restrictions.";
     labStatus->setText(status);
-    for (auto & w : disabledWindows) if (w) w->setEnabled(true);
-    for (auto & w : disabledControls) if (w) w->setEnabled(true);
+    SettingsPanel->setEnabled(true);
+    pbGenerate->setEnabled(true);
     pbAbort->setEnabled(false);
-    updateControls();
     Generating = false;
+    refresh();
     if (CloseRequested) QDialog::reject();
 }

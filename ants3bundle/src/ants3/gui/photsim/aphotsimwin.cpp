@@ -1,4 +1,5 @@
 #include "aphotsimwin.h"
+#include "afloodtestdialog.h"
 #include "ageometryhub.h"
 #include "aphotonsimhub.h"
 #include "amonitorhub.h"
@@ -123,6 +124,7 @@ APhotSimWin::~APhotSimWin()
 void APhotSimWin::writeToJson(QJsonObject & json) const
 {
     json["AutoLoadAllResults"] = ui->cbAutoLoadResults->isChecked();
+    json["FloodTester"] = FloodTester ? FloodTester->writeToJson() : FloodTesterSettings;
 
     // Seed
     {
@@ -164,6 +166,9 @@ void APhotSimWin::writeToJson(QJsonObject & json) const
 
 void APhotSimWin::readFromJson(const QJsonObject & json)
 {
+    FloodTesterSettings = json.value("FloodTester").toObject();
+    if (FloodTester) FloodTester->readFromJson(FloodTesterSettings);
+
     bool ok, flag;
     int i;
     QString str;
@@ -224,6 +229,8 @@ void APhotSimWin::readFromJson(const QJsonObject & json)
 
 void APhotSimWin::onNewConfigStartedInGui()
 {
+    FloodTesterSettings = QJsonObject();
+    if (FloodTester) FloodTester->readFromJson(FloodTesterSettings);
     ui->cbRandomSeed->setChecked(true);
     ui->sbSeed->setValue(1000);
 }
@@ -2370,6 +2377,7 @@ void APhotSimWin::on_cbSkipByMaterial_clicked(bool checked)
 {
     APhotonBombAdvancedSettings & s = APhotonSimHub::getInstance().Settings.BombSet.AdvancedSettings;
     s.bOnlyMaterial = checked;
+    if (FloodTester) FloodTester->refresh();
 }
 
 void APhotSimWin::on_leSkipOutsideMaterial_editingFinished()
@@ -2383,6 +2391,7 @@ void APhotSimWin::on_cbSkipByVolume_clicked(bool checked)
 {
     APhotonBombAdvancedSettings & s = APhotonSimHub::getInstance().Settings.BombSet.AdvancedSettings;
     s.bOnlyVolume = checked;
+    if (FloodTester) FloodTester->refresh();
 }
 
 void APhotSimWin::on_leSkipOutsideVolume_editingFinished()
@@ -2458,7 +2467,6 @@ void APhotSimWin::on_pbConfigureTracks_clicked()
 // Page switching is done in the .ui (combo box currentIndexChanged -> stacked widget setCurrentIndex):
 //   cobFloodShape -> swFloodSize, swFloodProfiles;  cobFloodType<S> -> swFloodParam<S>
 
-#include "afloodtestdialog.h"
 #include "afloodruntime.h"
 #include <QComboBox>
 #include <QLabel>
@@ -2471,6 +2479,12 @@ static QString floodNumOrStr(double val, const QString & str) {return (str.isEmp
 
 void APhotSimWin::setupFloodGui()
 {
+    // Use the style's full text width, including the drop-down arrow. In particular,
+    // the sphere page must not shrink its profile combo to a clipped label.
+    for (QComboBox * combo : {ui->cobFloodTypeX, ui->cobFloodTypeY, ui->cobFloodTypeZ,
+                              ui->cobFloodTypeR, ui->cobFloodTypeA, ui->cobFloodTypeS})
+        combo->setMinimumWidth(combo->sizeHint().width());
+
     // page switching (combo box -> stacked widget); must exist before the first updateGui()
     connect(ui->cobFloodShape, &QComboBox::currentIndexChanged, ui->swFloodSize,     &QStackedWidget::setCurrentIndex);
     connect(ui->cobFloodShape, &QComboBox::currentIndexChanged, ui->swFloodProfiles, &QStackedWidget::setCurrentIndex);
@@ -2690,6 +2704,7 @@ void APhotSimWin::updateFloodGui()
     }
 
     on_cobFloodShape_currentIndexChanged(ui->cobFloodShape->currentIndex());
+    if (FloodTester) FloodTester->refresh();
 }
 
 void APhotSimWin::updateFloodProfileRow(const AFloodProfileUi & r)
@@ -2701,10 +2716,16 @@ void APhotSimWin::updateFloodProfileRow(const AFloodProfileUi & r)
 
 void APhotSimWin::onFloodTestGeneration()
 {
-    AFloodTestDialog * d = new AFloodTestDialog(SimSet.BombSet, this);
-    d->setAttribute(Qt::WA_DeleteOnClose);
-    connect(d, &AFloodTestDialog::requestDraw, this, &APhotSimWin::requestDraw);
-    d->show();
+    if (!FloodTester)
+    {
+        FloodTester = new AFloodTestDialog(SimSet.BombSet, this);
+        FloodTester->readFromJson(FloodTesterSettings);
+        connect(FloodTester, &AFloodTestDialog::requestDraw, this, &APhotSimWin::requestDraw);
+    }
+    FloodTester->refresh();
+    FloodTester->show();
+    FloodTester->raise();
+    FloodTester->activateWindow();
 }
 
 void APhotSimWin::on_cobFloodShape_currentIndexChanged(int index)

@@ -5,6 +5,7 @@
 #include "aguiwindow.h"
 
 #include <vector>
+#include <QJsonObject>
 
 namespace Ui {
 class APhotSimWin;
@@ -18,6 +19,7 @@ class ASensorDrawWidget;
 class AFileHandlerBase;
 class APhotonLogHandler;
 class APhotonLogSettingsForm;
+class AFloodTestDialog;
 class AOneLineTextEdit;
 class QComboBox;
 class QLabel;
@@ -219,6 +221,8 @@ private:
     const AMonitorHub  & MonitorHub;
 
     std::vector<AFloodProfileUi> FloodProfileUis;   // X, Y, Z, R, A, S
+    AFloodTestDialog * FloodTester = nullptr; // owned by this window, retained when closed
+    QJsonObject FloodTesterSettings; // loaded configuration settings before first opening
 
     Ui::APhotSimWin    * ui        = nullptr;
     ASensorDrawWidget  * gvSensors = nullptr;

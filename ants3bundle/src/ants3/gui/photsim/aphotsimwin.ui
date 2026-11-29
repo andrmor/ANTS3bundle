@@ -2793,6 +2793,9 @@
                           </item>
                           <item>
                            <widget class="QComboBox" name="cobFloodTypeX">
+                            <property name="toolTip">
+                             <string>Exp. decay: exponential decay of interaction density for an incident parallel particle beam. Beam direction specifies particle propagation, not optical photon emission.</string>
+                            </property>
                             <property name="sizeAdjustPolicy">
                              <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                             </property>
@@ -2803,7 +2806,7 @@
                             </item>
                             <item>
                              <property name="text">
-                              <string>attenuation</string>
+                              <string>Exp. decay</string>
                              </property>
                             </item>
                             <item>
@@ -2894,29 +2897,29 @@
                               <item>
                                <widget class="QLabel" name="label_fl43">
                                 <property name="toolTip">
-                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
+                                 <string>Incident particle beam propagation direction; positive enters at the minimum coordinate, negative at the maximum. Not the optical photon emission direction.</string>
                                 </property>
                                 <property name="text">
-                                 <string>entry</string>
+                                 <string>Beam dir.</string>
                                 </property>
                                </widget>
                               </item>
                               <item>
                                <widget class="QComboBox" name="cobFloodDirX">
                                 <property name="toolTip">
-                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
+                                 <string>Incident particle beam propagation direction; positive enters at the minimum coordinate, negative at the maximum. Not the optical photon emission direction.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>Min</string>
+                                  <string>+X</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>Max</string>
+                                  <string>−X</string>
                                  </property>
                                 </item>
                                </widget>
@@ -3247,6 +3250,9 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                           </item>
                           <item>
                            <widget class="QComboBox" name="cobFloodTypeY">
+                            <property name="toolTip">
+                             <string>Exp. decay: exponential decay of interaction density for an incident parallel particle beam. Beam direction specifies particle propagation, not optical photon emission.</string>
+                            </property>
                             <property name="sizeAdjustPolicy">
                              <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                             </property>
@@ -3257,7 +3263,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                             </item>
                             <item>
                              <property name="text">
-                              <string>attenuation</string>
+                              <string>Exp. decay</string>
                              </property>
                             </item>
                             <item>
@@ -3348,29 +3354,29 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl64">
                                 <property name="toolTip">
-                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
+                                 <string>Incident particle beam propagation direction; positive enters at the minimum coordinate, negative at the maximum. Not the optical photon emission direction.</string>
                                 </property>
                                 <property name="text">
-                                 <string>entry</string>
+                                 <string>Beam dir.</string>
                                 </property>
                                </widget>
                               </item>
                               <item>
                                <widget class="QComboBox" name="cobFloodDirY">
                                 <property name="toolTip">
-                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
+                                 <string>Incident particle beam propagation direction; positive enters at the minimum coordinate, negative at the maximum. Not the optical photon emission direction.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>Min</string>
+                                  <string>+Y</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>Max</string>
+                                  <string>−Y</string>
                                  </property>
                                 </item>
                                </widget>
@@ -3701,6 +3707,9 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                           </item>
                           <item>
                            <widget class="QComboBox" name="cobFloodTypeZ">
+                            <property name="toolTip">
+                             <string>Exp. decay: exponential decay of interaction density for an incident parallel particle beam. Beam direction specifies particle propagation, not optical photon emission.</string>
+                            </property>
                             <property name="sizeAdjustPolicy">
                              <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                             </property>
@@ -3711,7 +3720,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                             </item>
                             <item>
                              <property name="text">
-                              <string>attenuation</string>
+                              <string>Exp. decay</string>
                              </property>
                             </item>
                             <item>
@@ -3802,29 +3811,29 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl85">
                                 <property name="toolTip">
-                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
+                                 <string>Incident particle beam propagation direction; positive enters at the minimum coordinate, negative at the maximum. Not the optical photon emission direction.</string>
                                 </property>
                                 <property name="text">
-                                 <string>entry</string>
+                                 <string>Beam dir.</string>
                                 </property>
                                </widget>
                               </item>
                               <item>
                                <widget class="QComboBox" name="cobFloodDirZ">
                                 <property name="toolTip">
-                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
+                                 <string>Incident particle beam propagation direction; positive enters at the minimum coordinate, negative at the maximum. Not the optical photon emission direction.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>Min</string>
+                                  <string>+Z</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>Max</string>
+                                  <string>−Z</string>
                                  </property>
                                 </item>
                                </widget>
@@ -4184,6 +4193,9 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                           </item>
                           <item>
                            <widget class="QComboBox" name="cobFloodTypeR">
+                            <property name="toolTip">
+                             <string>Line irradiation: infinitely long isotropic particle source on the cylinder axis. Transparent interior; attenuation begins at the inner radius.</string>
+                            </property>
                             <property name="sizeAdjustPolicy">
                              <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                             </property>
@@ -4194,7 +4206,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                             </item>
                             <item>
                              <property name="text">
-                              <string>attenuation</string>
+                              <string>Line irrad.</string>
                              </property>
                             </item>
                             <item>
@@ -4584,6 +4596,9 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                           </item>
                           <item>
                            <widget class="QComboBox" name="cobFloodTypeA">
+                            <property name="toolTip">
+                             <string>Exp. decay: exponential decay of interaction density for an incident parallel particle beam. Beam direction specifies particle propagation, not optical photon emission.</string>
+                            </property>
                             <property name="sizeAdjustPolicy">
                              <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                             </property>
@@ -4594,7 +4609,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                             </item>
                             <item>
                              <property name="text">
-                              <string>attenuation</string>
+                              <string>Exp. decay</string>
                              </property>
                             </item>
                             <item>
@@ -4685,29 +4700,29 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                               <item>
                                <widget class="QLabel" name="label_fl126">
                                 <property name="toolTip">
-                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
+                                 <string>Incident particle beam propagation direction; positive enters at the minimum coordinate, negative at the maximum. Not the optical photon emission direction.</string>
                                 </property>
                                 <property name="text">
-                                 <string>entry</string>
+                                 <string>Beam dir.</string>
                                 </property>
                                </widget>
                               </item>
                               <item>
                                <widget class="QComboBox" name="cobFloodDirA">
                                 <property name="toolTip">
-                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
+                                 <string>Incident particle beam propagation direction; positive enters at the minimum coordinate, negative at the maximum. Not the optical photon emission direction.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>Min</string>
+                                  <string>+</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>Max</string>
+                                  <string>−</string>
                                  </property>
                                 </item>
                                </widget>
@@ -5067,6 +5082,9 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                           </item>
                           <item>
                            <widget class="QComboBox" name="cobFloodTypeS">
+                            <property name="toolTip">
+                             <string>Point irradiation: isotropic particle source at the center. Transparent interior; attenuation begins at the inner radius.</string>
+                            </property>
                             <property name="sizeAdjustPolicy">
                              <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                             </property>
@@ -5077,7 +5095,7 @@ Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last
                             </item>
                             <item>
                              <property name="text">
-                              <string>attenuation</string>
+                              <string>Point irrad.</string>
                              </property>
                             </item>
                             <item>
