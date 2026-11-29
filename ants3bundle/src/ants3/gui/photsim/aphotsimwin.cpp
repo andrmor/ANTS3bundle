@@ -538,6 +538,13 @@ void APhotSimWin::on_cobNodeGenerationMode_activated(int index)
     case 3 : SimSet.BombSet.GenerationMode = EBombGen::File;   break;
     }
 
+    if (SimSet.BombSet.GenerationMode == EBombGen::Flood)
+    {
+        AErrorHub::clear();
+        SimSet.BombSet.FloodSettings.updateGeoConstRelatedSimProperties();
+        updateFloodGui();
+        if (AErrorHub::isError()) guitools::message(AErrorHub::getQError(), this);
+    }
     emit photonSourcesChanged();
 }
 
@@ -2512,7 +2519,6 @@ void APhotSimWin::setupFloodGui()
         r.ledLambda = ui->ledFloodLambdaR; r.ledSigma = ui->ledFloodSigmaR;
         r.leFormula = ui->leFloodFormulaR; r.sbBins = ui->sbFloodBinsR; r.pbCheck = ui->pbFloodCheckR;
         r.cobTableMode = ui->cobFloodTableModeR; r.pbLoad = ui->pbFloodLoadR; r.pbShow = ui->pbFloodShowR;
-        r.MeaningCombos = {ui->cobFloodMeaningExpR, ui->cobFloodMeaningFormulaR, ui->cobFloodMeaningTableR};
         FloodProfileUis.push_back(r);
     }
     {
@@ -2524,12 +2530,11 @@ void APhotSimWin::setupFloodGui()
         FloodProfileUis.push_back(r);
     }
     {
-        AFloodProfileUi r; r.Name = "Radial profile"; r.Radial = true; r.Profile = &fs.ProfileRadial; r.cobType = ui->cobFloodTypeS;
+        AFloodProfileUi r; r.Name = "Radial profile"; r.Radial = true; r.Profile = &fs.ProfileSphereRadial; r.cobType = ui->cobFloodTypeS;
         r.ledLambda = ui->ledFloodLambdaS; r.ledSigma = ui->ledFloodSigmaS;
         r.leFormula = ui->leFloodFormulaS; r.sbBins = ui->sbFloodBinsS; r.pbCheck = ui->pbFloodCheckS;
         r.cobTableMode = ui->cobFloodTableModeS; r.pbLoad = ui->pbFloodLoadS; r.pbShow = ui->pbFloodShowS;
        
-        r.MeaningCombos = {ui->cobFloodMeaningExpS, ui->cobFloodMeaningFormulaS, ui->cobFloodMeaningTableS};
         FloodProfileUis.push_back(r);
     }
 
@@ -2537,7 +2542,10 @@ void APhotSimWin::setupFloodGui()
     connect(ui->cobFloodShape, &QComboBox::activated, this, [this](int index)
     {
         SimSet.BombSet.FloodSettings.Shape = static_cast<AFloodSettings::EShape>(index);
-        updateFloodGui();   // also refreshes the widgets shared by several pages
+        AErrorHub::clear();
+        SimSet.BombSet.FloodSettings.updateGeoConstRelatedSimProperties();
+        updateFloodGui();
+        if (AErrorHub::isError()) guitools::message(AErrorHub::getQError(), this);
         emit photonSourcesChanged();
     });
     connect(ui->cobFloodAxis, &QComboBox::activated, this, [this](int index)
@@ -2563,8 +2571,8 @@ void APhotSimWin::setupFloodGui()
     connectEdit(ui->ledFloodSizeZ,          fs.SizeZ,         fs.SizeZStr,         "Flood size Z");
     connectEdit(ui->ledFloodOuterDiameter,  fs.OuterDiameter, fs.OuterDiameterStr, "Flood outer diameter");
     connectEdit(ui->ledFloodInnerDiameter,  fs.InnerDiameter, fs.InnerDiameterStr, "Flood inner diameter");
-    connectEdit(ui->ledFloodOuterDiameterS, fs.OuterDiameter, fs.OuterDiameterStr, "Flood outer diameter");
-    connectEdit(ui->ledFloodInnerDiameterS, fs.InnerDiameter, fs.InnerDiameterStr, "Flood inner diameter");
+    connectEdit(ui->ledFloodOuterDiameterS, fs.SphereOuterDiameter, fs.SphereOuterDiameterStr, "Flood outer diameter");
+    connectEdit(ui->ledFloodInnerDiameterS, fs.SphereInnerDiameter, fs.SphereInnerDiameterStr, "Flood inner diameter");
     connectEdit(ui->ledFloodLength,         fs.Length,        fs.LengthStr,        "Flood length");
 
     // profile rows
@@ -2575,7 +2583,10 @@ void APhotSimWin::setupFloodGui()
         connect(r.cobType, &QComboBox::activated, this, [this, r](int index)
         {
             r.Profile->Type = static_cast<AFloodProfile::EType>(index);
+            AErrorHub::clear();
+            SimSet.BombSet.FloodSettings.updateGeoConstRelatedSimProperties();
             updateFloodProfileRow(r);
+            if (AErrorHub::isError()) guitools::message(AErrorHub::getQError(), this);
             emit photonSourcesChanged();
         });
 
@@ -2603,8 +2614,10 @@ void APhotSimWin::setupFloodGui()
         connect(r.pbCheck, &QPushButton::clicked, this, [this, r]()
         {
             double value = 0;
-            const QString err = AFloodRuntime::checkFormula(r.leFormula->text(), 0, value);
-            if (err.isEmpty()) guitools::message(QString("Formula is valid.\nf(0) = %1").arg(value), this);
+            const AFloodSettings & fs = SimSet.BombSet.FloodSettings;
+            const double x = r.Radial ? 0.25*fs.activeInnerDiameter()+0.25*fs.activeOuterDiameter() : 0;
+            const QString err = AFloodRuntime::checkFormula(r.leFormula->text(), x, value);
+            if (err.isEmpty()) guitools::message(QString("Formula evaluated at x = %1 mm.\nf(x) = %2").arg(x).arg(value), this);
             else               guitools::message(err, this);
         });
 
@@ -2637,12 +2650,7 @@ void APhotSimWin::setupFloodGui()
             emit requestDraw(g, "APL", true, true);
         });
 
-        for (QComboBox * cob : r.MeaningCombos)
-            connect(cob, &QComboBox::activated, this, [this, r](int index)
-            {
-                r.Profile->RadialMeaning = (index == 0 ? AFloodProfile::Density : AFloodProfile::Distribution);
-                updateFloodProfileRow(r);   // keeps the combos of the other pages in sync
-            });
+
     }
 
     connect(ui->pbFloodTest, &QPushButton::clicked, this, &APhotSimWin::onFloodTestGeneration);
@@ -2661,16 +2669,11 @@ void APhotSimWin::updateFloodGui()
     ui->ledFloodSizeX->setText(floodNumOrStr(fs.SizeX, fs.SizeXStr));
     ui->ledFloodSizeY->setText(floodNumOrStr(fs.SizeY, fs.SizeYStr));
     ui->ledFloodSizeZ->setText(floodNumOrStr(fs.SizeZ, fs.SizeZStr));
-    for (AOneLineTextEdit * le : {ui->ledFloodOuterDiameter, ui->ledFloodOuterDiameterS})
-        le->setText(floodNumOrStr(fs.OuterDiameter, fs.OuterDiameterStr));
-    for (AOneLineTextEdit * le : {ui->ledFloodInnerDiameter, ui->ledFloodInnerDiameterS})
-        le->setText(floodNumOrStr(fs.InnerDiameter, fs.InnerDiameterStr));
+    ui->ledFloodOuterDiameter->setText(floodNumOrStr(fs.OuterDiameter, fs.OuterDiameterStr));
+    ui->ledFloodInnerDiameter->setText(floodNumOrStr(fs.InnerDiameter, fs.InnerDiameterStr));
+    ui->ledFloodOuterDiameterS->setText(floodNumOrStr(fs.SphereOuterDiameter, fs.SphereOuterDiameterStr));
+    ui->ledFloodInnerDiameterS->setText(floodNumOrStr(fs.SphereInnerDiameter, fs.SphereInnerDiameterStr));
     ui->ledFloodLength->setText(floodNumOrStr(fs.Length, fs.LengthStr));
-
-    // direction texts of the axial row follow the cylinder axis
-    const QString axisName = AFloodSettings::axisToString(fs.Axis);
-    ui->cobFloodDirA->setItemText(0, "+" + axisName);
-    ui->cobFloodDirA->setItemText(1, "-" + axisName);
 
     for (const AFloodProfileUi & r : FloodProfileUis)
     {
@@ -2691,8 +2694,6 @@ void APhotSimWin::updateFloodGui()
 
 void APhotSimWin::updateFloodProfileRow(const AFloodProfileUi & r)
 {
-    for (QComboBox * cob : r.MeaningCombos)
-        cob->setCurrentIndex(r.Profile->RadialMeaning == AFloodProfile::Density ? 0 : 1);
     const bool haveData = !r.Profile->Data.empty();
     r.pbShow->setEnabled(haveData);
     r.pbShow->setToolTip(haveData ? QString("Show the loaded table (%1 points)").arg(r.Profile->Data.size()) : "No table loaded");

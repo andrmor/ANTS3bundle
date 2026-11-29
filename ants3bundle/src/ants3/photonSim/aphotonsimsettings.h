@@ -16,6 +16,7 @@
 // !!!*** AErrorHub
 
 class QJsonObject;
+class QRegularExpression;
 
 enum class EPhotSimType  {PhotonBombs, FromEnergyDepo, IndividualPhotons};
 enum class EBombGen      {Single, Grid, Flood, File};
@@ -142,10 +143,9 @@ public:
 
 struct AFloodProfile
 {
-    enum EType          {Uniform = 0, Exponential = 1, Gauss = 2, Formula = 3, Table = 4};
+    enum EType          {Uniform = 0, Attenuation = 1, Gauss = 2, Formula = 3, Table = 4};
     enum EDirection     {Plus = 0, Minus = 1};
     enum ETableMode     {Points = 0, Bins = 1};
-    enum ERadialMeaning {Density = 0, Distribution = 1};
 
     EType          Type              = Uniform;
     double         AttenuationLength = 10.0;     QString AttenuationLengthStr;
@@ -153,16 +153,15 @@ struct AFloodProfile
     double         Mean              = 0;        QString MeanStr;  // local coordinate
     double         Sigma             = 1.0;      QString SigmaStr;
     QString        FormulaText;                  // TFormula in x (local coordinate, r for radial profiles)
-    int            SamplingBins      = 0;        // 0 = automatic grid refinement
+    int            SamplingBins      = 1000;     // fixed number of interpolation intervals
     std::vector<std::pair<double,double>> Data;  // x = local coordinate
     ETableMode     TableMode         = Points;
-    ERadialMeaning RadialMeaning     = Density;
 
     void    clear();
-    void    writeToJson(QJsonObject & json, bool radial) const;
+    void    writeToJson(QJsonObject & json) const;
     QString readFromJson(const QJsonObject & json);   // returns error, "" if ok
 
-    void    updateGeoConstRelatedSimProperties(const QString & name);
+    void    updateGeoConstRelatedSimProperties(const QString & name, bool radial = false);
     QString isGeoConstInUse(const QRegularExpression & nameRegExp, const QString & name) const;
     void    replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName);
 
@@ -189,13 +188,20 @@ public:
     double  SizeY = 30.0;     QString SizeYStr;
     double  SizeZ = 0;        QString SizeZStr;
 
-    // cylinder (Length is along Axis) and sphere
+    // cylinder (Length is along Axis)
     double  Length = 0;              QString LengthStr;
     double  OuterDiameter = 300.0;   QString OuterDiameterStr;
     double  InnerDiameter = 0;       QString InnerDiameterStr;
 
     AFloodProfile ProfileX, ProfileY, ProfileZ;   // box
-    AFloodProfile ProfileRadial, ProfileAxial;    // cylinder (both) and sphere (radial)
+    AFloodProfile ProfileRadial, ProfileAxial;    // cylinder
+
+    double SphereOuterDiameter = 300.0; QString SphereOuterDiameterStr;
+    double SphereInnerDiameter = 0;     QString SphereInnerDiameterStr;
+    AFloodProfile ProfileSphereRadial;
+
+    double activeOuterDiameter() const {return Shape == Sphere ? SphereOuterDiameter : OuterDiameter;}
+    double activeInnerDiameter() const {return Shape == Sphere ? SphereInnerDiameter : InnerDiameter;}
 
     void    clearSettings();
 
@@ -260,7 +266,7 @@ public:
 
     void    clear();
 
-    void    updateGeoConstRelatedSimProperties();
+    void    updateGeoConstRelatedSimProperties(bool updateFlood = true);
     QString isGeoConstInUse(const QRegularExpression & nameRegExp) const;
     void    replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName);
 };

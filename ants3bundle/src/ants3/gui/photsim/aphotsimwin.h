@@ -44,7 +44,6 @@ struct AFloodProfileUi
     QComboBox        * cobTableMode = nullptr;
     QPushButton      * pbLoad       = nullptr;
     QPushButton      * pbShow       = nullptr;
-    std::vector<QComboBox*> MeaningCombos;      // radial rows: on the exponential, formula and table pages
 };
 
 class APhotSimWin : public AGuiWindow

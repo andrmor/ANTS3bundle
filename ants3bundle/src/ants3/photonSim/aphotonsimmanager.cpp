@@ -66,6 +66,8 @@ bool APhotonSimManager::simulate(int numLocalProc)
             break;
         case EBombGen::Flood :
             {
+                SimSet.BombSet.FloodSettings.updateGeoConstRelatedSimProperties();
+                if (AErrorHub::isError()) return false;
                 AFloodSettings tmp = SimSet.BombSet.FloodSettings; // copy: the hub keeps no runtime state
                 const QString err = tmp.updateRuntimeProperties();
                 if (!err.isEmpty())

@@ -94,6 +94,7 @@ void APhotonSimulator::start()
     case EPhotSimType::PhotonBombs :
         setupPhotonBombs();
         simulatePhotonBombs();
+        if (!fSuccess) terminate(AErrorHub::isError() ? AErrorHub::getQError() : QString("Photon bomb simulation failed"));
         break;
     case EPhotSimType::FromEnergyDepo :
         setupFromDepo();

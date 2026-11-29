@@ -2803,7 +2803,7 @@
                             </item>
                             <item>
                              <property name="text">
-                              <string>exponential</string>
+                              <string>attenuation</string>
                              </property>
                             </item>
                             <item>
@@ -2894,29 +2894,29 @@
                               <item>
                                <widget class="QLabel" name="label_fl43">
                                 <property name="toolTip">
-                                 <string>Direction the beam travels along this axis; it enters through the opposite face</string>
+                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
                                 </property>
                                 <property name="text">
-                                 <string>dir.</string>
+                                 <string>entry</string>
                                 </property>
                                </widget>
                               </item>
                               <item>
                                <widget class="QComboBox" name="cobFloodDirX">
                                 <property name="toolTip">
-                                 <string>Direction the beam travels along this axis; it enters through the opposite face</string>
+                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>+X</string>
+                                  <string>Min</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>-X</string>
+                                  <string>Max</string>
                                  </property>
                                 </item>
                                </widget>
@@ -3066,21 +3066,18 @@
                                <widget class="QSpinBox" name="sbFloodBinsX">
                                 <property name="maximumSize">
                                  <size>
-                                  <width>60</width>
+                                  <width>85</width>
                                   <height>16777215</height>
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of bins of the sampling grid; auto = refined automatically</string>
-                                </property>
-                                <property name="specialValueText">
-                                 <string>auto</string>
+                                 <string>Number of fixed interpolation intervals</string>
                                 </property>
                                 <property name="minimum">
-                                 <number>0</number>
+                                 <number>1</number>
                                 </property>
                                 <property name="maximum">
-                                 <number>1000000</number>
+                                 <number>100000</number>
                                 </property>
                                </widget>
                               </item>
@@ -3132,20 +3129,20 @@
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeX">
                                 <property name="toolTip">
-                                 <string>points: linear interpolation between the points
-bins: value i is the weight of [x_i, x_i+1)</string>
+                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>points</string>
+                                  <string>Density</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>bins</string>
+                                  <string>Weights</string>
                                  </property>
                                 </item>
                                </widget>
@@ -3260,7 +3257,7 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                             </item>
                             <item>
                              <property name="text">
-                              <string>exponential</string>
+                              <string>attenuation</string>
                              </property>
                             </item>
                             <item>
@@ -3351,29 +3348,29 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                               <item>
                                <widget class="QLabel" name="label_fl64">
                                 <property name="toolTip">
-                                 <string>Direction the beam travels along this axis; it enters through the opposite face</string>
+                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
                                 </property>
                                 <property name="text">
-                                 <string>dir.</string>
+                                 <string>entry</string>
                                 </property>
                                </widget>
                               </item>
                               <item>
                                <widget class="QComboBox" name="cobFloodDirY">
                                 <property name="toolTip">
-                                 <string>Direction the beam travels along this axis; it enters through the opposite face</string>
+                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>+Y</string>
+                                  <string>Min</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>-Y</string>
+                                  <string>Max</string>
                                  </property>
                                 </item>
                                </widget>
@@ -3523,21 +3520,18 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                <widget class="QSpinBox" name="sbFloodBinsY">
                                 <property name="maximumSize">
                                  <size>
-                                  <width>60</width>
+                                  <width>85</width>
                                   <height>16777215</height>
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of bins of the sampling grid; auto = refined automatically</string>
-                                </property>
-                                <property name="specialValueText">
-                                 <string>auto</string>
+                                 <string>Number of fixed interpolation intervals</string>
                                 </property>
                                 <property name="minimum">
-                                 <number>0</number>
+                                 <number>1</number>
                                 </property>
                                 <property name="maximum">
-                                 <number>1000000</number>
+                                 <number>100000</number>
                                 </property>
                                </widget>
                               </item>
@@ -3589,20 +3583,20 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeY">
                                 <property name="toolTip">
-                                 <string>points: linear interpolation between the points
-bins: value i is the weight of [x_i, x_i+1)</string>
+                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>points</string>
+                                  <string>Density</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>bins</string>
+                                  <string>Weights</string>
                                  </property>
                                 </item>
                                </widget>
@@ -3717,7 +3711,7 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                             </item>
                             <item>
                              <property name="text">
-                              <string>exponential</string>
+                              <string>attenuation</string>
                              </property>
                             </item>
                             <item>
@@ -3808,29 +3802,29 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                               <item>
                                <widget class="QLabel" name="label_fl85">
                                 <property name="toolTip">
-                                 <string>Direction the beam travels along this axis; it enters through the opposite face</string>
+                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
                                 </property>
                                 <property name="text">
-                                 <string>dir.</string>
+                                 <string>entry</string>
                                 </property>
                                </widget>
                               </item>
                               <item>
                                <widget class="QComboBox" name="cobFloodDirZ">
                                 <property name="toolTip">
-                                 <string>Direction the beam travels along this axis; it enters through the opposite face</string>
+                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>+Z</string>
+                                  <string>Min</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>-Z</string>
+                                  <string>Max</string>
                                  </property>
                                 </item>
                                </widget>
@@ -3980,21 +3974,18 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                <widget class="QSpinBox" name="sbFloodBinsZ">
                                 <property name="maximumSize">
                                  <size>
-                                  <width>60</width>
+                                  <width>85</width>
                                   <height>16777215</height>
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of bins of the sampling grid; auto = refined automatically</string>
-                                </property>
-                                <property name="specialValueText">
-                                 <string>auto</string>
+                                 <string>Number of fixed interpolation intervals</string>
                                 </property>
                                 <property name="minimum">
-                                 <number>0</number>
+                                 <number>1</number>
                                 </property>
                                 <property name="maximum">
-                                 <number>1000000</number>
+                                 <number>100000</number>
                                 </property>
                                </widget>
                               </item>
@@ -4046,20 +4037,20 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeZ">
                                 <property name="toolTip">
-                                 <string>points: linear interpolation between the points
-bins: value i is the weight of [x_i, x_i+1)</string>
+                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>points</string>
+                                  <string>Density</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>bins</string>
+                                  <string>Weights</string>
                                  </property>
                                 </item>
                                </widget>
@@ -4203,7 +4194,7 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                             </item>
                             <item>
                              <property name="text">
-                              <string>exponential</string>
+                              <string>attenuation</string>
                              </property>
                             </item>
                             <item>
@@ -4282,6 +4273,9 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                   <height>16777215</height>
                                  </size>
                                 </property>
+                                <property name="toolTip">
+                                 <string>Infinitely long isotropic linear source on cylinder axis. Transparent interior; attenuation begins at inner radius.</string>
+                                </property>
                                </widget>
                               </item>
                               <item>
@@ -4289,27 +4283,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                 <property name="text">
                                  <string>mm</string>
                                 </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="cobFloodMeaningExpR">
-                                <property name="toolTip">
-                                 <string>density: per unit area (cylinder) or volume (sphere)
-distribution: the profile is the distribution of r itself</string>
-                                </property>
-                                <property name="sizeAdjustPolicy">
-                                 <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
-                                </property>
-                                <item>
-                                 <property name="text">
-                                  <string>density</string>
-                                 </property>
-                                </item>
-                                <item>
-                                 <property name="text">
-                                  <string>distribution</string>
-                                 </property>
-                                </item>
                                </widget>
                               </item>
                               <item>
@@ -4430,21 +4403,18 @@ distribution: the profile is the distribution of r itself</string>
                                <widget class="QSpinBox" name="sbFloodBinsR">
                                 <property name="maximumSize">
                                  <size>
-                                  <width>60</width>
+                                  <width>85</width>
                                   <height>16777215</height>
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of bins of the sampling grid; auto = refined automatically</string>
-                                </property>
-                                <property name="specialValueText">
-                                 <string>auto</string>
+                                 <string>Number of fixed interpolation intervals</string>
                                 </property>
                                 <property name="minimum">
-                                 <number>0</number>
+                                 <number>1</number>
                                 </property>
                                 <property name="maximum">
-                                 <number>1000000</number>
+                                 <number>100000</number>
                                 </property>
                                </widget>
                               </item>
@@ -4457,32 +4427,11 @@ distribution: the profile is the distribution of r itself</string>
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Compile the formula and evaluate it at x = 0</string>
+                                 <string>Compile the formula and evaluate it at the middle of the radial interval</string>
                                 </property>
                                 <property name="text">
                                  <string>Check</string>
                                 </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="cobFloodMeaningFormulaR">
-                                <property name="toolTip">
-                                 <string>density: per unit area (cylinder) or volume (sphere)
-distribution: the profile is the distribution of r itself</string>
-                                </property>
-                                <property name="sizeAdjustPolicy">
-                                 <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
-                                </property>
-                                <item>
-                                 <property name="text">
-                                  <string>density</string>
-                                 </property>
-                                </item>
-                                <item>
-                                 <property name="text">
-                                  <string>distr</string>
-                                 </property>
-                                </item>
                                </widget>
                               </item>
                               <item>
@@ -4517,41 +4466,20 @@ distribution: the profile is the distribution of r itself</string>
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeR">
                                 <property name="toolTip">
-                                 <string>points: linear interpolation between the points
-bins: value i is the weight of [x_i, x_i+1)</string>
+                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>points</string>
+                                  <string>Density</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>bins</string>
-                                 </property>
-                                </item>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="cobFloodMeaningTableR">
-                                <property name="toolTip">
-                                 <string>density: per unit area (cylinder) or volume (sphere)
-distribution: the profile is the distribution of r itself</string>
-                                </property>
-                                <property name="sizeAdjustPolicy">
-                                 <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
-                                </property>
-                                <item>
-                                 <property name="text">
-                                  <string>density</string>
-                                 </property>
-                                </item>
-                                <item>
-                                 <property name="text">
-                                  <string>distribution</string>
+                                  <string>Weights</string>
                                  </property>
                                 </item>
                                </widget>
@@ -4666,7 +4594,7 @@ distribution: the profile is the distribution of r itself</string>
                             </item>
                             <item>
                              <property name="text">
-                              <string>exponential</string>
+                              <string>attenuation</string>
                              </property>
                             </item>
                             <item>
@@ -4757,29 +4685,29 @@ distribution: the profile is the distribution of r itself</string>
                               <item>
                                <widget class="QLabel" name="label_fl126">
                                 <property name="toolTip">
-                                 <string>Direction the beam travels along this axis; it enters through the opposite face</string>
+                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
                                 </property>
                                 <property name="text">
-                                 <string>dir.</string>
+                                 <string>entry</string>
                                 </property>
                                </widget>
                               </item>
                               <item>
                                <widget class="QComboBox" name="cobFloodDirA">
                                 <property name="toolTip">
-                                 <string>Direction the beam travels along this axis; it enters through the opposite face</string>
+                                 <string>Entry face: emission density is highest at the selected coordinate limit</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>+Z</string>
+                                  <string>Min</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>-Z</string>
+                                  <string>Max</string>
                                  </property>
                                 </item>
                                </widget>
@@ -4929,21 +4857,18 @@ distribution: the profile is the distribution of r itself</string>
                                <widget class="QSpinBox" name="sbFloodBinsA">
                                 <property name="maximumSize">
                                  <size>
-                                  <width>60</width>
+                                  <width>85</width>
                                   <height>16777215</height>
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of bins of the sampling grid; auto = refined automatically</string>
-                                </property>
-                                <property name="specialValueText">
-                                 <string>auto</string>
+                                 <string>Number of fixed interpolation intervals</string>
                                 </property>
                                 <property name="minimum">
-                                 <number>0</number>
+                                 <number>1</number>
                                 </property>
                                 <property name="maximum">
-                                 <number>1000000</number>
+                                 <number>100000</number>
                                 </property>
                                </widget>
                               </item>
@@ -4995,20 +4920,20 @@ distribution: the profile is the distribution of r itself</string>
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeA">
                                 <property name="toolTip">
-                                 <string>points: linear interpolation between the points
-bins: value i is the weight of [x_i, x_i+1)</string>
+                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>points</string>
+                                  <string>Density</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>bins</string>
+                                  <string>Weights</string>
                                  </property>
                                 </item>
                                </widget>
@@ -5152,7 +5077,7 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                             </item>
                             <item>
                              <property name="text">
-                              <string>exponential</string>
+                              <string>attenuation</string>
                              </property>
                             </item>
                             <item>
@@ -5243,6 +5168,9 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                   <height>16777215</height>
                                  </size>
                                 </property>
+                                <property name="toolTip">
+                                 <string>Isotropic central point source. Transparent interior; attenuation begins at inner radius.</string>
+                                </property>
                                </widget>
                               </item>
                               <item>
@@ -5250,27 +5178,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                 <property name="text">
                                  <string>mm</string>
                                 </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="cobFloodMeaningExpS">
-                                <property name="toolTip">
-                                 <string>density: per unit area (cylinder) or volume (sphere)
-distribution: the profile is the distribution of r itself</string>
-                                </property>
-                                <property name="sizeAdjustPolicy">
-                                 <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
-                                </property>
-                                <item>
-                                 <property name="text">
-                                  <string>density</string>
-                                 </property>
-                                </item>
-                                <item>
-                                 <property name="text">
-                                  <string>distribution</string>
-                                 </property>
-                                </item>
                                </widget>
                               </item>
                               <item>
@@ -5403,21 +5310,18 @@ distribution: the profile is the distribution of r itself</string>
                                <widget class="QSpinBox" name="sbFloodBinsS">
                                 <property name="maximumSize">
                                  <size>
-                                  <width>60</width>
+                                  <width>85</width>
                                   <height>16777215</height>
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Number of bins of the sampling grid; auto = refined automatically</string>
-                                </property>
-                                <property name="specialValueText">
-                                 <string>auto</string>
+                                 <string>Number of fixed interpolation intervals</string>
                                 </property>
                                 <property name="minimum">
-                                 <number>0</number>
+                                 <number>1</number>
                                 </property>
                                 <property name="maximum">
-                                 <number>1000000</number>
+                                 <number>100000</number>
                                 </property>
                                </widget>
                               </item>
@@ -5430,32 +5334,11 @@ distribution: the profile is the distribution of r itself</string>
                                  </size>
                                 </property>
                                 <property name="toolTip">
-                                 <string>Compile the formula and evaluate it at x = 0</string>
+                                 <string>Compile the formula and evaluate it at the middle of the radial interval</string>
                                 </property>
                                 <property name="text">
                                  <string>Check</string>
                                 </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="cobFloodMeaningFormulaS">
-                                <property name="toolTip">
-                                 <string>density: per unit area (cylinder) or volume (sphere)
-distribution: the profile is the distribution of r itself</string>
-                                </property>
-                                <property name="sizeAdjustPolicy">
-                                 <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
-                                </property>
-                                <item>
-                                 <property name="text">
-                                  <string>density</string>
-                                 </property>
-                                </item>
-                                <item>
-                                 <property name="text">
-                                  <string>distribution</string>
-                                 </property>
-                                </item>
                                </widget>
                               </item>
                               <item>
@@ -5496,20 +5379,20 @@ distribution: the profile is the distribution of r itself</string>
                               <item>
                                <widget class="QComboBox" name="cobFloodTableModeS">
                                 <property name="toolTip">
-                                 <string>points: linear interpolation between the points
-bins: value i is the weight of [x_i, x_i+1)</string>
+                                 <string>Density: linear spatial density, with radial Jacobian if applicable.
+Weights: integrated bin populations; value i is the weight of [x_i, x_i+1). Last row supplies final edge.</string>
                                 </property>
                                 <property name="sizeAdjustPolicy">
                                  <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
                                 </property>
                                 <item>
                                  <property name="text">
-                                  <string>points</string>
+                                  <string>Density</string>
                                  </property>
                                 </item>
                                 <item>
                                  <property name="text">
-                                  <string>bins</string>
+                                  <string>Weights</string>
                                  </property>
                                 </item>
                                </widget>
@@ -5541,27 +5424,6 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                                 <property name="text">
                                  <string>Show</string>
                                 </property>
-                               </widget>
-                              </item>
-                              <item>
-                               <widget class="QComboBox" name="cobFloodMeaningTableS">
-                                <property name="toolTip">
-                                 <string>density: per unit area (cylinder) or volume (sphere)
-distribution: the profile is the distribution of r itself</string>
-                                </property>
-                                <property name="sizeAdjustPolicy">
-                                 <enum>QComboBox::SizeAdjustPolicy::AdjustToContents</enum>
-                                </property>
-                                <item>
-                                 <property name="text">
-                                  <string>density</string>
-                                 </property>
-                                </item>
-                                <item>
-                                 <property name="text">
-                                  <string>distribution</string>
-                                 </property>
-                                </item>
                                </widget>
                               </item>
                               <item>

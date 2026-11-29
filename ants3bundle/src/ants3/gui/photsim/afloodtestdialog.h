@@ -2,6 +2,7 @@
 #define AFLOODTESTDIALOG_H
 
 #include <QDialog>
+#include <vector>
 
 class APhotonBombsSettings;
 class AFloodSettings;
@@ -13,6 +14,7 @@ class QLineEdit;
 class QLabel;
 class QPushButton;
 class TObject;
+class QCloseEvent;
 
 // Generates flood positions with the same code as lsim and shows their distributions in the graph window
 class AFloodTestDialog : public QDialog
@@ -25,6 +27,10 @@ public:
 signals:
     void requestDraw(TObject * obj, const QString & options, bool transferOwnership, bool focusWindow);
 
+protected:
+    void closeEvent(QCloseEvent * event) override;
+    void reject() override;
+
 private:
     const APhotonBombsSettings & BombSet;
 
@@ -34,20 +40,23 @@ private:
     QRadioButton * rbLocal    = nullptr;
     QRadioButton * rb1D       = nullptr;
     QRadioButton * rb2D       = nullptr;
-    QRadioButton * rb3D       = nullptr;
     QComboBox    * cobQuantity = nullptr;
-    QSpinBox     * sbBins     = nullptr;
+    QSpinBox     * sbBins1D   = nullptr;
+    QSpinBox     * sbBinsX    = nullptr;
+    QSpinBox     * sbBinsY    = nullptr;
     QRadioButton * rbAutoRange = nullptr;
-    QLineEdit    * leFrom[3];
-    QLineEdit    * leTo[3];
+    QLineEdit    * leFrom[2];
+    QLineEdit    * leTo[2];
     QCheckBox    * cbOverlay  = nullptr;
     QPushButton  * pbGenerate = nullptr;
     QPushButton  * pbAbort    = nullptr;
     QLabel       * labStatus  = nullptr;
 
     bool bAbortRequested = false;
+    bool Generating = false;
+    bool CloseRequested = false;
 
-    enum EQuantity {QX, QY, QZ, QR, QAxial, QXY, QXZ, QYZ, QAxialR, QXYZ};
+    enum EQuantity {QX, QY, QZ, QR, QAxial, QXY, QXZ, QYZ, QAxialR};
     std::vector<EQuantity> ShownQuantities;
 
     void updateQuantities();

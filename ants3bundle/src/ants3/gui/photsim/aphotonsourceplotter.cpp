@@ -102,7 +102,7 @@ void APhotonSourcePlotter::plotFlood()
         for (int axis = 0; axis < 3; axis++)
         {
             const AFloodProfile & p = *profiles[axis];
-            if (p.Type != AFloodProfile::Exponential || half[axis] == 0) continue;
+            if (p.Type != AFloodProfile::Attenuation || half[axis] == 0) continue;
             const double offset = (p.Direction == AFloodProfile::Plus ? -half[axis] : half[axis]);
             formRectangle(center, half, axis, offset, thick);
         }
@@ -120,7 +120,7 @@ void APhotonSourcePlotter::plotFlood()
             if (rIn > 0) formCircle(rIn, center, axis, offset);
             if (halfL == 0) break;
         }
-        if (fs.ProfileAxial.Type == AFloodProfile::Exponential && halfL > 0)
+        if (fs.ProfileAxial.Type == AFloodProfile::Attenuation && halfL > 0)
         {
             const double offset = (fs.ProfileAxial.Direction == AFloodProfile::Plus ? -halfL : halfL);
             formCircle(rOut, center, axis, offset, thick);
@@ -132,8 +132,8 @@ void APhotonSourcePlotter::plotFlood()
     {
         for (int axis = 0; axis < 3; axis++)
         {
-            formCircle(0.5 * fs.OuterDiameter, center, axis, 0);
-            if (fs.InnerDiameter > 0) formCircle(0.5 * fs.InnerDiameter, center, axis, 0);
+            formCircle(0.5 * fs.SphereOuterDiameter, center, axis, 0);
+            if (fs.SphereInnerDiameter > 0) formCircle(0.5 * fs.SphereInnerDiameter, center, axis, 0);
         }
         break;
     }
