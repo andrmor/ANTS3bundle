@@ -4632,6 +4632,19 @@ distribution: the profile is the distribution of r itself</string>
                            <number>0</number>
                           </property>
                           <item>
+                           <spacer name="horizontalSpacer_87">
+                            <property name="orientation">
+                             <enum>Qt::Orientation::Horizontal</enum>
+                            </property>
+                            <property name="sizeHint" stdset="0">
+                             <size>
+                              <width>40</width>
+                              <height>20</height>
+                             </size>
+                            </property>
+                           </spacer>
+                          </item>
+                          <item>
                            <widget class="QLabel" name="label_fl121">
                             <property name="toolTip">
                              <string>Distribution of the bomb positions along this coordinate</string>
