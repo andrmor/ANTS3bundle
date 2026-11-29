@@ -87,6 +87,7 @@ void AScriptHub::abort(const QString & message, EScriptLanguage lang)
 
     const QString plainText = "Aborted: " + message;
     const QString htmlText = "<span style='color:red;'>" + plainText.toHtmlEscaped() + "</span>";
+    //qDebug() << plainText;
 
     QTimer::singleShot(2, [plainText, htmlText, guiMode, lang]()
                        {

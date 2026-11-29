@@ -35,7 +35,7 @@ void APhotonSimHub::clear()
 
 void APhotonSimHub::updateGeoConstRelatedSimProperties()
 {
-    Settings.BombSet.updateGeoConstRelatedSimProperties();
+    Settings.BombSet.updateGeoConstRelatedSimProperties(Settings.SimType == EPhotSimType::PhotonBombs);
 }
 
 QString APhotonSimHub::isGeoConstInUse(const QRegularExpression & nameRegExp) const

@@ -2,7 +2,14 @@
 #include "ajsontools.h"
 #include "aerrorhub.h"
 
+#include <QJsonObject>
+#include <QJsonArray>
+#include <QStringList>
+#include <QDebug>
+
 #include <cmath>
+#include <limits>
+#include <QRegularExpression>
 
 void AWaveResSettings::writeToJson(QJsonObject & json) const
 {
@@ -414,78 +421,6 @@ void ASingleSettings::replaceGeoConstName(const QRegularExpression & nameRegExp,
 
 // ---
 
-void AFloodSettings::clearSettings()
-{
-    Number   = 100;
-    Shape    = Rectangular;
-    Xfrom    = -15.0;       XfromStr.clear();
-    Xto      =  15.0;       XtoStr.clear();
-    Yfrom    = -15.0;       YfromStr.clear();
-    Yto      =  15.0;       YtoStr.clear();
-    X0       = 0;           X0Str.clear();
-    Y0       = 0;           Y0Str.clear();
-    OuterDiameter = 300.0;  OuterDiameterStr.clear();
-    InnerDiameter = 0;      InnerDiameterStr.clear();
-    Zmode    = Fixed;
-    Zfixed   = 0;           ZfixedStr.clear();
-    Zfrom    = 0;           ZfromStr.clear();
-    Zto      = 0;           ZtoStr.clear();
-}
-
-void AFloodSettings::writeToJson(QJsonObject &json) const
-{
-    json["Number"]        = Number;
-    json["Shape"]         = (Shape == Rectangular ? "rectangle" : "ring");
-    json["Xfrom"]         = Xfrom;          json["XfromStr"]         = XfromStr;
-    json["Xto"]           = Xto;            json["XtoStr"]           = XtoStr;
-    json["Yfrom"]         = Yfrom;          json["YfromStr"]         = YfromStr;
-    json["Yto"]           = Yto;            json["YtoStr"]           = YtoStr;
-    json["CenterX"]       = X0;             json["CenterXStr"]       = X0Str;
-    json["CenterY"]       = Y0;             json["CenterYStr"]       = Y0Str;
-    json["OuterDiameter"] = OuterDiameter;  json["OuterDiameterStr"] = OuterDiameterStr;
-    json["InnerDiameter"] = InnerDiameter;  json["InnerDiameterStr"] = InnerDiameterStr;
-    json["Zmode"]         = (Zmode == Fixed ? "fixed" : "range");
-    json["Zfixed"]        = Zfixed;         json["ZfixedStr"]        = ZfixedStr;
-    json["Zfrom"]         = Zfrom;          json["ZfromStr"]         = ZfromStr;
-    json["Zto"]           = Zto;            json["ZtoStr"]           = ZtoStr;
-}
-
-QString AFloodSettings::readFromJson(const QJsonObject & json)
-{
-    clearSettings();
-
-    jstools::parseJson(json, "Number", Number);
-
-    QString shapeStr = "undefined";
-    jstools::parseJson(json, "Shape", shapeStr);
-    if      (shapeStr == "rectangle") Shape = Rectangular;
-    else if (shapeStr == "ring")      Shape = Ring;
-    else return "Unknown flood shape: " + shapeStr;
-
-    jstools::parseJson(json, "Xfrom", Xfrom);                   jstools::parseJson(json, "XfromStr", XfromStr);
-    jstools::parseJson(json, "Xto",   Xto);                     jstools::parseJson(json, "XtoStr",   XtoStr);
-    jstools::parseJson(json, "Yfrom", Yfrom);                   jstools::parseJson(json, "YfromStr", YfromStr);
-    jstools::parseJson(json, "Yto",   Yto);                     jstools::parseJson(json, "YtoStr",   YtoStr);
-
-    jstools::parseJson(json, "CenterX", X0);                    jstools::parseJson(json, "CenterXStr", X0Str);
-    jstools::parseJson(json, "CenterY", Y0);                    jstools::parseJson(json, "CenterYStr", Y0Str);
-
-    jstools::parseJson(json, "OuterDiameter", OuterDiameter);   jstools::parseJson(json, "OuterDiameterStr", OuterDiameterStr);
-    jstools::parseJson(json, "InnerDiameter", InnerDiameter);   jstools::parseJson(json, "InnerDiameterStr", InnerDiameterStr);
-
-    QString zStr = "undefined";
-    jstools::parseJson(json, "Zmode", zStr);
-    if      (zStr == "fixed") Zmode = Fixed;
-    else if (zStr == "range") Zmode = Range;
-    else return "Unknown Z mode for flood: " + zStr;
-
-    jstools::parseJson(json, "Zfixed", Zfixed);                 jstools::parseJson(json, "ZfixedStr", ZfixedStr);
-    jstools::parseJson(json, "Zfrom",  Zfrom);                  jstools::parseJson(json, "ZfromStr",  ZfromStr);
-    jstools::parseJson(json, "Zto",    Zto);                    jstools::parseJson(json, "ZtoStr",    ZtoStr);
-
-    return "";
-}
-
 void updateParameter(QString & str, double & val, const QString & message, bool bForbidZero = false, bool bForbidNegative = false)
 {
     if (str.isEmpty()) return;
@@ -494,7 +429,6 @@ void updateParameter(QString & str, double & val, const QString & message, bool 
     val = 0;
     QString errorStr;
     bool ok = GC.updateDoubleParameter(errorStr, str, val, bForbidZero, bForbidNegative, false);
-    //if (!ok) qWarning() << "Error in Photon sim->Photon Bombs->Flood->" << message << ":" << errorStr;
     if (!ok)
     {
         const QString msg = QString("Error in Photon sim->Photon Bombs->%1: %2").arg(message, errorStr);
@@ -503,57 +437,509 @@ void updateParameter(QString & str, double & val, const QString & message, bool 
     }
 }
 
-void AFloodSettings::updateGeoConstRelatedSimProperties()
+// --- AFloodProfile ---
+
+// jstools::parseJson converts wrong JSON types to zero/empty values. Flood
+// distinguishes structural validity (all stored settings) from physical validity
+// (active settings only), so validate present fields before using that helper.
+static QString floodCheckJsonFields(const QJsonObject & json, const QStringList & numbers,
+                                    const QStringList & strings, const QStringList & integers = {})
 {
-    updateParameter(XfromStr, Xfrom, "Xfrom");
-    updateParameter(XtoStr,   Xto,   "Xto");
-    updateParameter(YfromStr, Yfrom, "Yfrom");
-    updateParameter(YtoStr,   Yto,   "Yto");
-    updateParameter(X0Str,    X0,    "X0");
-    updateParameter(Y0Str,    Y0,    "Y0");
-
-    updateParameter(OuterDiameterStr, OuterDiameter, "OuterDiameter", true, true);
-    updateParameter(InnerDiameterStr, InnerDiameter, "InnerDiameter", false, true);
-
-    updateParameter(ZfixedStr, Zfixed, "Zfixed");
-    updateParameter(ZfromStr,  Zfrom,  "Zfrom");
-    updateParameter(ZtoStr,    Zto,    "Zto");
+    for (const QString & key : numbers)
+        if (json.contains(key) && (!json.value(key).isDouble() || !std::isfinite(json.value(key).toDouble())))
+            return key + ": expected a finite number";
+    for (const QString & key : strings)
+        if (json.contains(key) && !json.value(key).isString()) return key + ": expected a string";
+    for (const QString & key : integers)
+        if (json.contains(key))
+        {
+            const double v = json.value(key).toDouble();
+            if (!json.value(key).isDouble() || !std::isfinite(v) || std::floor(v) != v ||
+                v < std::numeric_limits<int>::min() || v > std::numeric_limits<int>::max())
+                return key + ": expected an integer";
+        }
+    return "";
 }
 
-QString AFloodSettings::isGeoConstInUse(const QRegularExpression & nameRegExp) const
+void AFloodProfile::clear()
 {
-    if (XfromStr.contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->X from";
-    if (XtoStr.  contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->X to";
-    if (YfromStr.contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->Y from";
-    if (YtoStr.  contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->Y to";
-    if (X0Str.   contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->X center";
-    if (Y0Str.   contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->Y center";
+    *this = AFloodProfile();
+}
 
-    if (OuterDiameterStr.contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->Outer Diameter";
-    if (InnerDiameterStr.contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->Inner Diameter";
+QString AFloodProfile::typeToString(EType type)
+{
+    switch (type)
+    {
+    case Uniform     : return "uniform";
+    case Attenuation : return "attenuation";
+    case Gauss       : return "gauss";
+    case Formula     : return "formula";
+    case Table       : return "table";
+    }
+    return "uniform";
+}
 
-    if (ZfixedStr.contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->Z fixed";
-    if (ZfromStr. contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->Z from";
-    if (ZtoStr.   contains(nameRegExp)) return "Photon simulation->Photon bombs->Flood->Z to";
+void AFloodProfile::writeToJson(QJsonObject & json) const
+{
+    json["Type"] = typeToString(Type);
+    json["AttenuationLength"] = AttenuationLength; json["AttenuationLengthStr"] = AttenuationLengthStr;
+    json["Direction"] = (Direction == Plus ? "+" : "-");
+    json["Mean"] = Mean; json["MeanStr"] = MeanStr;
+    json["Sigma"] = Sigma; json["SigmaStr"] = SigmaStr;
+    json["Formula"] = FormulaText;
+    json["SamplingBins"] = SamplingBins;
+    QJsonArray ar;
+    jstools::writeDPairVectorToArray(Data, ar);
+    json["Data"] = ar;
+    json["TableMode"] = (TableMode == Points ? "points" : "bins");
+}
+
+QString AFloodProfile::readFromJson(const QJsonObject & json)
+{
+    clear();
+    const QString fieldError = floodCheckJsonFields(json, {"AttenuationLength", "Mean", "Sigma"},
+                                                   {"Type", "AttenuationLengthStr", "Direction", "MeanStr", "SigmaStr", "Formula", "TableMode"},
+                                                   {"SamplingBins"});
+    if (!fieldError.isEmpty()) return fieldError;
+
+    QString typeStr = "uniform";
+    jstools::parseJson(json, "Type", typeStr);
+    if      (typeStr == "uniform")     Type = Uniform;
+    else if (typeStr == "attenuation") Type = Attenuation;
+    else if (typeStr == "gauss")       Type = Gauss;
+    else if (typeStr == "formula")     Type = Formula;
+    else if (typeStr == "table")       Type = Table;
+    else return "Unknown profile type: " + typeStr;
+
+    jstools::parseJson(json, "AttenuationLength", AttenuationLength);  jstools::parseJson(json, "AttenuationLengthStr", AttenuationLengthStr);
+
+    QString dirStr = "+";
+    jstools::parseJson(json, "Direction", dirStr);
+    if      (dirStr == "+") Direction = Plus;
+    else if (dirStr == "-") Direction = Minus;
+    else return "Unknown Direction (use \"+\" or \"-\"): " + dirStr;
+
+    jstools::parseJson(json, "Mean",  Mean);   jstools::parseJson(json, "MeanStr",  MeanStr);
+    jstools::parseJson(json, "Sigma", Sigma);  jstools::parseJson(json, "SigmaStr", SigmaStr);
+
+    jstools::parseJson(json, "Formula", FormulaText);
+    jstools::parseJson(json, "SamplingBins", SamplingBins);
+
+    if (json.contains("Data"))
+    {
+        if (!json.value("Data").isArray()) return "Data: expected an array of [coordinate, value] pairs";
+        const QJsonArray ar = json.value("Data").toArray();
+        for (const auto & row : ar)
+        {
+            const QJsonArray pair = row.toArray();
+            if (!row.isArray() || pair.size() != 2 || !pair[0].isDouble() || !pair[1].isDouble() ||
+                !std::isfinite(pair[0].toDouble()) || !std::isfinite(pair[1].toDouble()))
+                return "Data: expected finite numeric [coordinate, value] pairs";
+            Data.emplace_back(pair[0].toDouble(), pair[1].toDouble());
+        }
+    }
+
+    QString modeStr = "points";
+    jstools::parseJson(json, "TableMode", modeStr);
+    if      (modeStr == "points") TableMode = Points;
+    else if (modeStr == "bins")   TableMode = Bins;
+    else return "Unknown TableMode (use \"points\" or \"bins\"): " + modeStr;
+
+    if (json.contains("RadialMeaning")) return "Obsolete radial interpretation (development branch format)";
 
     return "";
 }
 
-void AFloodSettings::replaceGeoConstName(const QRegularExpression &nameRegExp, const QString &newName)
+void AFloodProfile::updateGeoConstRelatedSimProperties(const QString & name, bool radial)
 {
-    XfromStr.replace(nameRegExp, newName);
-    XtoStr.  replace(nameRegExp, newName);
-    YfromStr.replace(nameRegExp, newName);
-    YtoStr.  replace(nameRegExp, newName);
-    X0Str.   replace(nameRegExp, newName);
-    Y0Str.   replace(nameRegExp, newName);
+    if (Type == Attenuation)
+        updateParameter(AttenuationLengthStr, AttenuationLength, "Flood->" + name + "->AttenuationLength");
+    if (Type == Gauss)
+    {
+        if (!radial) updateParameter(MeanStr, Mean, "Flood->" + name + "->Mean");
+        updateParameter(SigmaStr, Sigma, "Flood->" + name + "->Sigma");
+    }
+}
 
+QString AFloodProfile::isGeoConstInUse(const QRegularExpression & nameRegExp, const QString & name) const
+{
+    const QString prefix = "Photon simulation->Photon bombs->Flood->" + name + "->";
+    if (AttenuationLengthStr.contains(nameRegExp)) return prefix + "Attenuation length";
+    if (MeanStr.contains(nameRegExp))              return prefix + "Mean";
+    if (SigmaStr.contains(nameRegExp))             return prefix + "Sigma";
+    if (FormulaText.contains(nameRegExp))          return prefix + "Formula";
+    return "";
+}
+
+void AFloodProfile::replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName)
+{
+    AttenuationLengthStr.replace(nameRegExp, newName);
+    MeanStr.replace(nameRegExp, newName);
+    SigmaStr.replace(nameRegExp, newName);
+    FormulaText.replace(nameRegExp, newName);
+}
+
+// --- AFloodSettings ---
+
+QString AFloodSettings::shapeToString(EShape shape)
+{
+    switch (shape)
+    {
+    case Box      : return "box";
+    case Cylinder : return "cylinder";
+    case Sphere   : return "sphere";
+    }
+    return "box";
+}
+
+QString AFloodSettings::axisToString(EAxis axis)
+{
+    switch (axis)
+    {
+    case AxisX : return "X";
+    case AxisY : return "Y";
+    case AxisZ : return "Z";
+    }
+    return "Z";
+}
+
+void AFloodSettings::clearSettings()
+{
+    Number = 100;
+    Shape  = Box;
+    Axis   = AxisZ;
+
+    X0 = 0;  X0Str.clear();
+    Y0 = 0;  Y0Str.clear();
+    Z0 = 0;  Z0Str.clear();
+
+    SizeX = 30.0;  SizeXStr.clear();
+    SizeY = 30.0;  SizeYStr.clear();
+    SizeZ = 0;     SizeZStr.clear();
+
+    Length        = 0;      LengthStr.clear();
+    OuterDiameter = 300.0;  OuterDiameterStr.clear();
+    InnerDiameter = 0;      InnerDiameterStr.clear();
+
+    ProfileX.clear();
+    ProfileY.clear();
+    ProfileZ.clear();
+    ProfileRadial.clear();
+    ProfileAxial.clear();
+    SphereOuterDiameter = 300.0; SphereOuterDiameterStr.clear();
+    SphereInnerDiameter = 0; SphereInnerDiameterStr.clear();
+    ProfileSphereRadial.clear();
+
+    _Runtime.clear();
+}
+
+void AFloodSettings::writeToJson(QJsonObject & json) const
+{
+    json["Number"]        = Number;
+    json["Shape"]         = shapeToString(Shape);
+    json["Axis"]          = axisToString(Axis);
+
+    json["CenterX"]       = X0;             json["CenterXStr"]       = X0Str;
+    json["CenterY"]       = Y0;             json["CenterYStr"]       = Y0Str;
+    json["CenterZ"]       = Z0;             json["CenterZStr"]       = Z0Str;
+
+    json["SizeX"]         = SizeX;          json["SizeXStr"]         = SizeXStr;
+    json["SizeY"]         = SizeY;          json["SizeYStr"]         = SizeYStr;
+    json["SizeZ"]         = SizeZ;          json["SizeZStr"]         = SizeZStr;
+
+    json["Length"]        = Length;         json["LengthStr"]        = LengthStr;
+    json["OuterDiameter"] = OuterDiameter;  json["OuterDiameterStr"] = OuterDiameterStr;
+    json["InnerDiameter"] = InnerDiameter;  json["InnerDiameterStr"] = InnerDiameterStr;
+
+    auto writeProfile = [&json](const AFloodProfile & p, const QString & key)
+    {
+        QJsonObject js;
+        p.writeToJson(js);
+        json[key] = js;
+    };
+
+    json["SphereOuterDiameter"] = SphereOuterDiameter; json["SphereOuterDiameterStr"] = SphereOuterDiameterStr;
+    json["SphereInnerDiameter"] = SphereInnerDiameter; json["SphereInnerDiameterStr"] = SphereInnerDiameterStr;
+    writeProfile(ProfileX, "ProfileX");
+    writeProfile(ProfileY, "ProfileY");
+    writeProfile(ProfileZ, "ProfileZ");
+    writeProfile(ProfileRadial, "ProfileRadial");
+    writeProfile(ProfileAxial, "ProfileAxial");
+    writeProfile(ProfileSphereRadial, "ProfileSphereRadial");
+}
+
+QString AFloodSettings::readFromJson(const QJsonObject & json)
+{
+    clearSettings();
+
+    const QStringList dimensions = {"CenterX", "CenterY", "CenterZ", "SizeX", "SizeY", "SizeZ", "Length",
+                                    "OuterDiameter", "InnerDiameter", "SphereOuterDiameter", "SphereInnerDiameter",
+                                    "Xfrom", "Xto", "Yfrom", "Yto", "Zfrom", "Zto", "Zfixed"};
+    QStringList strings = {"Shape", "Axis", "Zmode"};
+    for (const QString & key : dimensions) strings << key + "Str";
+    const QString fieldError = floodCheckJsonFields(json, dimensions, strings, {"Number"});
+    if (!fieldError.isEmpty()) return "Flood: " + fieldError;
+
+    jstools::parseJson(json, "Number", Number);
+
+    QString shapeStr = "undefined";
+    jstools::parseJson(json, "Shape", shapeStr);
+
+    if (shapeStr == "rectangle" || shapeStr == "ring")
+    {
+        static const QStringList newKeys = {"CenterZ", "SizeX", "SizeY", "SizeZ", "Axis", "Length", "SphereOuterDiameter", "SphereInnerDiameter", "ProfileX", "ProfileY", "ProfileZ", "ProfileRadial", "ProfileAxial", "ProfileSphereRadial"};
+        for (const QString & key : newKeys)
+            if (json.contains(key) || json.contains(key + "Str")) return "Flood: mixed legacy and new fields: " + key;
+        return readLegacyJson(json, shapeStr);
+    }
+
+    if      (shapeStr == "box")      Shape = Box;
+    else if (shapeStr == "cylinder") Shape = Cylinder;
+    else if (shapeStr == "sphere")   Shape = Sphere;
+    else return "Unknown flood shape: " + shapeStr;
+
+    // The pre-release shared radial schema cannot safely be reinterpreted as
+    // independent sphere settings. Released rectangle/ring JSON is migrated below.
+    if (Shape == Sphere && !json.contains("SphereOuterDiameter") && !json.contains("SphereInnerDiameter") &&
+        !json.contains("ProfileSphereRadial") && (json.contains("OuterDiameter") || json.contains("ProfileRadial")))
+        return "Flood: obsolete development-branch sphere settings; use SphereOuterDiameter, SphereInnerDiameter and ProfileSphereRadial";
+
+    static const QStringList legacyKeys = {"Xfrom", "Xto", "Yfrom", "Yto", "Zfrom", "Zto", "Zmode", "Zfixed"};
+    for (const QString & key : legacyKeys)
+        if (json.contains(key) || json.contains(key + "Str"))
+            return QString("Flood: key \"%1\" belongs to the old format (shape rectangle/ring). "
+                           "For shape %2 use CenterX/Y/Z and SizeX/Y/Z (or Length).").arg(key, shapeStr);
+
+    QString axisStr = "Z";
+    jstools::parseJson(json, "Axis", axisStr);
+    if      (axisStr == "X") Axis = AxisX;
+    else if (axisStr == "Y") Axis = AxisY;
+    else if (axisStr == "Z") Axis = AxisZ;
+    else return "Unknown flood Axis (use \"X\", \"Y\" or \"Z\"): " + axisStr;
+
+    jstools::parseJson(json, "CenterX", X0);   jstools::parseJson(json, "CenterXStr", X0Str);
+    jstools::parseJson(json, "CenterY", Y0);   jstools::parseJson(json, "CenterYStr", Y0Str);
+    jstools::parseJson(json, "CenterZ", Z0);   jstools::parseJson(json, "CenterZStr", Z0Str);
+
+    jstools::parseJson(json, "SizeX", SizeX);  jstools::parseJson(json, "SizeXStr", SizeXStr);
+    jstools::parseJson(json, "SizeY", SizeY);  jstools::parseJson(json, "SizeYStr", SizeYStr);
+    jstools::parseJson(json, "SizeZ", SizeZ);  jstools::parseJson(json, "SizeZStr", SizeZStr);
+
+    jstools::parseJson(json, "Length",        Length);         jstools::parseJson(json, "LengthStr",        LengthStr);
+    jstools::parseJson(json, "OuterDiameter", OuterDiameter);  jstools::parseJson(json, "OuterDiameterStr", OuterDiameterStr);
+    jstools::parseJson(json, "InnerDiameter", InnerDiameter);  jstools::parseJson(json, "InnerDiameterStr", InnerDiameterStr);
+
+    jstools::parseJson(json, "SphereOuterDiameter", SphereOuterDiameter); jstools::parseJson(json, "SphereOuterDiameterStr", SphereOuterDiameterStr);
+    jstools::parseJson(json, "SphereInnerDiameter", SphereInnerDiameter); jstools::parseJson(json, "SphereInnerDiameterStr", SphereInnerDiameterStr);
+
+    auto readProfile = [&json](AFloodProfile & p, const QString & key) -> QString
+    {
+        QJsonObject js;
+        if (!json.contains(key)) return "";
+        if (!json.value(key).isObject()) return "Flood->" + key + ": expected object";
+        js = json.value(key).toObject();
+        const QString err = p.readFromJson(js);
+        return (err.isEmpty() ? "" : "Flood->" + key + ": " + err);
+    };
+
+    for (auto & rec : std::vector<std::pair<AFloodProfile*, QString>>{ {&ProfileX, "ProfileX"}, {&ProfileY, "ProfileY"}, {&ProfileZ, "ProfileZ"},
+                                                                     {&ProfileRadial, "ProfileRadial"}, {&ProfileAxial, "ProfileAxial"}, {&ProfileSphereRadial, "ProfileSphereRadial"} })
+    {
+        const QString err = readProfile(*rec.first, rec.second);
+        if (!err.isEmpty()) return err;
+    }
+
+    return "";
+}
+
+// conversion of a legacy from/to pair into centre and size; see the spec, section 3.4
+static QString floodNumToStr(double v) {return QString::number(v, 'g', 17);}
+
+static bool floodIsNegationOf(const QString & a, const QString & b) // both without spaces
+{
+    // Do not mistake -A+B for -(A+B). Only simplify a bare identifier/number
+    // or an explicitly parenthesized negation.
+    return (a == "-(" + b + ")") ||
+           (a == "-" + b && QRegularExpression("^(?:[A-Za-z_][A-Za-z_0-9]*|[0-9]+(?:\\.[0-9]+)?)$").match(b).hasMatch());
+}
+
+static void floodConvertPair(double A, const QString & AStr, double B, const QString & BStr,
+                             double & center, QString & centerStr, double & size, QString & sizeStr)
+{
+    center = 0.5 * A + 0.5 * B;
+    size   = std::fabs(B - A);
+    centerStr.clear();
+    sizeStr.clear();
+    if (AStr.isEmpty() && BStr.isEmpty()) return;
+
+    const QString a = (AStr.isEmpty() ? floodNumToStr(A) : AStr);
+    const QString b = (BStr.isEmpty() ? floodNumToStr(B) : BStr);
+    QString as = a; as.remove(' ');
+    QString bs = b; bs.remove(' ');
+
+    if (floodIsNegationOf(as, bs) || floodIsNegationOf(bs, as))
+    {
+        center = 0;
+        const QString & pos = (B >= 0 ? b : a);
+        sizeStr = "2*abs(" + pos + ")";
+        return;
+    }
+
+    centerStr = "0.5*(" + a + ")+0.5*(" + b + ")";
+    sizeStr   = "abs((" + b + ")-(" + a + "))";
+}
+
+QString AFloodSettings::readLegacyJson(const QJsonObject & json, const QString & shapeStr)
+{
+    double Xfrom = -15.0, Xto = 15.0, Yfrom = -15.0, Yto = 15.0;
+    QString XfromStr, XtoStr, YfromStr, YtoStr;
+    jstools::parseJson(json, "Xfrom", Xfrom);   jstools::parseJson(json, "XfromStr", XfromStr);
+    jstools::parseJson(json, "Xto",   Xto);     jstools::parseJson(json, "XtoStr",   XtoStr);
+    jstools::parseJson(json, "Yfrom", Yfrom);   jstools::parseJson(json, "YfromStr", YfromStr);
+    jstools::parseJson(json, "Yto",   Yto);     jstools::parseJson(json, "YtoStr",   YtoStr);
+
+    double CenterX = 0, CenterY = 0;
+    QString CenterXStr, CenterYStr;
+    jstools::parseJson(json, "CenterX", CenterX);  jstools::parseJson(json, "CenterXStr", CenterXStr);
+    jstools::parseJson(json, "CenterY", CenterY);  jstools::parseJson(json, "CenterYStr", CenterYStr);
+
+    jstools::parseJson(json, "OuterDiameter", OuterDiameter);  jstools::parseJson(json, "OuterDiameterStr", OuterDiameterStr);
+    jstools::parseJson(json, "InnerDiameter", InnerDiameter);  jstools::parseJson(json, "InnerDiameterStr", InnerDiameterStr);
+
+    QString zStr = "undefined";
+    jstools::parseJson(json, "Zmode", zStr);
+    if (zStr != "fixed" && zStr != "range") return "Unknown Z mode for flood: " + zStr;
+
+    double Zfixed = 0, Zfrom = 0, Zto = 0;
+    QString ZfixedStr, ZfromStr, ZtoStr;
+    jstools::parseJson(json, "Zfixed", Zfixed);  jstools::parseJson(json, "ZfixedStr", ZfixedStr);
+    jstools::parseJson(json, "Zfrom",  Zfrom);   jstools::parseJson(json, "ZfromStr",  ZfromStr);
+    jstools::parseJson(json, "Zto",    Zto);     jstools::parseJson(json, "ZtoStr",    ZtoStr);
+
+    // box sizes are converted for both legacy shapes, so switching the shape in the GUI keeps sensible values
+    double cx, cy;
+    QString cxStr, cyStr;
+    floodConvertPair(Xfrom, XfromStr, Xto, XtoStr, cx, cxStr, SizeX, SizeXStr);
+    floodConvertPair(Yfrom, YfromStr, Yto, YtoStr, cy, cyStr, SizeY, SizeYStr);
+
+    double zSize = 0;
+    QString zSizeStr;
+    if (zStr == "fixed")
+    {
+        Z0 = Zfixed;  Z0Str = ZfixedStr;    // saved Zfrom/Zto are ignored
+    }
+    else floodConvertPair(Zfrom, ZfromStr, Zto, ZtoStr, Z0, Z0Str, zSize, zSizeStr);
+
+    SizeZ = zSize; SizeZStr = zSizeStr;
+    Length = zSize; LengthStr = zSizeStr;
+    if (shapeStr == "rectangle")
+    {
+        Shape = Box;
+        X0 = cx;  X0Str = cxStr;           // saved CenterX/Y belong to the ring page: ignored
+        Y0 = cy;  Y0Str = cyStr;
+    }
+    else
+    {
+        Shape = Cylinder;
+        Axis  = AxisZ;
+        X0 = CenterX;  X0Str = CenterXStr;
+        Y0 = CenterY;  Y0Str = CenterYStr;
+    }
+
+    return "";
+}
+
+void AFloodSettings::updateGeoConstRelatedSimProperties()
+{
+    updateParameter(X0Str, X0, "Flood->Position X");
+    updateParameter(Y0Str, Y0, "Flood->Position Y");
+    updateParameter(Z0Str, Z0, "Flood->Position Z");
+
+    if (Shape == Box)
+    {
+        updateParameter(SizeXStr, SizeX, "Flood->Size X", false, true);
+        updateParameter(SizeYStr, SizeY, "Flood->Size Y", false, true);
+        updateParameter(SizeZStr, SizeZ, "Flood->Size Z", false, true);
+        if (SizeX > 0) ProfileX.updateGeoConstRelatedSimProperties("ProfileX");
+        if (SizeY > 0) ProfileY.updateGeoConstRelatedSimProperties("ProfileY");
+        if (SizeZ > 0) ProfileZ.updateGeoConstRelatedSimProperties("ProfileZ");
+    }
+    else if (Shape == Cylinder)
+    {
+        updateParameter(LengthStr, Length, "Flood->Length", false, true);
+        updateParameter(OuterDiameterStr, OuterDiameter, "Flood->Outer diameter", false, true);
+        updateParameter(InnerDiameterStr, InnerDiameter, "Flood->Inner diameter", false, true);
+        if (OuterDiameter > InnerDiameter) ProfileRadial.updateGeoConstRelatedSimProperties("ProfileRadial", true);
+        if (Length > 0) ProfileAxial.updateGeoConstRelatedSimProperties("ProfileAxial");
+    }
+    else
+    {
+        updateParameter(SphereOuterDiameterStr, SphereOuterDiameter, "Flood->Sphere outer diameter", false, true);
+        updateParameter(SphereInnerDiameterStr, SphereInnerDiameter, "Flood->Sphere inner diameter", false, true);
+        if (SphereOuterDiameter > SphereInnerDiameter) ProfileSphereRadial.updateGeoConstRelatedSimProperties("ProfileSphereRadial", true);
+    }
+}
+
+QString AFloodSettings::isGeoConstInUse(const QRegularExpression & nameRegExp) const
+{
+    const QString prefix = "Photon simulation->Photon bombs->Flood->";
+    if (X0Str.contains(nameRegExp)) return prefix + "Position X";
+    if (Y0Str.contains(nameRegExp)) return prefix + "Position Y";
+    if (Z0Str.contains(nameRegExp)) return prefix + "Position Z";
+
+    if (SizeXStr.contains(nameRegExp)) return prefix + "Size X";
+    if (SizeYStr.contains(nameRegExp)) return prefix + "Size Y";
+    if (SizeZStr.contains(nameRegExp)) return prefix + "Size Z";
+
+    if (LengthStr.contains(nameRegExp))        return prefix + "Length";
+    if (OuterDiameterStr.contains(nameRegExp)) return prefix + "Outer diameter";
+    if (InnerDiameterStr.contains(nameRegExp)) return prefix + "Inner diameter";
+
+    if (SphereOuterDiameterStr.contains(nameRegExp)) return prefix + "Sphere outer diameter";
+    if (SphereInnerDiameterStr.contains(nameRegExp)) return prefix + "Sphere inner diameter";
+    QString str;
+    str = ProfileSphereRadial.isGeoConstInUse(nameRegExp, "ProfileSphereRadial"); if (!str.isEmpty()) return str;
+    str = ProfileX.isGeoConstInUse(nameRegExp, "ProfileX");           if (!str.isEmpty()) return str;
+    str = ProfileY.isGeoConstInUse(nameRegExp, "ProfileY");           if (!str.isEmpty()) return str;
+    str = ProfileZ.isGeoConstInUse(nameRegExp, "ProfileZ");           if (!str.isEmpty()) return str;
+    str = ProfileRadial.isGeoConstInUse(nameRegExp, "ProfileRadial"); if (!str.isEmpty()) return str;
+    str = ProfileAxial.isGeoConstInUse(nameRegExp, "ProfileAxial");   if (!str.isEmpty()) return str;
+
+    return "";
+}
+
+void AFloodSettings::replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName)
+{
+    X0Str.replace(nameRegExp, newName);
+    Y0Str.replace(nameRegExp, newName);
+    Z0Str.replace(nameRegExp, newName);
+
+    SizeXStr.replace(nameRegExp, newName);
+    SizeYStr.replace(nameRegExp, newName);
+    SizeZStr.replace(nameRegExp, newName);
+
+    LengthStr.replace(nameRegExp, newName);
     OuterDiameterStr.replace(nameRegExp, newName);
     InnerDiameterStr.replace(nameRegExp, newName);
 
-    ZfixedStr.replace(nameRegExp, newName);
-    ZfromStr. replace(nameRegExp, newName);
-    ZtoStr.   replace(nameRegExp, newName);
+    SphereOuterDiameterStr.replace(nameRegExp, newName);
+    SphereInnerDiameterStr.replace(nameRegExp, newName);
+    ProfileSphereRadial.replaceGeoConstName(nameRegExp, newName);
+    ProfileX.replaceGeoConstName(nameRegExp, newName);
+    ProfileY.replaceGeoConstName(nameRegExp, newName);
+    ProfileZ.replaceGeoConstName(nameRegExp, newName);
+    ProfileRadial.replaceGeoConstName(nameRegExp, newName);
+    ProfileAxial.replaceGeoConstName(nameRegExp, newName);
+}
+
+QString AFloodSettings::updateRuntimeProperties(QString * warnings)
+{
+    return _Runtime.configure(*this, warnings);
+}
+
+bool AFloodSettings::generatePosition(double * r) const
+{
+    return _Runtime.generatePosition(r);
 }
 
 // ---
@@ -691,11 +1077,11 @@ void APhotonBombsSettings::clear()
     AdvancedSettings.clear();
 }
 
-void APhotonBombsSettings::updateGeoConstRelatedSimProperties()
+void APhotonBombsSettings::updateGeoConstRelatedSimProperties(bool updateFlood)
 {
     SingleSettings.updateGeoConstRelatedSimProperties();
     GridSettings.  updateGeoConstRelatedSimProperties();
-    FloodSettings. updateGeoConstRelatedSimProperties();
+    if (updateFlood && GenerationMode == EBombGen::Flood) FloodSettings.updateGeoConstRelatedSimProperties();
 }
 
 QString APhotonBombsSettings::isGeoConstInUse(const QRegularExpression & nameRegExp) const
@@ -994,11 +1380,24 @@ QString APhotonSimSettings::readFromJson(const QJsonObject & json)
         }
     }
 
+    //Run
+    {
+        QJsonObject js;
+        jstools::parseJson(jsSim, "Run", js);
+        RunSet.readFromJson(js);
+    }
+
     // Particular modes
     {
         QJsonObject js;
+        if (jsSim.contains("PhotonBombs") && !jsSim.value("PhotonBombs").isObject()) return "PhotonBombs: expected an object";
         jstools::parseJson(jsSim, "PhotonBombs", js);
-        BombSet.readFromJson(js);
+        if (!js.isEmpty())
+        {
+            const QString err = BombSet.readFromJson(js);
+            if (!err.isEmpty()) return err;
+        }
+        else if (SimType == EPhotSimType::PhotonBombs) return "Missing PhotonBombs settings";
     }
     {
         QJsonObject js;
@@ -1011,12 +1410,6 @@ QString APhotonSimSettings::readFromJson(const QJsonObject & json)
         PhotFileSet.readFromJson(js);
     }
 
-    //Run
-    {
-        QJsonObject js;
-        jstools::parseJson(jsSim, "Run", js);
-        RunSet.readFromJson(js);
-    }
 
     return "";
 }

@@ -246,6 +246,16 @@ void AOneLineTextEdit::clearTooltip()
 #include <QStyle>
 #include <QApplication>
 
+// QAbstractScrollArea reports a minimum height of ~70 px, and layouts never make a widget smaller than its minimumSizeHint.
+// The constructor's setFixedHeight() hides this only until a .ui file sets maximumSize, so the minimum height is
+// redefined here as one line (font-dependent, as sizeHint); the minimum width is kept as before.
+QSize AOneLineTextEdit::minimumSizeHint() const
+{
+    QSize s = QPlainTextEdit::minimumSizeHint();
+    s.setHeight(sizeHint().height());
+    return s;
+}
+
 QSize AOneLineTextEdit::sizeHint() const
 {
     ensurePolished();

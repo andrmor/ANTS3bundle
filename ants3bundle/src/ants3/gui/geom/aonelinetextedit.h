@@ -28,6 +28,7 @@ public slots:
 
 protected:
     QSize sizeHint() const override;
+    QSize minimumSizeHint() const override;   // one line high: QPlainTextEdit's own minimum is ~70 px
 
     void keyPressEvent(QKeyEvent * e) override;
     void focusOutEvent(QFocusEvent * event) override;

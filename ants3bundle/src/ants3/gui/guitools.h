@@ -18,6 +18,7 @@ class AGeoObject;
 class QGraphicsScene;
 class QBrush;
 class QFrame;
+class QStackedWidget;
 class TH1;
 
 namespace guitools
@@ -54,6 +55,10 @@ namespace guitools
     QGraphicsItem * addGeoObjectToScene(AGeoObject * obj, QGraphicsScene * scene, double GVscale, QBrush & brush);
 
     QFrame * makeLine(bool horizontal);
+
+    // A QStackedWidget takes the size of its largest page, hidden pages included.
+    // After this call, only the current page decides the size (now and on every page change).
+    void fitStackedWidgetToCurrentPage(QStackedWidget * sw);
 
     void setHistAxisTitles(TH1 * h, QString xaxis, QString yaxis, QString zaxis);
 
