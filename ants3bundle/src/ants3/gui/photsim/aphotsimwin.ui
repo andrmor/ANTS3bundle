@@ -2735,7 +2735,7 @@
                        </sizepolicy>
                       </property>
                       <property name="currentIndex">
-                       <number>1</number>
+                       <number>0</number>
                       </property>
                       <widget class="QWidget" name="pgFloodProfBox">
                        <layout class="QVBoxLayout" name="vl_fl35">
@@ -4253,7 +4253,7 @@ bins: value i is the weight of [x_i, x_i+1)</string>
                              </sizepolicy>
                             </property>
                             <property name="currentIndex">
-                             <number>3</number>
+                             <number>0</number>
                             </property>
                             <widget class="QWidget" name="pgFloodUniformR">
                              <layout class="QHBoxLayout" name="hl_fl104">
@@ -4660,19 +4660,6 @@ distribution: the profile is the distribution of r itself</string>
                            <number>0</number>
                           </property>
                           <item>
-                           <spacer name="hs_fl120">
-                            <property name="orientation">
-                             <enum>Qt::Orientation::Horizontal</enum>
-                            </property>
-                            <property name="sizeHint" stdset="0">
-                             <size>
-                              <width>0</width>
-                              <height>20</height>
-                             </size>
-                            </property>
-                           </spacer>
-                          </item>
-                          <item>
                            <widget class="QLabel" name="label_fl121">
                             <property name="toolTip">
                              <string>Distribution of the bomb positions along this coordinate</string>
@@ -4723,7 +4710,7 @@ distribution: the profile is the distribution of r itself</string>
                              </sizepolicy>
                             </property>
                             <property name="currentIndex">
-                             <number>3</number>
+                             <number>0</number>
                             </property>
                             <widget class="QWidget" name="pgFloodUniformA">
                              <layout class="QHBoxLayout" name="hl_fl122">
