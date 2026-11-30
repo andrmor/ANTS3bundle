@@ -118,6 +118,8 @@ void ABasketTreeWidget::fill(ABasketManager * basket)
             treeItem->setIcon(0, style()->standardIcon(QStyle::SP_DirIcon));
             groupPaths[i] = basket->joinPath(basket->getParentGroup(i), basket->getName(i));
             groupIndexes << i;
+
+            treeItem->setToolTip(0, basket->getName(i));
         }
         treeItems[i] = treeItem;
     }
