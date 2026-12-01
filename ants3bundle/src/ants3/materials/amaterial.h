@@ -118,7 +118,7 @@ public:
 
 private:
     // Primary spectrum cumulative weights, starting from the longest wavelength.
-    std::vector<long double> _PrimarySpectrumCumulativeReverse;
+    std::vector<double> _PrimarySpectrumCumulativeReverse;
 
     double FT(double td, double tr, double t) const;
 };
