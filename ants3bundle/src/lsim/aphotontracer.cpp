@@ -21,7 +21,6 @@
 
 #include "TGeoManager.h"
 #include "TMath.h"
-#include "TH1D.h"
 
 APhotonTracer::APhotonTracer(ALightSensorEvent & event, QTextStream* & streamTracks, QTextStream* & streamSensorLog, QTextStream* & streamPhotonLog, QTextStream *& streamMonitorLog) :
     MatHub(AMaterialHub::getConstInstance()),
@@ -814,35 +813,8 @@ EBulkProcessResult APhotonTracer::checkBulkProcesses()
             {
                 if (RandomHub.uniform() < reemissionProb)
                 {
-                    //qDebug() << "Waveshifting! Original index:"<<p.waveIndex;
-                    if (Photon.waveIndex !=-1 && MatHub[MatIndexFrom]->_PrimarySpectrumHist)
-                    {
-                        double wavelength;
-                        int waveIndex;
-
-                        if (MatHub[MatIndexFrom]->IgnoreEnergyConservationInReemission)
-                        {
-                            wavelength = MatHub[MatIndexFrom]->_PrimarySpectrumHist->GetRandom();
-                            waveIndex = SimSet.WaveSet.toIndexFast(wavelength);
-                        }
-                        else
-                        {
-                            int attempts = -1;
-                            do
-                            {
-                                attempts++;
-                                if (attempts > MaxNumberAttemptsGenerateReemissionWavelength) return EBulkProcessResult::Absorbed;
-                                wavelength = MatHub[MatIndexFrom]->_PrimarySpectrumHist->GetRandom();
-                                //qDebug() << "   "<<wavelength << " MatIndexFrom:"<< MatIndexFrom;
-                                waveIndex = SimSet.WaveSet.toIndexFast(wavelength);
-                            }
-                            while (waveIndex < Photon.waveIndex); //conserving energy
-                        }
-
-                        //qDebug() << "NewIndex:"<<waveIndex;
-                        Photon.waveIndex = waveIndex;
-                    }
-                    else Photon.waveIndex = -1; // this is to allow to use this procedure to make diffuse medium (including -1 waveIndex)
+                    if (!MaterialFrom->generateReemissionWaveIndex(Photon.waveIndex, RandomHub))
+                        return EBulkProcessResult::Absorbed;
 
                     double R[3];
                     R[0] = Navigator->GetCurrentPoint()[0] + Photon.v[0]*AbsPath;

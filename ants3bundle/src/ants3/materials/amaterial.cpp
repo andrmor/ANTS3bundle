@@ -12,6 +12,7 @@
 #include "TRandom2.h"
 #include "TGeoMaterial.h"
 
+#include <algorithm>
 #include <cmath>
 
 AMaterial::AMaterial()
@@ -52,6 +53,31 @@ double AMaterial::getReemissionProbability(int iWave) const
     //qDebug() << "reemis->" << iWave << ( reemissionProbBinned.size() > 0 ? reemissionProbBinned.at(iWave) : reemissionProb );
     if (iWave == -1 || _ReemissionProb_WaveBinned.empty()) return ReemissionProb;
     return _ReemissionProb_WaveBinned[iWave];
+}
+
+bool AMaterial::generateReemissionWaveIndex(int & waveIndex, ARandomHub & Random) const
+{
+    // Preserve wavelength-unresolved re-emission and the diffuse-medium mode.
+    if (waveIndex == -1 || !_PrimarySpectrumHist)
+    {
+        waveIndex = -1;
+        return true;
+    }
+
+    const int numNodes = static_cast<int>(_PrimarySpectrumCumulativeReverse.size());
+    if (waveIndex < 0 || waveIndex >= numNodes) return false;
+
+    const int numAllowed = IgnoreEnergyConservationInReemission ? numNodes : numNodes - waveIndex;
+    const auto begin = _PrimarySpectrumCumulativeReverse.cbegin();
+    const auto end = begin + numAllowed;
+    const long double total = *(end - 1);
+    if (total <= 0) return false;
+
+    long double target = Random.uniform() * total;
+    if (target >= total) target = std::nextafter(total, 0.0L);
+    const auto it = std::upper_bound(begin, end, target);
+    waveIndex = numNodes - 1 - static_cast<int>(it - begin);
+    return true;
 }
 
 double AMaterial::getSpeedOfLight(int iWave) const
@@ -159,8 +185,7 @@ void AMaterial::updateRuntimeOpticalProperties()
     _RefIndex_Comlex_WaveBinned.clear();
     _Rayleigh_WaveBinned.clear();
     _ReemissionProb_WaveBinned.clear();
-    delete _PrimarySpectrumHist;   _PrimarySpectrumHist   = nullptr;
-    delete _SecondarySpectrumHist; _SecondarySpectrumHist = nullptr;
+    clearDynamicProperties();
 
     if (WaveSet.Enabled)
     {
@@ -217,6 +242,21 @@ void AMaterial::updateRuntimeOpticalProperties()
             WaveSet.toStandardBins(PrimarySpectrum, y, AWaveResSettings::ExpandWithZero);
             for (int j = 1; j < WaveNodes + 1; j++)  _PrimarySpectrumHist->SetBinContent(j, y[j-1]);
             _PrimarySpectrumHist->GetIntegral(); //to make thread safe
+
+            // Accumulate from long to short wavelengths, avoiding cancellation
+            // when the energetically allowed emission spectrum is a small tail.
+            _PrimarySpectrumCumulativeReverse.reserve(y.size());
+            long double sum = 0;
+            for (auto it = y.rbegin(); it != y.rend(); ++it)
+            {
+                sum += *it;
+                if (*it < 0 || !std::isfinite(sum))
+                {
+                    _PrimarySpectrumCumulativeReverse.clear();
+                    break;
+                }
+                _PrimarySpectrumCumulativeReverse.push_back(sum);
+            }
         }
 
         if (!SecondarySpectrum.empty())
@@ -294,6 +334,7 @@ void AMaterial::clearDynamicProperties()
 {
     delete _PrimarySpectrumHist;   _PrimarySpectrumHist   = nullptr;
     delete _SecondarySpectrumHist; _SecondarySpectrumHist = nullptr;
+    _PrimarySpectrumCumulativeReverse.clear();
 }
 
 QString AMaterial::convertPressureToDensity()

@@ -45,8 +45,8 @@ public:
 
     double CustomScatterMFP = 0;  // in mm    if=0 => Custom scattering is disabled
 
-    double  ReemissionProb;       // probability that absorbed photon is reemitted (to implement waveshifters, uses PrimaryScint data)
-    bool    IgnoreEnergyConservationInReemission = false; // if true, sample wavelength from entire spectrum, otherwise only longer wavelengths
+    double  ReemissionProb;       // probability of re-emission, provided an allowed wavelength exists (uses PrimaryScint data)
+    bool    IgnoreEnergyConservationInReemission = false; // if true, sample entire spectrum, otherwise same or longer wavelengths
     std::vector<std::pair<double,double>> ReemissionProb_Wave;
 
     QJsonObject RefIndexImporter;
@@ -87,6 +87,7 @@ public:
     double  getAbsorptionCoefficient(int iWave = -1) const;
 
     double  getReemissionProbability(int iWave = -1) const;
+    bool    generateReemissionWaveIndex(int & waveIndex, ARandomHub & Random) const; // false if no allowed spectral weight
 
     static constexpr double c_in_vac = 299.7925;     // speed of light in mm/ns
     double  getSpeedOfLight(int iWave = -1) const;
@@ -116,6 +117,9 @@ public:
   // ---
 
 private:
+    // Primary spectrum cumulative weights, starting from the longest wavelength.
+    std::vector<long double> _PrimarySpectrumCumulativeReverse;
+
     double FT(double td, double tr, double t) const;
 };
 
