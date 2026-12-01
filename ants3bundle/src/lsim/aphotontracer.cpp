@@ -151,7 +151,10 @@ void APhotonTracer::tracePhoton(const APhoton & phot)
 
         switch ( checkBulkProcesses() )
         {
-            case EBulkProcessResult::Absorbed    : endTracing(); return; // finished with this photon
+            case EBulkProcessResult::Absorbed    :
+                SimStat.Absorbed++;
+                endTracing();
+                return; // finished with this photon
             case EBulkProcessResult::Scattered   : continue;             // next transition
             case EBulkProcessResult::WaveShifted : continue;             // next transition
             default:; // not triggered
@@ -794,7 +797,6 @@ EBulkProcessResult APhotonTracer::checkBulkProcesses()
         {
             //qDebug()<<"Absorption was triggered!";
             Photon.time += AbsPath / SpeedOfLight;
-            SimStat.Absorbed++;
             SimStat.BulkAbsorption++;
 
             if (SimSet.RunSet.SaveTracks || SaveLog)
@@ -830,7 +832,11 @@ EBulkProcessResult APhotonTracer::checkBulkProcesses()
 
                     SimStat.Reemission++;
                     if (SaveLog)
+                    {
+                        // The preceding absorption record holds the incoming wavelength and time.
+                        PhLog.back().Process = APhotonHistoryLog::AbsorbedForReemission;
                         PhLog.push_back( APhotonHistoryLog(R, NameFrom, VolumeIndexFrom, Photon.time, Photon.waveIndex, APhotonHistoryLog::Reemission, MatIndexFrom) );
+                    }
                     return EBulkProcessResult::WaveShifted;
                 }
             }

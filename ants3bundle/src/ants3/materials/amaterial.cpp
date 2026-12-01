@@ -70,11 +70,11 @@ bool AMaterial::generateReemissionWaveIndex(int & waveIndex, ARandomHub & Random
     const int numAllowed = IgnoreEnergyConservationInReemission ? numNodes : numNodes - waveIndex;
     const auto begin = _PrimarySpectrumCumulativeReverse.cbegin();
     const auto end = begin + numAllowed;
-    const long double total = *(end - 1);
+    const double total = *(end - 1);
     if (total <= 0) return false;
 
-    long double target = Random.uniform() * total;
-    if (target >= total) target = std::nextafter(total, 0.0L);
+    double target = Random.uniform() * total;
+    if (target >= total) target = std::nextafter(total, 0.0);
     const auto it = std::upper_bound(begin, end, target);
     waveIndex = numNodes - 1 - static_cast<int>(it - begin);
     return true;
@@ -246,7 +246,7 @@ void AMaterial::updateRuntimeOpticalProperties()
             // Accumulate from long to short wavelengths, avoiding cancellation
             // when the energetically allowed emission spectrum is a small tail.
             _PrimarySpectrumCumulativeReverse.reserve(y.size());
-            long double sum = 0;
+            double sum = 0;
             for (auto it = y.rbegin(); it != y.rend(); ++it)
             {
                 sum += *it;
