@@ -742,6 +742,8 @@ void APhotonSimulator::loadConfig()
     Error = AGeometryHub::getInstance().readFromJson(json);
     if (!Error.isEmpty()) terminate(Error);
     if (AErrorHub::isError()) terminate(AErrorHub::getQError()); // !!!*** apply to all methods here
+    Error = AInterfaceRuleHub::getConstInstance().checkVolumeRuleNames();
+    if (!Error.isEmpty()) terminate(Error);
     LOG << "Geometry loaded\n";
     LOG << "World: " << AGeometryHub::getInstance().World << "\n";
     LOG << "GeoManager: " << AGeometryHub::getInstance().GeoManager << "\n";

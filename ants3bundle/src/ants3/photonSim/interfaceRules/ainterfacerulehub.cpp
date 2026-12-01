@@ -2,6 +2,9 @@
 #include "ainterfacerule.h"
 #include "amaterialhub.h"
 #include "ajsontools.h"
+#include "ageometryhub.h"
+#include "ageoobject.h"
+#include "ageotype.h"
 
 AInterfaceRuleHub::AInterfaceRuleHub() :
     MatHub(AMaterialHub::getConstInstance())
@@ -263,6 +266,46 @@ void AInterfaceRuleHub::updateVolumesFromTo()
         VolumesFrom.insert(r.first.first);
         VolumesTo  .insert(r.first.second);
     }
+}
+
+QString AInterfaceRuleHub::checkVolumeRuleNames() const
+{
+    if (VolumeRules.empty()) return "";
+
+    AGeoObject * world = AGeometryHub::getConstInstance().World;
+    if (!world) return "Cannot validate optical volume rules: geometry is not available";
+
+    // Validate original geometry definitions, not the populated ROOT volumes.
+    // Disabled objects and members of unused prototypes remain valid endpoints.
+    const auto checkName = [world](const QString & name) -> QString
+    {
+        const AGeoObject * obj = world->findObjectByName(name);
+        if (!obj) return "does not identify a geometry object (use an exact original object name)";
+        if (!obj->NameWithoutSuffix.isEmpty())
+            return QString("is a generated instance member; use the original prototype object name '%1'").arg(obj->NameWithoutSuffix);
+
+        // The following objects do not create a physical TGeoVolume.
+        const AGeoType * type = obj->Type;
+        if (type->isPrototypeCollection() || type->isCompositeContainer() ||
+            obj->isCompositeMemeber() || type->isHandlingSet() ||
+            type->isHandlingArray() || type->isInstance() || type->isGroup())
+            return "is not a physical volume definition";
+        return "";
+    };
+
+    QString err;
+    for (const auto & r : VolumeRules)
+    {
+        const QString from = QString::fromLatin1(r.first.first.Data());
+        const QString to   = QString::fromLatin1(r.first.second.Data());
+        const QString fromErr = checkName(from);
+        const QString toErr   = checkName(to);
+        if (!fromErr.isEmpty())
+            err += QString("Optical volume rule '%1' -> '%2': source '%1' %3\n").arg(from, to, fromErr);
+        if (!toErr.isEmpty())
+            err += QString("Optical volume rule '%1' -> '%2': destination '%2' %3\n").arg(from, to, toErr);
+    }
+    return err;
 }
 
 QString AInterfaceRuleHub::checkAll()

@@ -13,6 +13,7 @@
 #include "aphotonbombfilehandler.h"
 #include "aphotonfilehandler.h"
 #include "aerrorhub.h"
+#include "ainterfacerulehub.h"
 #include "anoderecord.h"
 #include "adeporecord.h"
 #include "aphoton.h"
@@ -44,6 +45,13 @@ bool APhotonSimManager::simulate(int numLocalProc)
 {
     qDebug() << "Photon sim triggered";
     AErrorHub::clear();
+
+    const QString ruleNameError = AInterfaceRuleHub::getConstInstance().checkVolumeRuleNames();
+    if (!ruleNameError.isEmpty())
+    {
+        AErrorHub::addQError(ruleNameError);
+        return false;
+    }
 
     bool ok = checkDirectories();
     if (!ok) return false;

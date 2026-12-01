@@ -56,6 +56,7 @@ public:
     void updateRuntimeProperties();
 
     QString checkAll();
+    QString checkVolumeRuleNames() const;
 
     std::vector<std::vector<AInterfaceRule*>> MaterialRules; // [fromMatIndex][toMatIndex]      nullptr -> rule not defined, using Fresnel
 
