@@ -73,6 +73,9 @@ void AInterfaceRuleHub::updateRuntimeProperties()
     for (auto & rv : MaterialRules)
         for (auto & r : rv)
             if (r) r->initializeWaveResolved();
+
+    for (auto & r : VolumeRules)
+        if (r.second) r.second->initializeWaveResolved();
 }
 
 void AInterfaceRuleHub::onMaterialRemoved(int iMat)
