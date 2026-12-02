@@ -18,12 +18,19 @@ ASpectralBasicInterfaceRule::ASpectralBasicInterfaceRule(int MatFrom, int MatTo)
 
 AInterfaceRule::EInterfaceRuleResult ASpectralBasicInterfaceRule::calculate(APhoton *Photon, const double *NormalVector)
 {
-    int waveIndex = Photon->waveIndex;
-    if (!WaveSet.Enabled || waveIndex == -1) waveIndex = effectiveWaveIndex; //guard: if not resolved, script ovberride can in principle assign index != -1
-
-    Abs = ProbLossBinned[waveIndex];
-    Scat = ProbDiffBinned[waveIndex];
-    Spec  = ProbRefBinned[waveIndex];
+    const int waveIndex = Photon->waveIndex;
+    if (!WaveSet.Enabled || waveIndex == -1)
+    {
+        Abs  = EffectiveAbs;
+        Spec = EffectiveSpec;
+        Scat = EffectiveScat;
+    }
+    else
+    {
+        Abs  = ProbLossBinned[waveIndex];
+        Spec = ProbRefBinned[waveIndex];
+        Scat = ProbDiffBinned[waveIndex];
+    }
 
     return ABasicInterfaceRule::calculate(Photon, NormalVector);
 }
@@ -117,34 +124,23 @@ bool ASpectralBasicInterfaceRule::doReadFromJson(const QJsonObject & json)
 
 void ASpectralBasicInterfaceRule::initializeWaveResolved()
 {
+    // Undefined-wavelength photons use the effective wavelength directly,
+    // independently of the simulation wavelength grid.
+    EffectiveAbs  = AWaveResSettings::getInterpolatedValue(effectiveWavelength, Wave, ProbLoss);
+    EffectiveSpec = AWaveResSettings::getInterpolatedValue(effectiveWavelength, Wave, ProbRef);
+    EffectiveScat = AWaveResSettings::getInterpolatedValue(effectiveWavelength, Wave, ProbDiff);
+
     if (WaveSet.Enabled)
     {
         WaveSet.toStandardBins(Wave, ProbLoss, ProbLossBinned, AWaveResSettings::ExpandWithLastValues);
         WaveSet.toStandardBins(Wave, ProbRef,  ProbRefBinned, AWaveResSettings::ExpandWithLastValues);
         WaveSet.toStandardBins(Wave, ProbDiff, ProbDiffBinned, AWaveResSettings::ExpandWithLastValues);
-
-        effectiveWaveIndex = WaveSet.toIndex(effectiveWavelength);
     }
     else
     {
-        size_t isize = Wave.size();
-        size_t i = 0;
-        if (isize != 1)  //esle use i = 0
-        {
-            for (; i < isize; i++)
-                if (Wave[i] > effectiveWavelength) break;
-
-            //closest is i-1 or i
-            if (i != 0 && i != isize-1)
-                if ( fabs(Wave[i-1] - effectiveWavelength) < fabs(Wave[i] - effectiveWavelength) ) i--;
-        }
-
-        //qDebug() << "Selected i = "<< i << "with wave"<<Wave.at(i) << Wave;
-        effectiveWaveIndex = 0;
-        ProbLossBinned = { ProbLoss[i] };
-        ProbRefBinned  = { ProbRef[i] };
-        ProbDiffBinned = { ProbDiff[i] };
-        //qDebug() << "LossRefDiff"<<ProbLossBinned.at(effectiveWaveIndex)<<ProbRefBinned.at(effectiveWaveIndex)<<ProbDiffBinned.at(effectiveWaveIndex);
+        ProbLossBinned.clear();
+        ProbRefBinned.clear();
+        ProbDiffBinned.clear();
     }
 }
 

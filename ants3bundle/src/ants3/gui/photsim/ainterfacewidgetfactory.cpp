@@ -414,9 +414,9 @@ void ASpectralBasicInterfaceWidget::showBinned()
     {
         QString s =  "Simulation is configured as not wavelength-resolved\n";
         s +=         "All photons will have the same properties:\n";
-        s += QString("Absorption: %1").arg(Rule->ProbLossBinned[Rule->effectiveWaveIndex]) + "\n";
-        s += QString("Specular reflection: %1").arg(Rule->ProbRefBinned[Rule->effectiveWaveIndex]) + "\n";
-        s += QString("Scattering: %1").arg(Rule->ProbDiffBinned[Rule->effectiveWaveIndex]);
+        s += QString("Absorption: %1").arg(Rule->EffectiveAbs) + "\n";
+        s += QString("Specular reflection: %1").arg(Rule->EffectiveSpec) + "\n";
+        s += QString("Scattering: %1").arg(Rule->EffectiveScat);
         guitools::message(s, Parent);
         return;
     }

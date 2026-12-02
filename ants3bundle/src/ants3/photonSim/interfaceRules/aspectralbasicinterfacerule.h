@@ -33,8 +33,10 @@ public:
     std::vector<double> ProbRefBinned;  //probability of specular reflection
     std::vector<double> ProbDiff;       //probability of scattering
     std::vector<double> ProbDiffBinned; //probability of scattering
-    double effectiveWavelength = 500;   //if waveIndex of photon is -1, index correspinding to this wavelength will be used
-    double effectiveWaveIndex;
+    double effectiveWavelength = 500;  // nm, used for photons without a defined wavelength
+    double EffectiveAbs  = 0;          // precomputed at effectiveWavelength
+    double EffectiveSpec = 0;
+    double EffectiveScat = 0;
 
 protected:
     void doWriteToJson(QJsonObject & json) const override;
