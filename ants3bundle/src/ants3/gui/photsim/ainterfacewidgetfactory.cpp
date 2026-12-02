@@ -372,6 +372,7 @@ void ASpectralBasicInterfaceWidget::loadSpectralData()
 
     QString err = Rule->loadData(fileName);
     if (!err.isEmpty()) guitools::message(err, this);
+    else updateButtons();
 }
 
 void ASpectralBasicInterfaceWidget::showLoaded()
@@ -407,6 +408,12 @@ void ASpectralBasicInterfaceWidget::showLoaded()
 
 void ASpectralBasicInterfaceWidget::showBinned()
 {
+    const QString err = Rule->checkOverrideData();
+    if (!err.isEmpty())
+    {
+        guitools::message(err, Parent);
+        return;
+    }
     Rule->initializeWaveResolved();
 
     const AWaveResSettings & WaveSet = APhotonSimHub::getConstInstance().Settings.WaveSet;

@@ -6,6 +6,12 @@
 
 #include <QJsonObject>
 #include <QDebug>
+#include <QFile>
+#include <QTextStream>
+#include <QRegularExpression>
+#include <QStringList>
+
+#include <cmath>
 
 ASpectralBasicInterfaceRule::ASpectralBasicInterfaceRule(int MatFrom, int MatTo)
     : ABasicInterfaceRule(MatFrom, MatTo), WaveSet(APhotonSimHub::getConstInstance().Settings.WaveSet)
@@ -90,8 +96,13 @@ void ASpectralBasicInterfaceRule::doWriteToJson(QJsonObject & json) const
 
 bool ASpectralBasicInterfaceRule::doReadFromJson(const QJsonObject & json)
 {
-    if ( !jstools::parseJson(json, "ScatMode", ScatterModel) ) return false;
-    if ( !jstools::parseJson(json, "EffWavelength", effectiveWavelength) ) return false;
+    const QJsonValue mode = json.value("ScatMode");
+    if (!mode.isDouble()) return false;
+    ScatterModel = mode.toInt(-1);  // do not round fractional values
+
+    const QJsonValue effWave = json.value("EffWavelength");
+    if (!effWave.isDouble()) return false;
+    effectiveWavelength = effWave.toDouble();
 
     //after constructor vectors are not empty!
     Wave.clear();
@@ -113,6 +124,8 @@ bool ASpectralBasicInterfaceRule::doReadFromJson(const QJsonObject & json)
     {
         QJsonArray ar = sp[i].toArray();
         if (ar.size() != 4) return false;
+        for (const QJsonValue & value : ar)
+            if (!value.isDouble()) return false;
 
         Wave[i]     = ar[0].toDouble();
         ProbLoss[i] = ar[1].toDouble();
@@ -144,40 +157,93 @@ void ASpectralBasicInterfaceRule::initializeWaveResolved()
     }
 }
 
-#include "afiletools.h"
+namespace
+{
+    QString checkSpectralData(const std::vector<double> & wave,
+                              const std::vector<double> & loss,
+                              const std::vector<double> & ref,
+                              const std::vector<double> & diff)
+    {
+        if (wave.empty()) return "Spectral data are not defined";
+        if (wave.size() != loss.size() || wave.size() != ref.size() || wave.size() != diff.size())
+            return "Spectral data do not match in size";
+
+        for (size_t i = 0; i < wave.size(); i++)
+        {
+            if (!std::isfinite(wave[i]) || wave[i] <= 0)
+                return "Wavelengths must be finite and positive";
+            if (i != 0 && wave[i] <= wave[i-1])
+                return QString("Wavelengths must be strictly increasing: %1 nm follows %2 nm").arg(wave[i]).arg(wave[i-1]);
+            if (!std::isfinite(loss[i]) || loss[i] < 0 || loss[i] > 1.0)
+                return "Absorption probability has to be finite and in the range of [0, 1.0]";
+            if (!std::isfinite(ref[i]) || ref[i] < 0 || ref[i] > 1.0)
+                return "Reflection probability has to be finite and in the range of [0, 1.0]";
+            if (!std::isfinite(diff[i]) || diff[i] < 0 || diff[i] > 1.0)
+                return "Scattering probability has to be finite and in the range of [0, 1.0]";
+            const double sum = loss[i] + ref[i] + diff[i];
+            if (sum > 1.0)
+                return QString("Sum of probabilities is larger than 1.0 for wavelength of %1 nm").arg(wave[i]);
+        }
+        return "";
+    }
+}
+
 QString ASpectralBasicInterfaceRule::loadData(const QString & fileName)
 {
-    std::vector< std::vector<double>* > vec = { &Wave, &ProbLoss, &ProbRef, &ProbDiff};
-    QString err = ftools::loadDoubleVectorsFromFile(fileName, vec);
+    QFile file(fileName);
+    if (!file.open(QIODevice::ReadOnly | QFile::Text))
+        return QString("Could not open file %1").arg(fileName);
+
+    // Read into temporary vectors: preserve the old data on any error.
+    std::vector<double> wave, loss, ref, diff;
+    QTextStream in(&file);
+    const QRegularExpression rx("[\\s,:]+");
+    int lineNumber = 0;
+    while (!in.atEnd())
+    {
+        QString line = in.readLine();
+        ++lineNumber;
+        const qsizetype comment = line.indexOf('#');
+        if (comment >= 0) line.truncate(comment);
+        line = line.trimmed();
+        if (line.isEmpty()) continue;
+
+        const QStringList fields = line.split(rx, Qt::SkipEmptyParts);
+        if (fields.size() != 4)
+            return QString("Expected four numerical values on line %1").arg(lineNumber);
+
+        double values[4];
+        for (int i = 0; i < 4; i++)
+        {
+            bool ok = false;
+            values[i] = fields[i].toDouble(&ok);
+            if (!ok || !std::isfinite(values[i]))
+                return QString("Invalid numerical value on line %1, column %2").arg(lineNumber).arg(i+1);
+        }
+        wave.push_back(values[0]);
+        loss.push_back(values[1]);
+        ref.push_back(values[2]);
+        diff.push_back(values[3]);
+    }
+    if (in.status() != QTextStream::Ok || file.error() != QFileDevice::NoError)
+        return QString("Error reading file %1").arg(fileName);
+
+    const QString err = checkSpectralData(wave, loss, ref, diff);
     if (!err.isEmpty()) return err;
 
-    for (size_t i = 0; i < Wave.size(); i++)
-    {
-        double sum = ProbLoss[i] + ProbRef[i] + ProbDiff[i];
-        if (sum > 1.0) return QString("Sum of probabilities is larger than 1.0 for wavelength of ") + QString::number(Wave[i]) + " nm";
-    }
-
-    if (Wave.empty())
-        return "No data were read from the file!";
-
+    Wave.swap(wave);
+    ProbLoss.swap(loss);
+    ProbRef.swap(ref);
+    ProbDiff.swap(diff);
     return "";
 }
 
 QString ASpectralBasicInterfaceRule::doCheckOverrideData()
 {
-    //checking spectrum
-    if (Wave.size() == 0) return "Spectral data are not defined";
-    if (Wave.size() != ProbLoss.size() || Wave.size() != ProbRef.size() || Wave.size() != ProbDiff.size()) return "Spectral data do not match in size";
-    for (size_t i = 0; i < Wave.size(); i++)
-    {
-        if (Wave[i] < 0) return "Negative wavelength are not allowed";
-        if (ProbLoss[i] < 0 || ProbLoss[i] > 1.0) return "Absorption probability has to be in the range of [0, 1.0]";
-        if (ProbRef[i]  < 0 || ProbRef[i]  > 1.0) return "Reflection probability has to be in the range of [0, 1.0]";
-        if (ProbDiff[i] < 0 || ProbDiff[i] > 1.0) return "Scattering probability has to be in the range of [0, 1.0]";
-        double sum = ProbLoss[i] + ProbRef[i] + ProbDiff[i];
-        if (sum > 1.0) return QString("Sum of probabilities is larger than 1.0 for wavelength of %1 nm").arg(Wave[i]);
-    }
+    const QString err = checkSpectralData(Wave, ProbLoss, ProbRef, ProbDiff);
+    if (!err.isEmpty()) return err;
+    if (!std::isfinite(effectiveWavelength) || effectiveWavelength <= 0)
+        return "Effective wavelength must be finite and positive";
     if (ScatterModel < 0 || ScatterModel > 2) return "Unknown scattering option";
-
     return "";
 }
