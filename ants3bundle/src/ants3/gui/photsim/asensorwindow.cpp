@@ -847,7 +847,7 @@ void ASensorWindow::on_pbTestPhElSignal_clicked()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    QString err = mod->updateRuntimeProperties(std::vector<int>());
+    QString err = mod->updateSignalConversionRuntimeProperties();
     if (!err.isEmpty())
     {
         guitools::message(err, this);

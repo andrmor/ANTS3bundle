@@ -3,9 +3,9 @@
 
 #include <QString>
 #include <vector>
+#include "apiecewiselinearsampler.h"
 
 class QJsonObject;
-class TH1D;
 
 class AInterfaceAwareRuntimeProps
 {
@@ -67,6 +67,7 @@ public:
     //double  simulateDigitalization(double signal) const;  // not implemented
 
     QString updateRuntimeProperties(const std::vector<int> & seenSensorMats);
+    QString updateSignalConversionRuntimeProperties();
 
     void    clear();
 
@@ -79,7 +80,7 @@ public:
     QString checkAreaFactors() const;
     QString checkSiPMGeometry() const;
     QString updatePixelGeometry();
-    QString checkResponseScalars() const;
+    QString checkDarkCountParameters() const;
     QString checkCustomPHS(bool requireData = false) const;
     QString checkPhElToSignals() const;
 
@@ -91,7 +92,7 @@ public:
     double _PixelPitchY;
     std::vector<double> PDEbinned;
     std::vector<double> AngularBinned; // binned from 0 to 90.0 degrees (inclusive!), with number of bins given by _NumAngularBins
-    TH1D * _PHS = nullptr;
+    APiecewiseLinearSampler _PHS;
     double _AverageDarkCounts;
     double _MeanDarkAttemptsPerPixel = 0;
     double _PixelDarkFiringProbability;

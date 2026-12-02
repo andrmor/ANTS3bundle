@@ -7,7 +7,6 @@
 #include <cmath>
 #include <limits>
 
-#include "TH1D.h"
 #include "TMath.h"
 
 void ASensorModel::clear()
@@ -40,7 +39,12 @@ void ASensorModel::clear()
     ElectronicNoiseSigma = 0;
     //ElectronicGainFactor = 1.0;
 
-    delete _PHS; _PHS = nullptr;
+    PhElToSignalModel = Constant;
+    AverageSignalPerPhEl = 1.0;
+    NormalSigma = 0;
+    GammaShape = 2.0;
+    SinglePhElPHS.clear();
+    _PHS.clear();
     _AverageDarkCounts = 0;
     _MeanDarkAttemptsPerPixel = 0;
     _PixelDarkFiringProbability = 0;
@@ -341,52 +345,46 @@ QString ASensorModel::updatePixelGeometry()
     return "";
 }
 
-QString ASensorModel::checkResponseScalars() const
+QString ASensorModel::checkDarkCountParameters() const
 {
     if (!std::isfinite(DarkCountRate) || DarkCountRate < 0) return "Dark count rate must be finite and nonnegative";
     if (!std::isfinite(IntegrationTime) || IntegrationTime < 0) return "Integration time must be finite and nonnegative";
     if (!std::isfinite(DarkCountRate * IntegrationTime)) return "Mean number of dark counts is outside the representable range";
-    if (!std::isfinite(ElectronicNoiseSigma) || ElectronicNoiseSigma < 0) return "Electronic noise sigma must be finite and nonnegative";
-    if (PhElToSignalModel != Custom && !std::isfinite(AverageSignalPerPhEl)) return "Average signal per hit must be finite";
-    if (PhElToSignalModel == Normal && (!std::isfinite(NormalSigma) || NormalSigma < 0)) return "Normal single-hit sigma must be finite and nonnegative";
-    if (PhElToSignalModel == Gamma && (!std::isfinite(GammaShape) || GammaShape <= 0)) return "Gamma shape must be finite and positive";
     return "";
 }
 
 QString ASensorModel::checkCustomPHS(bool requireData) const
 {
     if (SinglePhElPHS.empty() && !requireData) return "";
-    if (SinglePhElPHS.size() < 2) return "Custom pulse height distribution must contain at least two data points";
-    double area = 0;
-    for (size_t i = 0; i < SinglePhElPHS.size(); ++i)
-    {
-        const auto & p = SinglePhElPHS[i];
-        if (!std::isfinite(p.first) || !std::isfinite(p.second) || p.second < 0)
-            return "Custom pulse height amplitudes must be finite and densities finite and nonnegative";
-        if (i == 0) continue;
-        const auto & prev = SinglePhElPHS[i-1];
-        if (p.first <= prev.first) return "Custom pulse height amplitudes must be strictly increasing";
-        const double width = p.first - prev.first;
-        if (!std::isfinite(width)) return "Custom pulse height interval is outside the representable range";
-        area += width * (0.5 * prev.second + 0.5 * p.second);
-    }
-    const double span = SinglePhElPHS.back().first - SinglePhElPHS.front().first;
-    if (!std::isfinite(span) || span / 1000 <= 0 || !std::isfinite(area) || area <= 0)
-        return "Custom pulse height distribution must have finite positive area and representable range";
+    if (const char * err = APiecewiseLinearSampler::validate(SinglePhElPHS))
+        return QString("Custom pulse height distribution: ") + QString::fromLatin1(err);
     return "";
 }
 
 QString ASensorModel::checkPhElToSignals() const
 {
-    const QString err = checkResponseScalars();
-    if (!err.isEmpty()) return err;
+    if (!std::isfinite(ElectronicNoiseSigma) || ElectronicNoiseSigma < 0) return "Electronic noise sigma must be finite and nonnegative";
+    if (PhElToSignalModel != Custom && !std::isfinite(AverageSignalPerPhEl)) return "Average signal per hit must be finite";
+    if (PhElToSignalModel == Normal && (!std::isfinite(NormalSigma) || NormalSigma < 0)) return "Normal single-hit sigma must be finite and nonnegative";
     if (PhElToSignalModel == Gamma)
     {
+        if (!std::isfinite(GammaShape) || GammaShape <= 0) return "Gamma shape must be finite and positive";
         const double scale = AverageSignalPerPhEl / GammaShape;
         if (AverageSignalPerPhEl <= 0 || !std::isfinite(scale) || scale <= 0)
             return "Gamma single-hit mean and scale must be finite and positive";
     }
     return PhElToSignalModel == Custom ? checkCustomPHS(true) : QString();
+}
+
+QString ASensorModel::updateSignalConversionRuntimeProperties()
+{
+    _PHS.clear();
+    const QString err = checkPhElToSignals();
+    if (!err.isEmpty()) return err;
+    if (PhElToSignalModel == Custom)
+        if (const char * samplerError = _PHS.configure(SinglePhElPHS))
+            return QString("Custom pulse height distribution: ") + QString::fromLatin1(samplerError);
+    return "";
 }
 
 bool ASensorModel::getPixelHit(double x, double y, size_t & binX, size_t & binY) const
@@ -520,7 +518,9 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
         const QString geometryError = updatePixelGeometry();
         if (!geometryError.isEmpty()) return geometryError;
     }
-    const QString signalError = checkPhElToSignals();
+    const QString darkError = checkDarkCountParameters();
+    if (!darkError.isEmpty()) return darkError;
+    const QString signalError = updateSignalConversionRuntimeProperties();
     if (!signalError.isEmpty()) return signalError;
 
     _AverageDarkCounts = DarkCountRate * IntegrationTime;
@@ -583,33 +583,6 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
             return QString("Maximum combined detection probability exceeds unity (angular=%1, area=%2, product=%3)")
                     .arg(_MaxAngularFactor, 0, 'g', 12).arg(_MaxAreaFactor, 0, 'g', 12)
                     .arg(maxProbability, 0, 'g', 12);
-    }
-
-    delete _PHS; _PHS = nullptr;
-    if (PhElToSignalModel == Custom)
-    {
-        QString err = checkPhElToSignals();
-        if (!err.isEmpty()) return err;
-
-        const int bins = 1000;
-        const double start = SinglePhElPHS.front().first;
-        const double stop  = SinglePhElPHS.back().first;
-        const double delta = (stop - start) / bins;
-        _PHS = new TH1D("", "", 1000, start, stop);
-        for (int j = 1; j < bins+1; j++)
-        {
-            const double pos = start + delta * (j - 0.5);
-            const double binVal = AWaveResSettings::getInterpolatedValue(pos, SinglePhElPHS);
-            _PHS->SetBinContent(j, binVal);
-        }
-
-        const double weight = _PHS->Integral();
-        if (!std::isfinite(weight) || weight <= 0)
-        {
-            delete _PHS; _PHS = nullptr;
-            return "Custom pulse height distribution has no finite positive weight on the runtime sampling grid";
-        }
-        _PHS->GetIntegral();
     }
 
     _InterfaceAwarePDE.clear();
@@ -790,11 +763,11 @@ double ASensorModel::convertHitsToSignal(double phel, double gain) const
     case ASensorModel::Custom :
         {
             signal = 0;
-            if (_PHS)
+            if (_PHS.isReady())
             {
                 const int num = (int)phel;
                 for (int j = 0; j < num; j++)
-                    signal += _PHS->GetRandom();
+                    signal += _PHS.sample(RandomHub.uniform());
             }
             break;
         }

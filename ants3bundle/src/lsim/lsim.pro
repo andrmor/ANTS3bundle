@@ -198,6 +198,7 @@ HEADERS += \
     ../ants3/tools/afiletools.h \
     ../ants3/tools/ajsontoolsroot.h \
     ../ants3/tools/arandomhub.h \
+    ../ants3/tools/apiecewiselinearsampler.h \
     ../ants3/geo/ageometryhub.h \
     ../ants3/geo/ageoconsts.h \
     ../ants3/geo/ageoobject.h \

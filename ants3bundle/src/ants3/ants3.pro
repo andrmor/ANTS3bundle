@@ -714,6 +714,7 @@ HEADERS += \
     tools/afiletools.h \
     gui/guitools.h \
     tools/arandomhub.h \
+    tools/apiecewiselinearsampler.h \
     tools/ath.h \
     tools/athreadpool.h \
     tools/avector.h \
