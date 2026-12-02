@@ -19,6 +19,8 @@
 #include <QDebug>
 #include <QTextStream>
 
+#include <algorithm>
+
 #include "TGeoManager.h"
 #include "TMath.h"
 
@@ -981,7 +983,7 @@ void APhotonTracer::processSensorHit(int iSensor)
         exit(222);
     }
 
-    double local[3]; //if no area dep or not SiPM - content of the local is undefined!
+    double local[3] = {0, 0, 0}; // only transformed when needed
     if (model->isAreaSensitive() || model->SiPM || (SimSet.RunSet.SaveSensorLog && SimSet.RunSet.SensorLogXY) )
     {
         const double * global = Navigator->GetCurrentPoint();
@@ -1001,7 +1003,7 @@ void APhotonTracer::processSensorHit(int iSensor)
     double angle = 0;
     if ( !model->AngularBinned.empty() ||
          SimSet.RunSet.SaveStatistics ||
-         (SimSet.RunSet.SaveSensorLog && SimSet.RunSet.SensorLogAngle) ) angle = TMath::ACos(cosAngle)*180.0/3.1415926535;
+         (SimSet.RunSet.SaveSensorLog && SimSet.RunSet.SensorLogAngle) ) angle = TMath::ACos(std::clamp(cosAngle, -1.0, 1.0))*180.0/3.1415926535;
 
     if (SimSet.OptSet.TracingMode != APhotOptSettings::CheckQeBefore) Rnd = RandomHub.uniform(); // else already have a value
     bool bDetected = Event.checkSensorHit(iSensor, Photon.time, Photon.waveIndex, local[0], local[1], angle, TransitionCounter, MatIndexTo, Rnd);

@@ -424,7 +424,6 @@ double ASensorModel::getAreaFactor(double x, double y) const
     int yBin = std::floor( (y + 0.5*numY*StepY) / StepY );
     if (yBin < 0 || yBin >= numY) return 0;
     yBin = numY-1 - yBin; // inverting Y as the matrix holds "top" Y row in the index 0
-    qDebug() << "X:" << x << "xBin:" << xBin << "Y:" << y << "yBin:" << yBin << AreaFactors[yBin][xBin];
     return AreaFactors[yBin][xBin];
 }
 
