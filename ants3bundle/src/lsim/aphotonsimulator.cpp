@@ -232,7 +232,7 @@ void APhotonSimulator::saveSensorHits()
     Event->convertHitsToSignals();
 
 
-    for (double sig : Event->PMhits) *StreamSensorHits << sig << ' ';
+    for (float sig : Event->PMhits) *StreamSensorHits << sig << ' ';
     *StreamSensorHits << '\n';
 }
 

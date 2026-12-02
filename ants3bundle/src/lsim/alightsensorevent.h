@@ -15,7 +15,7 @@ class ALightSensorEvent
 public:
     ALightSensorEvent();
 
-    std::vector<double>    PMhits;       // Sensor hits in photoelectrons [PM#]
+    std::vector<float>     PMhits;       // Sensor hits in photoelectrons [PM#]
     std::vector<QBitArray> SiPMpixels;   // on/off status of SiPM pixels [PM#] [pixY] [pixX]
 
     void init();
