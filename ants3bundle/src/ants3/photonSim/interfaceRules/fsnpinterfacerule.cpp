@@ -3,10 +3,11 @@
 #include "amaterial.h"
 #include "amaterialhub.h"
 #include "aphotonstatistics.h"
-#include "ajsontools.h"
 #include "arandomhub.h"
 
 #include <QJsonObject>
+
+#include <cmath>
 
 #include "TMath.h"
 //#include "TRandom2.h"
@@ -36,7 +37,9 @@ AInterfaceRule::EInterfaceRuleResult FsnpInterfaceRule::calculate(APhoton * Phot
   double fresnelUnpolarR;
   double sin1sqr = 1.0 - cos1*cos1;
   double nsqr = n2/n1; nsqr *= nsqr;
-  if (sin1sqr > nsqr)
+  if (n1 == n2) // no Fresnel reflection, including at grazing incidence
+    fresnelUnpolarR = 0.0;
+  else if (sin1sqr > nsqr)
     fresnelUnpolarR = 1.0;
   else
     {
@@ -97,11 +100,10 @@ QString FsnpInterfaceRule::getLongReportLine() const
 
 QString FsnpInterfaceRule::getDescription() const
 {
-    QString txt = "1.0 minus Albedo parameter defines the fraction of absorbed light.\n"
-                  "The remaining fraction is specular reflection and back-scattering.\n"
-                  "The specular refelection fraction is computed with the Fresnel equation,\n"
-                  "so it depends on the refractive indexes before/after the interface.\n"
-                  "The remaining is back-scattering (2Pi, Lambertian).\n"
+    QString txt = "The probability of specular reflection is calculated using the Fresnel equations for unpolarized light.\n"
+                  "Photons that are not specularly reflected are either scattered backward (Lambertian distribution)\n"
+                  "with probability Albedo or absorbed with probability 1 - Albedo.\n"
+                  "No photons are transmitted through the interface.\n"
                   "\n"
                   "This interface rule cannot be configured with rough surface.";
     return txt;
@@ -114,11 +116,14 @@ void FsnpInterfaceRule::doWriteToJson(QJsonObject & json) const
 
 bool FsnpInterfaceRule::doReadFromJson(const QJsonObject & json)
 {
-    return jstools::parseJson(json, "Albedo", Albedo);
+    const QJsonValue value = json.value("Albedo");
+    if (!value.isDouble()) return false;
+    Albedo = value.toDouble();
+    return true;
 }
 
 QString FsnpInterfaceRule::doCheckOverrideData()
 {
-    if (Albedo < 0 || Albedo > 1.0) return "Albedo should be within [0, 1.0]";
+    if (!std::isfinite(Albedo) || Albedo < 0 || Albedo > 1.0) return "Albedo should be finite and within [0, 1.0]";
     return "";
 }
