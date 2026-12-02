@@ -84,6 +84,11 @@ public:
     double  getRefractiveIndex(int iWave = -1) const;
     const std::complex<double> & getComplexRefractiveIndex(int iWave = -1) const;
 
+    // Passive metallic optics: either sign of the imaginary input represents k = |Im(N)|.
+    static bool isValidMetalIndex(double n, double k);
+    static QString checkMetalIndexTable(const std::vector<std::pair<double, std::complex<double>>> & data);
+    static double calculateMetalReflectivity(double cosTheta, double nFrom, const std::complex<double> & index);
+
     double  getAbsorptionCoefficient(int iWave = -1) const;
 
     double  getReemissionProbability(int iWave = -1) const;

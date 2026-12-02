@@ -25,6 +25,9 @@
 #include <QComboBox>
 #include <QPushButton>
 
+#include <cmath>
+#include <limits>
+
 #include "TGraph.h"
 #include "TH1D.h"
 
@@ -114,21 +117,41 @@ AMetalInterfaceWidget::AMetalInterfaceWidget(AMetalInterfaceRule * rule, QWidget
     QVBoxLayout* l = new QVBoxLayout();
     QLabel* lab = new QLabel("Refractive index, real:");
     l->addWidget(lab);
-    lab = new QLabel("Refractive index, imaginary:");
+    lab = new QLabel("Extinction coefficient (k):");
     l->addWidget(lab);
     hl->addLayout(l);
     l = new QVBoxLayout();
     QLineEdit* le = new QLineEdit(QString::number(rule->RealN));
     QDoubleValidator* val = new QDoubleValidator(this);
     val->setNotation(QDoubleValidator::StandardNotation);
-    //val->setBottom(0);
     val->setDecimals(6);
     le->setValidator(val);
-    QObject::connect(le, &QLineEdit::editingFinished, [le, rule]() { rule->RealN = le->text().toDouble(); } );
+    QObject::connect(le, &QLineEdit::textChanged, [le, rule]()
+    {
+        bool ok;
+        const double n = le->text().toDouble(&ok);
+        rule->RealN = ok ? n : std::numeric_limits<double>::quiet_NaN();
+    });
     l->addWidget(le);
-    le = new QLineEdit(QString::number(rule->ImaginaryN));
+    le = new QLineEdit(QString::number(std::abs(rule->ImaginaryN)));
+    le->setToolTip("Either sign is accepted; the absolute value is used.");
     le->setValidator(val);
-    QObject::connect(le, &QLineEdit::editingFinished, [le, rule]() { rule->ImaginaryN = le->text().toDouble(); } );
+    QObject::connect(le, &QLineEdit::textChanged, [le, rule]()
+    {
+        bool ok;
+        const double k = le->text().toDouble(&ok);
+        rule->ImaginaryN = ok ? std::abs(k) : std::numeric_limits<double>::quiet_NaN();
+    });
+    QObject::connect(le, &QLineEdit::editingFinished, [le]()
+    {
+        bool ok;
+        const double k = le->text().toDouble(&ok);
+        if (ok && std::isfinite(k) && k < 0.0)
+        {
+            QString text = le->text().trimmed();
+            if (text.startsWith('-')) le->setText(text.mid(1));
+        }
+    });
     l->addWidget(le);
     hl->addLayout(l);
 }

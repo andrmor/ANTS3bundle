@@ -318,7 +318,11 @@ QString AMaterialHub::readFromJson(const QJsonObject & json)
     {
         QJsonObject js = ar[i].toObject();
         addNewMaterial();
-        Materials.back()->readFromJson(js);
+        if (!Materials.back()->readFromJson(js))
+        {
+            const QString err = AErrorHub::getQError();
+            return err.isEmpty() ? QString("Failed to read material %1").arg(i) : err;
+        }
     }
 
     if (Materials.empty())

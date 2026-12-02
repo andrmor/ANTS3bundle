@@ -32,6 +32,46 @@ const std::complex<double> & AMaterial::getComplexRefractiveIndex(int iWave) con
     return _RefIndex_Comlex_WaveBinned[iWave];
 }
 
+bool AMaterial::isValidMetalIndex(double n, double k)
+{
+    return std::isfinite(n) && n > 0.0 && std::isfinite(k);
+}
+
+QString AMaterial::checkMetalIndexTable(const std::vector<std::pair<double, std::complex<double>>> & data)
+{
+    // Empty table is valid: use the scalar complex index in that case.
+    for (size_t i = 0; i < data.size(); ++i)
+    {
+        const auto & rec = data[i];
+        if (!std::isfinite(rec.first) || rec.first <= 0.0)
+            return "Metal refractive-index wavelengths must be finite and positive";
+        if (i != 0 && rec.first <= data[i-1].first)
+            return "Metal refractive-index wavelengths must be strictly increasing";
+        if (!isValidMetalIndex(rec.second.real(), rec.second.imag()))
+            return "Metal refractive index requires finite n > 0 and finite extinction coefficient k";
+    }
+    return "";
+}
+
+double AMaterial::calculateMetalReflectivity(double cosTheta, double nFrom, const std::complex<double> & index)
+{
+    const std::complex<double> N(index.real(), std::abs(index.imag()));
+    const double cos1 = std::min(std::abs(cosTheta), 1.0);
+    // Equal lossless indices have no interface reflection, even at grazing incidence.
+    if (N.real() == nFrom && N.imag() == 0.0) return 0.0;
+    if (cos1 == 0.0) return 1.0;
+
+    const double sin1 = std::sqrt((1.0 - cos1) * (1.0 + cos1));
+    if (N.imag() == 0.0 && nFrom*sin1 >= N.real()) return 1.0;
+    const std::complex<double> sin2 = sin1 / N * nFrom;
+    const std::complex<double> cos2 = std::sqrt(1.0 - sin2*sin2);
+    const std::complex<double> rs = (nFrom*cos1 - N*cos2) / (nFrom*cos1 + N*cos2);
+    const std::complex<double> rp = (-N*cos1 + nFrom*cos2) / (N*cos1 + nFrom*cos2);
+    const double R = 0.5 * (std::norm(rs) + std::norm(rp));
+    // Limit roundoff at the probability endpoints, without concealing NaN.
+    return std::min(std::max(R, 0.0), 1.0);
+}
+
 double AMaterial::getAbsorptionCoefficient(int iWave) const
 {
     if (Dielectric)
@@ -175,8 +215,13 @@ double AMaterial::generatePrimScintTime(ARandomHub & Random) const
 #include "aphotonsimhub.h"
 void AMaterial::updateRuntimeOpticalProperties()
 {
-    //RefIndex_Complex = {ReN, (ImN > 0 ? -ImN : ImN) };
-    //if (!Dielectric) Abs_FromComplex = fabs(4.0 * 3.1415926535 * ImN / ComplexEffectiveWave * 1e6); // [mm-1]
+    // Normalize before interpolation, including material values assigned directly in C++.
+    if (!Dielectric)
+    {
+        RefIndexComplex.imag(std::abs(RefIndexComplex.imag()));
+        for (auto & rec : RefIndexComplex_Wave)
+            rec.second.imag(std::abs(rec.second.imag()));
+    }
 
     const AWaveResSettings & WaveSet = APhotonSimHub::getInstance().Settings.WaveSet;
     const int WaveNodes = WaveSet.countNodes();
@@ -203,14 +248,6 @@ void AMaterial::updateRuntimeOpticalProperties()
             if (!RefIndexComplex_Wave.empty())
             {
                 WaveSet.toStandardBins(RefIndexComplex_Wave, _RefIndex_Comlex_WaveBinned, AWaveResSettings::ExpandWithLastValues);
-                for (auto & cri : _RefIndex_Comlex_WaveBinned)
-                    if (cri.imag() > 0) cri = std::conj(cri);
-
-                //for (size_t i = 0; i < RefIndex_Comlex_WaveBinned.size(); i++)
-                //{
-                //    const double wave = WaveSet.From + WaveSet.Step * i; // [nm]
-                //    Abs_FromComplex_WaveBinned.push_back(  fabs(4.0 * 3.1415926535 * RefIndex_Comlex_WaveBinned[i].imag() / wave * 1e6) ); // [mm-1]);
-                //}
             }
         }
 
@@ -372,7 +409,7 @@ void AMaterial::writeToJson(QJsonObject & json) const
     json["Dielectric"] = Dielectric;
     {
         QJsonArray ar;
-        ar << RefIndexComplex.real() << RefIndexComplex.imag();
+        ar << RefIndexComplex.real() << std::abs(RefIndexComplex.imag());
         json["RefIndexComplex"] = ar;
     }
     {
@@ -380,7 +417,7 @@ void AMaterial::writeToJson(QJsonObject & json) const
         for (const auto & rec : RefIndexComplex_Wave)
         {
             QJsonArray el;
-            el << rec.first << rec.second.real() << rec.second.imag();
+            el << rec.first << rec.second.real() << std::abs(rec.second.imag());
             ar.push_back(el);
         }
         json["RefIndexComplex_Wave"] = ar;
@@ -459,8 +496,45 @@ void AMaterial::writeToJson(QJsonObject & json) const
     }
 }
 
+namespace
+{
+    QString checkMetalOpticalJson(const QJsonObject & json)
+    {
+        // Missing Dielectric retains the legacy default (true).
+        if (!json.contains("Dielectric") || json.value("Dielectric").toBool()) return "";
+        if (!json.value("Dielectric").isBool()) return "Dielectric must be a boolean";
+
+        const QJsonArray scalar = json.value("RefIndexComplex").toArray();
+        if (scalar.size() != 2 || !scalar[0].isDouble() || !scalar[1].isDouble())
+            return "RefIndexComplex must contain exactly two numbers [n, k]";
+        if (!AMaterial::isValidMetalIndex(scalar[0].toDouble(), scalar[1].toDouble()))
+            return "RefIndexComplex requires finite n > 0 and finite extinction coefficient k";
+
+        if (!json.contains("RefIndexComplex_Wave")) return ""; // optional table
+        const QJsonValue value = json.value("RefIndexComplex_Wave");
+        if (!value.isArray()) return "RefIndexComplex_Wave must be an array";
+        std::vector<std::pair<double, std::complex<double>>> table;
+        const QJsonArray rows = value.toArray();
+        for (const QJsonValue & row : rows)
+        {
+            const QJsonArray ar = row.toArray();
+            if (ar.size() != 3 || !ar[0].isDouble() || !ar[1].isDouble() || !ar[2].isDouble())
+                return "RefIndexComplex_Wave records must contain exactly three numbers [wavelength, n, k]";
+            table.push_back({ar[0].toDouble(), {ar[1].toDouble(), ar[2].toDouble()}});
+        }
+        return AMaterial::checkMetalIndexTable(table);
+    }
+}
+
 bool AMaterial::readFromJson(const QJsonObject & json)
 {
+    const QString metalError = checkMetalOpticalJson(json);
+    if (!metalError.isEmpty())
+    {
+        AErrorHub::addQError(json.value("*Name").toString() + ": " + metalError);
+        return false;
+    }
+
     clear();
 
     jstools::parseJson(json, "*Name", Name);
@@ -514,7 +588,7 @@ bool AMaterial::readFromJson(const QJsonObject & json)
         {
             const double real = ar[0].toDouble(-1e99);
             const double imag = ar[1].toDouble(-1e99);
-            RefIndexComplex = {real, imag};
+            RefIndexComplex = {real, std::abs(imag)};
         }
     }
     {
@@ -531,12 +605,12 @@ bool AMaterial::readFromJson(const QJsonObject & json)
             const double wave = el[0].toDouble(-1e99);
             const double real = el[1].toDouble(-1e99);
             const double imag = el[2].toDouble(-1e99);
-            if (wave == -1e99 || real == -1e99 || imag == -1e99)
+            if (Dielectric && (wave == -1e99 || real == -1e99 || imag == -1e99))
             {
                 AErrorHub::addError("Convertion to double error for a record of complex N");
                 continue;
             }
-            RefIndexComplex_Wave.push_back( {wave, {real, imag}} );
+            RefIndexComplex_Wave.push_back( {wave, {real, std::abs(imag)}} );
         }
     }
 
@@ -608,6 +682,14 @@ bool AMaterial::readFromJson(const QJsonObject & json)
 QString AMaterial::checkMaterial() const
 {
     if (Name.isEmpty()) return "Empty material name!";
+
+    if (!Dielectric)
+    {
+        if (!isValidMetalIndex(RefIndexComplex.real(), RefIndexComplex.imag()))
+            return Name + ": Metal refractive index requires finite n > 0 and finite extinction coefficient k";
+        const QString err = checkMetalIndexTable(RefIndexComplex_Wave);
+        if (!err.isEmpty()) return Name + ": " + err;
+    }
 
     if (CompositionType == Geant4Material)
     {

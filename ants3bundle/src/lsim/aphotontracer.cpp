@@ -958,27 +958,9 @@ double APhotonTracer::calculateReflectionProbability() // ! Note it also has an 
     }
     else
     {
-        //using namespace std::complex_literals;
         const double nFrom = MaterialFrom->getRefractiveIndex(Photon.waveIndex);
         const std::complex<double> & NTo = MaterialTo->getComplexRefractiveIndex(Photon.waveIndex);
-        //qDebug() << "cosTheta:"<< cos1 << "  from:" << nFrom << "  to:" << NTo.real() << NTo.imag();
-
-        const std::complex<double> sin2 = sin1 / NTo * nFrom;
-        //qDebug() << "sin2" << sin2.real() << sin2.imag();
-        const std::complex<double> cos2 = sqrt( 1.0 - sin2*sin2 );
-        //qDebug() << "cos2" << cos2.real() << cos2.imag();
-
-        const std::complex<double> rs = (nFrom*cos1 -   NTo*cos2) / (nFrom*cos1 +   NTo*cos2);
-        const std::complex<double> rp = ( -NTo*cos1 + nFrom*cos2) / (  NTo*cos1 + nFrom*cos2);
-
-        const double RS = std::norm(rs);
-        const double RP = std::norm(rp);
-        //qDebug() << "rs" << rs.real() << rs.imag() << RS;
-
-        const double R = 0.5 * (RS + RP);
-        //qDebug() << "Refl coeff = "<< R;
-
-        return R;
+        return AMaterial::calculateMetalReflectivity(cos1, nFrom, NTo);
     }
 }
 

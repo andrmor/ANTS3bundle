@@ -6,6 +6,8 @@
 #include <QDebug>
 #include <QRegularExpression>
 
+#include <cmath>
+
 bool ftools::loadTextFromFile(QString & text, const QString & fileName)
 {
     QFile file(fileName);
@@ -142,7 +144,7 @@ QString ftools::loadDoubleComplexPairs(const QString & fileName, std::vector<std
     QTextStream in(&file);
     const QRegularExpression rx("(\\ |\\,|\\:|\\t)"); //separators: ' ' or ',' or ':' or '\t'
 
-    data.clear();
+    std::vector<std::pair<double, std::complex<double>>> loaded;
     while (!in.atEnd())
     {
         QString line = in.readLine().simplified();
@@ -158,17 +160,18 @@ QString ftools::loadDoubleComplexPairs(const QString & fileName, std::vector<std
         x  = fields[0].toDouble(&ok1);
         re = fields[1].toDouble(&ok2);
         im = fields[2].toDouble(&ok3);
-        if (!ok1 || !ok2 || !ok3) return "Each line of the file (besides empty lines and comments starting with '#' symbol) should contain three numbers";
+        if (!ok1 || !ok2 || !ok3 || !std::isfinite(x) || !std::isfinite(re) || !std::isfinite(im)) return "Each line of the file (besides empty lines and comments starting with '#' symbol) should contain three numbers";
 
-        if (enforceIncreasing)
-            if (data.size() > 1)
-                if (data.back().first <= data[data.size()-2].first) return "Data should have increasing values in the first column";
+        if (enforceIncreasing && !loaded.empty() && x <= loaded.back().first)
+            return "Data should have strictly increasing values in the first column";
 
-        data.push_back({x, {re,im}});
+        loaded.push_back({x, {re,im}});
     }
+    if (in.status() != QTextStream::Ok) return "Error while reading: " + fileName;
     file.close();
 
-    if (data.empty()) return "Nothing was loaded";
+    if (loaded.empty()) return "Nothing was loaded";
+    data.swap(loaded);
     return "";
 }
 

@@ -1,15 +1,14 @@
 #include "ametalinterfacerule.h"
 #include "amaterialhub.h"
+#include "amaterial.h"
 #include "aphoton.h"
 #include "aphotonstatistics.h"
 #include "arandomhub.h"
-#include "ajsontools.h"
 
 #include <QDebug>
 #include <QJsonObject>
 
-#include "TComplex.h"
-#include "TRandom2.h"
+#include <cmath>
 
 AMetalInterfaceRule::AMetalInterfaceRule(int MatFrom, int MatTo)
     : AInterfaceRule(MatFrom, MatTo)
@@ -21,7 +20,7 @@ QString AMetalInterfaceRule::getReportLine() const
 {
     QString s;
     s += "n = " + QString::number(RealN) + "  ";
-    s += "k = " + QString::number(ImaginaryN);
+    s += "k = " + QString::number(std::abs(ImaginaryN));
     return s;
 }
 
@@ -30,32 +29,41 @@ QString AMetalInterfaceRule::getLongReportLine() const
     QString s = "--> Dielectric to metal <--\n";
     s += "Refractive index of metal:\n";
     s += QString("  real: %1\n").arg(RealN);
-    s += QString("  imaginary: %1").arg(ImaginaryN);
+    s += QString("  extinction coefficient k: %1").arg(std::abs(ImaginaryN));
     return s;
 }
 
 QString AMetalInterfaceRule::getDescription() const
 {
-    QString txt = "This rule models reflection from a metallic surface with the provided complex refractive index.\n"
-                  "It is possible to use rough surface (affects the direction of the reflected photon).";
+    QString txt = "Reflection from an opaque metallic surface is calculated using the Fresnel equations for unpolarized light.\n"
+                  "The supplied metal refractive index is n + i*k, with n > 0. Either sign of k is accepted; its absolute value is used.\n"
+                  "The supplied n and k are independent of wavelength; the incident material's refractive index may depend on wavelength.\n"
+                  "Photons that are not reflected are absorbed at the interface.\n"
+                  "A rough surface can be configured.";
     return txt;
 }
 
 void AMetalInterfaceRule::doWriteToJson(QJsonObject & json) const
 {
     json["RealN"]  = RealN;
-    json["ImaginaryN"]  = ImaginaryN;
+    json["ImaginaryN"]  = std::abs(ImaginaryN);
 }
 
 bool AMetalInterfaceRule::doReadFromJson(const QJsonObject & json)
 {
-    if ( !jstools::parseJson(json, "RealN", RealN) ) return false;
-    if ( !jstools::parseJson(json, "ImaginaryN", ImaginaryN) ) return false;
+    const QJsonValue n = json.value("RealN");
+    const QJsonValue k = json.value("ImaginaryN");
+    if (!n.isDouble() || !k.isDouble()) return false;
+    RealN = n.toDouble();
+    ImaginaryN = std::abs(k.toDouble());
     return true;
 }
 
 QString AMetalInterfaceRule::doCheckOverrideData()
 {
+    if (!AMaterial::isValidMetalIndex(RealN, ImaginaryN))
+        return "Metal refractive index requires finite n > 0 and finite extinction coefficient k";
+    ImaginaryN = std::abs(ImaginaryN);
     return "";
 }
 
@@ -72,7 +80,7 @@ tryAgainLabel:
     }
     const double reflCoeff = calculateReflectivity(cosTheta, RealN, ImaginaryN, photon->waveIndex);
 
-    if (RandomHub.uniform() > reflCoeff)
+    if (!(RandomHub.uniform() < reflCoeff))
     {
         //Absorption
         //qDebug() << "Override: Loss on metal";
@@ -109,32 +117,7 @@ tryAgainLabel:
 
 double AMetalInterfaceRule::calculateReflectivity(double CosTheta, double RealN, double ImaginaryN, int waveIndex)
 {
-    //qDebug() << "cosTheta, n, k: "<< CosTheta << RealN << ImaginaryN;
-
-    TComplex N(RealN, ImaginaryN);
-    TComplex U(1,0);
-
-    const double SinTheta = (CosTheta < 0.9999999) ? sqrt(1.0 - CosTheta*CosTheta) : 0;
     const AMaterialHub & MatHub = AMaterialHub::getConstInstance();
     const double nFrom = MatHub[MatFrom]->getRefractiveIndex(waveIndex);
-    //qDebug() << "nFrom" << nFrom;
-
-    const TComplex SinPhi = SinTheta / N * nFrom;
-    //qDebug() << "SinPhi" << SinPhi.Re() << SinPhi.Im();
-
-    //TComplex CosPhi = TMath::Sqrt( U - SinTheta*SinTheta/ (N*N/nFrom/nFrom) );
-    const TComplex CosPhi = TMath::Sqrt( U - SinPhi*SinPhi );
-    //qDebug() << "CosPhi:" << CosPhi.Re() << CosPhi.Im();
-
-    const TComplex rs = (nFrom*CosTheta - N*CosPhi) / (nFrom*CosTheta + N*CosPhi);
-    const TComplex rp = ( -N*CosTheta + nFrom*CosPhi) / (N*CosTheta + nFrom*CosPhi);
-
-    const double RS = rs.Rho2();
-    const double RP = rp.Rho2();
-    //qDebug() << "rs" << rs.Re() << rs.Im() << RS;
-
-    const double R = 0.5 * (RS + RP);
-    //qDebug() << "Refl coeff = "<< R;
-
-    return R;
+    return AMaterial::calculateMetalReflectivity(CosTheta, nFrom, {RealN, ImaginaryN});
 }

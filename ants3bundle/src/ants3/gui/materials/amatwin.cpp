@@ -2,6 +2,10 @@
 #include "ui_amatwin.h"
 #include "amainwindow.h"
 #include "amaterialhub.h"
+#include "aerrorhub.h"
+
+#include <cmath>
+#include <limits>
 #include "ageometryhub.h"
 #include "a3global.h"
 #include "ajsontools.h"
@@ -107,6 +111,7 @@ void AMatWin::updateGui()
 
 bool AMatWin::checkCurrentMaterial()
 {
+    updateComplexIndexFromGui();
     if ( !parseDecayOrRaiseTime(true) )  return false;  //error messaging inside
     if ( !parseDecayOrRaiseTime(false) ) return false;  //error messaging inside
 
@@ -558,6 +563,25 @@ double pressureToBars(double p, const QString & units)
     return p * factor;
 }
 
+void AMatWin::updateComplexIndexFromGui()
+{
+    tmpMaterial.Dielectric = (ui->cobNAbsOrComplex->currentIndex() == 0);
+    bool realOK, imagOK;
+    double n = ui->ledReN->text().toDouble(&realOK);
+    double k = ui->ledImN->text().toDouble(&imagOK);
+    if (!tmpMaterial.Dielectric)
+    {
+        if (!realOK) n = std::numeric_limits<double>::quiet_NaN();
+        if (!imagOK) k = std::numeric_limits<double>::quiet_NaN();
+    }
+    tmpMaterial.RefIndexComplex = {n, std::abs(k)};
+    if (imagOK && std::isfinite(k) && k < 0.0)
+    {
+        QString text = ui->ledImN->text().trimmed();
+        if (text.startsWith('-')) ui->ledImN->setText(text.mid(1));
+    }
+}
+
 void AMatWin::on_pbUpdateTmpMaterial_clicked()
 {  
     tmpMaterial.Name = ui->leName->text();
@@ -600,8 +624,7 @@ void AMatWin::on_pbUpdateTmpMaterial_clicked()
     tmpMaterial.ReemissionProb = ui->ledReemissionProbability->text().toDouble();
     tmpMaterial.IgnoreEnergyConservationInReemission = ui->cbIgnoreEnergyConservation->isChecked();
 
-    tmpMaterial.Dielectric = (ui->cobNAbsOrComplex->currentIndex() == 0);
-    tmpMaterial.RefIndexComplex = { ui->ledReN->text().toDouble(), ui->ledImN->text().toDouble() };
+    updateComplexIndexFromGui();
 
     tmpMaterial.PhotonYield = ui->ledPrimaryYield->text().toDouble();
     tmpMaterial.FanoS1 = ui->ledIntEnergyRes->text().toDouble();
@@ -1014,6 +1037,7 @@ void AMatWin::on_pbShowUsage_clicked()
 
 void AMatWin::on_actionSave_material_triggered()
 {
+    updateComplexIndexFromGui();
     //checkig this material
     QString error = tmpMaterial.checkMaterial();
     if ( !error.isEmpty() )
@@ -1057,7 +1081,12 @@ void AMatWin::on_actionLoad_material_triggered()
     }
     js = json["Material"].toObject();
 
-    tmpMaterial.readFromJson(js);
+    AErrorHub::clear();
+    if (!tmpMaterial.readFromJson(js))
+    {
+        guitools::message(AErrorHub::getQError(), this);
+        return;
+    }
 
     setWasModified(true);
     updateWaveButtons();
@@ -1290,7 +1319,12 @@ void AMatWin::on_pbLoadFromLibrary_clicked()
     }
 
     QJsonObject js = json["Material"].toObject();
-    tmpMaterial.readFromJson(js);
+    AErrorHub::clear();
+    if (!tmpMaterial.readFromJson(js))
+    {
+        guitools::message(AErrorHub::getQError(), this);
+        return;
+    }
 
     setWasModified(true);
     updateWaveButtons();
@@ -1382,7 +1416,7 @@ void AMatWin::on_pbShowComplexN_clicked()
     gre->ComputeRange(xminre, yminre, xmaxre, ymaxre);
 
     TGraph * gim = AGraphBuilder::graph(tmpMaterial.RefIndexComplex_Wave, false);
-    AGraphBuilder::configure(gim, "Imaginary",
+    AGraphBuilder::configure(gim, "Extinction coefficient (k)",
                                   "Wavelength, nm", "",
                                   3, 21, 1,
                                   3, 9,  1);
@@ -1404,13 +1438,17 @@ void AMatWin::on_pbLoadComplexN_clicked()
     if (fileName.isEmpty()) return;
     GlobSet.LastLoadDir = QFileInfo(fileName).absolutePath();
 
-    QString err = ftools::loadDoubleComplexPairs(fileName, tmpMaterial.RefIndexComplex_Wave, true);
+    std::vector<std::pair<double, std::complex<double>>> loaded;
+    QString err = ftools::loadDoubleComplexPairs(fileName, loaded, true);
+    if (err.isEmpty()) err = AMaterial::checkMetalIndexTable(loaded);
     if (!err.isEmpty())
     {
         guitools::message(err, this);
         return;
     }
 
+    for (auto & rec : loaded) rec.second.imag(std::abs(rec.second.imag()));
+    tmpMaterial.RefIndexComplex_Wave.swap(loaded);
     bool bHaveData = !tmpMaterial.RefIndexComplex_Wave.empty();
     ui->pbShowComplexN->setEnabled(bHaveData);
     ui->pbDeleteComplexN->setEnabled(bHaveData);

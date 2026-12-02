@@ -122,6 +122,7 @@ private:
     QStringList NCrystalMaterialNames;
 
 private:
+    void updateComplexIndexFromGui();
     void updateTmpMaterialGui();   // yield / EnRes  !!!***
     void switchToMaterial(int index);
     void setWasModified(bool flag);

@@ -1449,12 +1449,15 @@ Wavelengths shoul be given in increasing order</string>
                      <item>
                       <widget class="QLabel" name="label_30">
                        <property name="text">
-                        <string>Im:</string>
+                        <string>k:</string>
                        </property>
                       </widget>
                      </item>
                      <item>
                       <widget class="QLineEdit" name="ledImN">
+                       <property name="toolTip">
+                        <string>Extinction coefficient k. Either sign is accepted; the absolute value is used.</string>
+                       </property>
                        <property name="minimumSize">
                         <size>
                          <width>0</width>
