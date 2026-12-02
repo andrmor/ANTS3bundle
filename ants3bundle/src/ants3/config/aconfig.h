@@ -77,6 +77,7 @@ private:
 
 signals:
     void configLoaded();  // signal to GUI
+    void configLoadWarnings(const QString & warnings);
     void requestSaveGuiSettings();
 
 };

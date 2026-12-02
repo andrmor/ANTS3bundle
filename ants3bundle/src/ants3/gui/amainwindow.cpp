@@ -55,6 +55,14 @@ AMainWindow::AMainWindow() :
 
   // Main signal->slot lines
     connect(&Config, &AConfig::configLoaded,           this, &AMainWindow::updateAllGuiFromConfig);
+    connect(&Config, &AConfig::configLoadWarnings, this, [this](const QString & warnings)
+    {
+        // Present after GUI refresh, with a value copy (not a later read of AErrorHub).
+        QTimer::singleShot(50, this, [this, warnings]()
+        {
+            guitools::message("Configuration loaded with warnings:\n\n" + warnings, this);
+        });
+    });
     connect(&Config, &AConfig::requestSaveGuiSettings, this, &AMainWindow::onRequestSaveGuiSettings);
 
   // Create and configure windows

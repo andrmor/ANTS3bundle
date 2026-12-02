@@ -9,18 +9,23 @@
 class AErrorHub
 {
 public:
-    static void clear();
+    static void clear(); // clears errors and warnings
 
     static void addError(const std::string & ErrorLine);
+    static void addWarning(const std::string & WarningLine);
 #ifdef QT
     static void addQError(const QString & ErrorLine);
+    static void addQWarning(const QString & WarningLine);
 #endif
 
     static bool isError();
+    static bool isWarning();
 
     static const std::string & getError();
+    static const std::string & getWarning();
  #ifdef QT
     static QString getQError();
+    static QString getQWarning();
 #endif
 
 private:
@@ -35,6 +40,7 @@ private:
     AErrorHub& operator=(AErrorHub&&)      = delete;
 
     std::string Error;
+    std::string Warning;
 };
 
 #endif // AERRORHUB_H

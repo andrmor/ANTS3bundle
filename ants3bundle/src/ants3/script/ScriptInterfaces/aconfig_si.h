@@ -25,6 +25,7 @@ public:
 public slots:
     bool        load(QString FileName);
     bool        save(QString FileName);
+    QString     getWarnings();
 
     QVariantMap getConfig();
     bool        setConfig(QVariantMap ConfigObject);

@@ -63,6 +63,7 @@ void AConfig::overrideGeoConstsInJson()
 
 QString AConfig::load(const QString & fileName, bool bUpdateGui)
 {
+    AErrorHub::clear(); // also covers failure before tryReadFromJson()
     QJsonObject json;
     bool ok = jstools::loadJsonFromFile(json, fileName);
     if (!ok) return "Cannot open config file: " + fileName;
@@ -111,7 +112,13 @@ QString AConfig::readFromJson(const QJsonObject & json, bool updateGui)
     {
         JSON = json;
         replaceEmptyInputOutputDirsWithTemporary();
-        if (updateGui) emit configLoaded();
+        if (updateGui)
+        {
+            // Take a copy before GUI refreshes can start another diagnostic operation.
+            const QString warnings = AErrorHub::getQWarning();
+            emit configLoaded();
+            if (!warnings.isEmpty()) emit configLoadWarnings(warnings);
+        }
         return "";
     }
     else

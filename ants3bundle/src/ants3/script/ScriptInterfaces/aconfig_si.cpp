@@ -2,6 +2,7 @@
 #include "aconfig.h"
 #include "ageometryhub.h"
 #include "ascripthub.h"
+#include "aerrorhub.h"
 
 #include <QJsonObject>
 #include <QJsonArray>
@@ -16,6 +17,7 @@ AConfig_SI::AConfig_SI() :
 
     Help["load"]  = "Load configuration from file (.json). Update config call is not needed after calling this method.";
     Help["save"]  = "Save configuration to file (.json).";
+    Help["getWarnings"] = "Get accumulated diagnostic warnings as text. Call immediately after load(), setConfig() or updateConfig(); subsequent operations can clear or replace the diagnostics.";
 
     Help["getConfig"]  = "Get the entire configuration as an object";
     Help["setConfig"]  = "Set the entire configuration from an object.\n"
@@ -43,11 +45,18 @@ bool AConfig_SI::load(QString FileName)
     {
         // json and hubs are synchronized
         AScriptHub::getInstance().markConfigSynchronized();
+        if (AErrorHub::isWarning())
+            AScriptHub::getInstance().outputText("Configuration loaded with warnings:\n" + AErrorHub::getQWarning(), Lang);
         return true;
     }
 
     abort("Failed to load config from file " + FileName + " -->\n" + err);
     return false;
+}
+
+QString AConfig_SI::getWarnings()
+{
+    return AErrorHub::getQWarning();
 }
 
 bool AConfig_SI::save(QString FileName)
@@ -89,6 +98,8 @@ bool AConfig_SI::setConfig(QVariantMap ConfigObject)
     {
         // json and hubs are synchronized
         AScriptHub::getInstance().markConfigSynchronized();
+        if (AErrorHub::isWarning())
+            AScriptHub::getInstance().outputText("Configuration loaded with warnings:\n" + AErrorHub::getQWarning(), Lang);
         return true;
     }
 
@@ -290,6 +301,8 @@ void AConfig_SI::updateConfig()
     }
 
     scriptHub.markConfigSynchronized();
+    if (AErrorHub::isWarning())
+        scriptHub.outputText("Configuration updated with warnings:\n" + AErrorHub::getQWarning(), Lang);
 }
 
 bool AConfig_SI::keyToNameAndIndex(QString Key, QString & Name, std::vector<int> & Indexes)
