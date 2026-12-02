@@ -2,6 +2,8 @@
 #include "ageoobject.h"
 #include "ageoshape.h"
 #include "ajsontools.h"
+#include "ageometryhub.h"
+#include "ageospecial.h"
 
 ASensorHub & ASensorHub::getInstance()
 {
@@ -77,12 +79,65 @@ int ASensorHub::cloneModel(int iModel)
     return Models.size()-1;
 }
 
+// Traverse the complete stored tree, including inactive volumes and uninstantiated prototypes.
+static const AGeoObject * findSensorModelReference(const AGeoObject * obj, int iModel)
+{
+    if (!obj) return nullptr;
+    if (obj->isSensor() && static_cast<const AGeoSensor*>(obj->Role)->SensorModel == iModel)
+        return obj;
+    for (const AGeoObject * child : obj->HostedObjects)
+        if (const AGeoObject * found = findSensorModelReference(child, iModel)) return found;
+    return nullptr;
+}
+
+static QString checkSensorModelReferences(const AGeoObject * obj, int numModels)
+{
+    if (!obj) return "";
+    if (obj->isSensor())
+    {
+        const int index = static_cast<const AGeoSensor*>(obj->Role)->SensorModel;
+        if (index < 0 || index >= numModels)
+            return QString("Geometry object '%1' has invalid sensor model index %2").arg(obj->Name).arg(index);
+    }
+    for (const AGeoObject * child : obj->HostedObjects)
+    {
+        const QString err = checkSensorModelReferences(child, numModels);
+        if (!err.isEmpty()) return err;
+    }
+    return "";
+}
+
+QString ASensorHub::checkModelReferences() const
+{
+    const QString err = checkSensorModelReferences(AGeometryHub::getInstance().World, countModels());
+    if (!err.isEmpty()) return err;
+    for (size_t i = 0; i < CustomModelAssignmentArray.size(); ++i)
+    {
+        const int index = CustomModelAssignmentArray[i];
+        if (index < 0 || index >= countModels())
+            return QString("Custom sensor model assignment %1 has invalid model index %2").arg(qulonglong(i)).arg(index);
+    }
+    return "";
+}
+
+QString ASensorHub::checkCustomAssignmentSize() const
+{
+    if (CustomModelAssignmentEnabled && CustomModelAssignmentArray.size() != SensorData.size())
+        return QString("Custom sensor model assignment size mismatch: %1 assignments for %2 physical sensors")
+                .arg(qulonglong(CustomModelAssignmentArray.size())).arg(countSensors());
+    return "";
+}
+
 QString ASensorHub::removeModel(int iModel)
 {
     if (iModel < 0 || iModel >= (int)Models.size())
         return "Invalid model index";
     if (Models.size() < 2)
         return "Cannot remove the last remaining model";
+    if (const AGeoObject * obj = findSensorModelReference(AGeometryHub::getInstance().World, iModel))
+        return QString("Cannot remove: sensor model is referenced by geometry object '%1'").arg(obj->Name);
+    for (int assigned : CustomModelAssignmentArray)
+        if (assigned == iModel) return "Cannot remove: sensor model is referenced by the custom assignment array";
     if (countSensorsOfModel(iModel) > 0)
         return "Cannot remove: there are sensors of this model";
 
@@ -92,7 +147,6 @@ QString ASensorHub::removeModel(int iModel)
     return "";
 }
 
-#include "ageometryhub.h"
 void ASensorHub::shiftModelAssignemnt(int iModel)
 {
     for (int & iAssigned : CustomModelAssignmentArray)
@@ -156,7 +210,7 @@ QString ASensorHub::updateRuntimeProperties()
         }
 
         QString err = model.updateRuntimeProperties(seenSensorMats);
-        if (!err.isEmpty()) return err;
+        if (!err.isEmpty()) return QString("Sensor model '%1' (index %2): %3").arg(model.Name).arg(iMod).arg(err);
     }
 
     if (UseSensorGains)
@@ -241,12 +295,16 @@ QString ASensorHub::readFromJson(const QJsonObject & json)
         bool ok = jstools::parseJson(mainJs, "CustomModelAssignment", js);
         if (ok)
         {
+            if (js.contains("Enabled") && !js["Enabled"].isBool())
+                return "Custom sensor model assignment Enabled must be boolean";
             jstools::parseJson(js, "Enabled", CustomModelAssignmentEnabled);
+            if (js.contains("ModelAssignment") && !js["ModelAssignment"].isArray())
+                return "Custom sensor model assignment must be an array";
             QJsonArray ar;
             jstools::parseJson(js, "ModelAssignment", ar);
             for (int i = 0; i < ar.size(); i++)
             {
-                int iMod = ar[i].toInt();
+                int iMod = ar[i].toInt(-1);
                 if (iMod < 0 || iMod > maxModel)
                 {
                     CustomModelAssignmentEnabled = false;

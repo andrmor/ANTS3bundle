@@ -73,6 +73,7 @@ public:
     void    writeToJson(QJsonObject & json) const;
     QString readFromJson(const QJsonObject & json);
 
+    static QString checkEffectivePDE(double pde);
     QString checkPDE_spectral() const;
     QString checkAngularFactors() const;
     QString checkAreaFactors() const;

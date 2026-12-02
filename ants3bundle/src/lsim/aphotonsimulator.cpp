@@ -748,6 +748,10 @@ void APhotonSimulator::loadConfig()
     Error = AGeometryHub::getInstance().readFromJson(json);
     if (!Error.isEmpty()) terminate(Error);
     if (AErrorHub::isError()) terminate(AErrorHub::getQError()); // !!!*** apply to all methods here
+    Error = ASensorHub::getConstInstance().checkModelReferences();
+    if (!Error.isEmpty()) terminate(Error);
+    Error = ASensorHub::getConstInstance().checkCustomAssignmentSize();
+    if (!Error.isEmpty()) terminate(Error);
     Error = AInterfaceRuleHub::getConstInstance().checkVolumeRuleNames();
     if (!Error.isEmpty()) terminate(Error);
     LOG << "Geometry loaded\n";

@@ -62,8 +62,9 @@ void AGeoSpecial::writeToJson(QJsonObject & json) const
 
 void AGeoSensor::readFromJson(const QJsonObject &json)
 {
-    jstools::parseJson(json, "SensorModel", SensorModel);
-    if (SensorModel < 0) SensorModel = 0;
+    if (json.contains("SensorModel")) SensorModel = json["SensorModel"].toInt(-2);
+    if (SensorModel == -1) SensorModel = 0; // legacy custom assignment sentinel
+    if (SensorModel < 0) AErrorHub::addQError("Invalid geometry sensor model index");
 }
 
 void AGeoSensor::doWriteToJson(QJsonObject & json) const

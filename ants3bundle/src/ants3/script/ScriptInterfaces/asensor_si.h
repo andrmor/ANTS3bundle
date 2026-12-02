@@ -33,6 +33,7 @@ public slots:
     void setPDE_spectral(int iModel, QVariantList arWaveAndPDE);
 
     void setAngularFactors(int iModel, QVariantList arAngleAndFactor);
+    void setAreaFactors(int iModel, QVariantList arFactorMatrix, double stepX, double stepY);
     void setArearFactors(int iModel, QVariantList arFactorMatrix, double stepX, double stepY);
 
     QVariantList getSensorPositions();

@@ -59,6 +59,8 @@ public:
     bool    useSensorGains() const {return UseSensorGains;}
     double  getSensorGain(int iSensor) const {return SensorGains[iSensor];}
 
+    QString checkModelReferences() const;
+    QString checkCustomAssignmentSize() const;
     QString updateRuntimeProperties(); // returns error
 
     void    writeToJson(QJsonObject & json) const;

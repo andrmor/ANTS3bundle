@@ -179,6 +179,9 @@ QString AConfig::tryReadFromJson(const QJsonObject & json)
     if (!Error.isEmpty()) return Error;
     if (AErrorHub::isError()) return AErrorHub::getQError();
 
+    Error = ASensorHub::getConstInstance().checkModelReferences();
+    if (!Error.isEmpty()) return Error;
+
     Error = AInterfaceRuleHub::getInstance().readFromJson(json);
     if (!Error.isEmpty()) return Error;
     if (AErrorHub::isError()) return AErrorHub::getQError();
@@ -205,6 +208,11 @@ QString AConfig::tryReadFromJson(const QJsonObject & json)
 #endif
 
     if (AErrorHub::isError()) return AErrorHub::getQError();
+
+    // Editing is allowed, but an enabled incomplete custom assignment blocks optical simulation.
+    const QString sensorWarning = ASensorHub::getConstInstance().checkCustomAssignmentSize();
+    if (!sensorWarning.isEmpty())
+        AErrorHub::addQWarning(sensorWarning + ". Optical simulation requires a complete assignment.");
     return "";
 }
 

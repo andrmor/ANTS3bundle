@@ -8,6 +8,7 @@
 #include "avector.h"
 #include "ascripthub.h"
 #include "ageospecial.h"
+#include "asensorhub.h"
 
 #include <QDebug>
 
@@ -1721,6 +1722,13 @@ AGeoObject * AGeo_SI::findObjectForRole(const QString & Object)
 
 void AGeo_SI::setLightSensor(QString objectName, int iModel)
 {
+    if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return;
+    if (iModel == -1) iModel = 0; // legacy sentinel
+    if (!ASensorHub::getConstInstance().model(iModel))
+    {
+        abort("Invalid sensor model index");
+        return;
+    }
     AGeoObject * obj = findObjectForRole(objectName);
     if (!obj) return;
     delete obj->Role; obj->Role = new AGeoSensor(iModel);
@@ -1744,6 +1752,12 @@ void AGeo_SI::setLightSensorByName(QString objectNameStartsWith, int iModel)
 {
     if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return;
 
+    if (iModel == -1) iModel = 0; // legacy sentinel
+    if (!ASensorHub::getConstInstance().model(iModel))
+    {
+        abort("Invalid sensor model index");
+        return;
+    }
     for (AGeoObject * obj : GeoObjects)
         if (obj->Name.startsWith(objectNameStartsWith) && !obj->Type->isGroup())
         {

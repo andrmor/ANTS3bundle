@@ -697,6 +697,13 @@ bool AGeoObjectDelegate::updateObject(AGeoObject * obj) const  //react to false 
             }
         }
 
+        if (cobRole && cobRole->currentIndex() == 1 && !ASensorHub::getConstInstance().CustomModelAssignmentEnabled &&
+            !ASensorHub::getConstInstance().model(cobSensorModel->currentIndex()))
+        {
+            QMessageBox::warning(ParentWidget, "Warning", "Invalid sensor model selection");
+            return false;
+        }
+
         // ---- all checks are ok, can assign new values to the object ----
 
         obj->Name = newName;
@@ -732,6 +739,17 @@ bool AGeoObjectDelegate::updateObject(AGeoObject * obj) const  //react to false 
         }
         */
 
+        // Preserve the geometry-based assignment while the custom-mode combo box is hidden.
+        int sensorModel = 0;
+        if (cobRole && cobRole->currentIndex() == 1)
+        {
+            if (ASensorHub::getConstInstance().CustomModelAssignmentEnabled)
+            {
+                const AGeoSensor * oldSensor = dynamic_cast<const AGeoSensor*>(obj->Role);
+                sensorModel = oldSensor ? oldSensor->SensorModel : 0;
+            }
+            else sensorModel = cobSensorModel->currentIndex();
+        }
         // special role
         delete obj->Role; obj->Role = nullptr;
         if (cobRole)
@@ -739,7 +757,7 @@ bool AGeoObjectDelegate::updateObject(AGeoObject * obj) const  //react to false 
             switch (cobRole->currentIndex())
             {
             case 1:
-                obj->Role = new AGeoSensor(cobSensorModel->currentIndex());
+                obj->Role = new AGeoSensor(sensorModel);
                 break;
             case 2:
                 {

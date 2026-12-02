@@ -10,6 +10,7 @@
 
 #include <QDoubleValidator>
 #include <QDebug>
+#include <cmath>
 
 #include "TGraph.h"
 #include "TH2D.h"
@@ -149,7 +150,13 @@ void ASensorWindow::onModelIndexChanged()
 
 void ASensorWindow::updateHeader()
 {
-    ui->labNumSensors->setText( QString::number(SensHub.countSensors()) );
+    const bool mismatch = SensHub.CustomModelAssignmentEnabled &&
+                          SensHub.CustomModelAssignmentArray.size() != size_t(SensHub.countSensors());
+    QString countText = QString::number(SensHub.countSensors());
+    if (mismatch) countText += QString(" (%1 assignments!)").arg(qulonglong(SensHub.CustomModelAssignmentArray.size()));
+    ui->labNumSensors->setText(countText);
+    ui->labNumSensors->setStyleSheet(mismatch ? "color: red;" : "");
+    ui->labNumSensors->setToolTip(mismatch ? "Custom assignment size mismatch: correct it or disable custom assignment before optical simulation." : "");
     ui->labNumModels->setText( QString::number(SensHub.countModels()) );
 
     ui->labDefinedGains->setVisible(SensHub.UseSensorGains);
@@ -221,10 +228,12 @@ void ASensorWindow::on_ledEffectivePDE_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    double pde = ui->ledEffectivePDE->text().toDouble();
-    if (pde < 0 || pde > 1.0)
+    bool ok;
+    const double pde = ui->ledEffectivePDE->text().toDouble(&ok);
+    const QString err = ok ? ASensorModel::checkEffectivePDE(pde) : QString("Invalid numerical PDE value");
+    if (!err.isEmpty())
     {
-        guitools::message("PDE should be in the range from 0 to 1.0", this);
+        guitools::message(err, this);
         ui->ledEffectivePDE->setText(QString::number(mod->PDE_effective));
         return;
     }
@@ -317,6 +326,7 @@ void ASensorWindow::updateNumPixels()
 //#include "ageometryhub.h"
 void ASensorWindow::on_cobAssignmentMode_activated(int index)
 {
+    if (index == (SensHub.CustomModelAssignmentEnabled ? 1 : 0)) return;
     if (index == 1)
     {
         guitools::message("The assignment mode can be changed to \"Custom\" using scripting!", this);
@@ -324,12 +334,19 @@ void ASensorWindow::on_cobAssignmentMode_activated(int index)
     }
     else
     {
+        if (!guitools::confirm("Switching to geometry-based assignment will discard the custom model assignments.\n"
+                               "To restore them, reload the original configuration or regenerate them using scripting.\nContinue?", this))
+        {
+            ui->cobAssignmentMode->setCurrentIndex(1);
+            return;
+        }
         SensHub.CustomModelAssignmentEnabled = false;
         SensHub.CustomModelAssignmentArray.clear();
 
         AConfig & Config = AConfig::getInstance();
         Config.updateJSONfromConfig();
-        Config.updateConfigFromJSON(true);
+        const QString err = Config.updateConfigFromJSON(true);
+        if (!err.isEmpty()) guitools::message(err, this);
         //AGeometryHub::getInstance().populateGeoManager();
     }
 }
@@ -390,17 +407,13 @@ void ASensorWindow::on_pbLoadPDE_clicked()
     QString err = ftools::loadPairs(fname, data, true);
     if (err.isEmpty())
     {
-        for (const auto & pair : data)
-            if (pair.second > 1.0)
-            {
-                guitools::message("Photon detection efficinecy should be in the range from 0 to 1", this);
-                return;
-            }
-
-        mod->PDE_spectral = data;
-        updatePdeButtons();
+        ASensorModel candidate;
+        candidate.PDE_spectral = data;
+        err = candidate.checkPDE_spectral();
     }
-    else guitools::message(err, this);
+    if (!err.isEmpty()) { guitools::message(err, this); return; }
+    mod->PDE_spectral = data;
+    updatePdeButtons();
 }
 
 void ASensorWindow::on_pbRemovePDE_clicked()
@@ -450,16 +463,13 @@ void ASensorWindow::on_pbLoadAngular_clicked()
     QString err = ftools::loadPairs(fname, data, true);
     if (err.isEmpty())
     {
-        if (data.front().first != 0)    err = "Data should start from zero degrees";
-        if (data.back(). first != 90.0) err = "Data should end with 90 degrees";
-        else
-        {
-            mod->AngularFactors = data;
-            updateAngularButtons();
-            return;
-        }
+        ASensorModel candidate;
+        candidate.AngularFactors = data;
+        err = candidate.checkAngularFactors();
     }
-    guitools::message(err, this);
+    if (!err.isEmpty()) { guitools::message(err, this); return; }
+    mod->AngularFactors = data;
+    updateAngularButtons();
 }
 void ASensorWindow::on_pbRemoveAngular_clicked()
 {
@@ -503,8 +513,16 @@ void ASensorWindow::on_pbLoadArea_clicked()
 
     std::vector<std::vector<double>> data;
     QString err = ftools::loadMatrix(fname, data);
-    if (err.isEmpty()) mod->AreaFactors = data;
-    else guitools::message(err, this);
+    if (err.isEmpty())
+    {
+        ASensorModel candidate;
+        candidate.AreaFactors = data;
+        candidate.StepX = mod->StepX;
+        candidate.StepY = mod->StepY;
+        err = candidate.checkAreaFactors();
+    }
+    if (!err.isEmpty()) { guitools::message(err, this); return; }
+    mod->AreaFactors = data;
     // note that the min index of y is on top of the matrix!
     updateAreaButtons();
 }
@@ -523,7 +541,15 @@ void ASensorWindow::on_lepAreaStepX_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->StepX = ui->lepAreaStepX->text().toDouble();
+    bool ok;
+    const double step = ui->lepAreaStepX->text().toDouble(&ok);
+    if (!ok || !std::isfinite(step) || step <= 0.0)
+    {
+        guitools::message("Area response step X must be finite and positive", this);
+        ui->lepAreaStepX->setText(QString::number(mod->StepX));
+        return;
+    }
+    mod->StepX = step;
 }
 void ASensorWindow::on_lepAreaStepY_editingFinished()
 {
@@ -531,7 +557,15 @@ void ASensorWindow::on_lepAreaStepY_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->StepY = ui->lepAreaStepY->text().toDouble();
+    bool ok;
+    const double step = ui->lepAreaStepY->text().toDouble(&ok);
+    if (!ok || !std::isfinite(step) || step <= 0.0)
+    {
+        guitools::message("Area response step Y must be finite and positive", this);
+        ui->lepAreaStepY->setText(QString::number(mod->StepY));
+        return;
+    }
+    mod->StepY = step;
 }
 
 void ASensorWindow::on_pbShowPixelMap_clicked()

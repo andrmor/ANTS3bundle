@@ -13,6 +13,7 @@
 #include "aphotonbombfilehandler.h"
 #include "aphotonfilehandler.h"
 #include "aerrorhub.h"
+#include "asensorhub.h"
 #include "ainterfacerulehub.h"
 #include "anoderecord.h"
 #include "adeporecord.h"
@@ -45,6 +46,14 @@ bool APhotonSimManager::simulate(int numLocalProc)
 {
     qDebug() << "Photon sim triggered";
     AErrorHub::clear();
+
+    QString sensorError = ASensorHub::getConstInstance().checkModelReferences();
+    if (sensorError.isEmpty()) sensorError = ASensorHub::getConstInstance().checkCustomAssignmentSize();
+    if (!sensorError.isEmpty())
+    {
+        AErrorHub::addQError(sensorError);
+        return false;
+    }
 
     const QString ruleNameError = AInterfaceRuleHub::getConstInstance().checkVolumeRuleNames();
     if (!ruleNameError.isEmpty())

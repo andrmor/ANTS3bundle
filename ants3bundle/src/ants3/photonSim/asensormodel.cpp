@@ -4,6 +4,7 @@
 #include "ajsontools.h"
 
 #include <tuple>
+#include <cmath>
 
 #include "TH1D.h"
 #include "TMath.h"
@@ -116,6 +117,20 @@ void ASensorModel::writeToJson(QJsonObject & json) const
     }
 }
 
+// Do not allow the generic numeric readers to turn non-numeric entries into zero.
+static bool isNumericSensorTable(const QJsonArray & table, int columns = -1)
+{
+    for (const QJsonValue row : table)
+    {
+        if (!row.isArray()) return false;
+        const QJsonArray values = row.toArray();
+        if (columns >= 0 && values.size() != columns) return false;
+        for (const QJsonValue value : values)
+            if (!value.isDouble() || !std::isfinite(value.toDouble())) return false;
+    }
+    return true;
+}
+
 QString ASensorModel::readFromJson(const QJsonObject & json)
 {
     clear();
@@ -139,11 +154,17 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
 
     {
         QJsonObject js = json["PDE"].toObject();
-            jstools::parseJson(js, "PDE_model", PDE_model);
+            if (json.contains("PDE") && !json["PDE"].isObject()) return errStub + "PDE must be an object";
+            if (js.contains("PDE_model")) PDE_model = js["PDE_model"].toInt(-1);
+            if (PDE_model != 0 && PDE_model != 1) return errStub + "Unknown PDE model";
+            if (js.contains("Effective") && !js["Effective"].isDouble()) return errStub + "Effective PDE must be numeric";
             jstools::parseJson(js, "Effective", PDE_effective);
+            const QString pdeError = checkEffectivePDE(PDE_effective);
+            if (!pdeError.isEmpty()) return errStub + pdeError;
+            if (js.contains("Spectral") && !js["Spectral"].isArray()) return errStub + "Spectral PDE must be an array";
             QJsonArray ar;
             jstools::parseJson(js, "Spectral", ar);
-            bool ok = jstools::readDPairVectorFromArray(ar, PDE_spectral);
+            bool ok = isNumericSensorTable(ar, 2) && jstools::readDPairVectorFromArray(ar, PDE_spectral);
             if (!ok) return errStub + "Failed to read the array with PDE data for a sensor model";
             QString err = checkPDE_spectral();
             if (!err.isEmpty()) return errStub + err;
@@ -151,10 +172,12 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
 
     {
         QJsonObject js = json["AngularResponse"].toObject();
+            if (json.contains("AngularResponse") && !json["AngularResponse"].isObject()) return errStub + "AngularResponse must be an object";
+            if (js.contains("Data") && !js["Data"].isArray()) return errStub + "Angular response must be an array";
             QJsonArray ar;
             jstools::parseJson(js, "Data", ar);
-            bool ok = jstools::readDPairVectorFromArray(ar, AngularFactors);
-            if (!ok) return errStub + "Failed to the array with angular response";
+            bool ok = isNumericSensorTable(ar, 2) && jstools::readDPairVectorFromArray(ar, AngularFactors);
+            if (!ok) return errStub + "Failed to read the array with angular response";
             QString err = checkAngularFactors();
             if (!err.isEmpty()) return errStub + err;
 
@@ -163,11 +186,15 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
 
     {
         QJsonObject js = json["AreaResponse"].toObject();
+            if (json.contains("AreaResponse") && !json["AreaResponse"].isObject()) return errStub + "AreaResponse must be an object";
+            if ((js.contains("StepX") && !js["StepX"].isDouble()) ||
+                (js.contains("StepY") && !js["StepY"].isDouble())) return errStub + "Area response steps must be numeric";
             jstools::parseJson(js, "StepX", StepX);
             jstools::parseJson(js, "StepY", StepY);
+            if (js.contains("Data") && !js["Data"].isArray()) return errStub + "Area response must be an array";
             QJsonArray ar;
             jstools::parseJson(js, "Data", ar);
-            bool ok = jstools::readDVectorOfVectorsFromArray(ar, AreaFactors);
+            bool ok = isNumericSensorTable(ar) && jstools::readDVectorOfVectorsFromArray(ar, AreaFactors);
             if (!ok) return errStub + "Failed to read the file with area response factors";
             QString err = checkAreaFactors();
             if (!err.isEmpty()) return errStub + err;
@@ -201,6 +228,13 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
     return "";
 }
 
+QString ASensorModel::checkEffectivePDE(double pde)
+{
+    if (!std::isfinite(pde) || pde < 0.0 || pde > 1.0)
+        return "PDE must be finite and in the range from 0 to 1";
+    return "";
+}
+
 QString ASensorModel::checkPDE_spectral() const
 {
     if (PDE_spectral.empty()) return "";
@@ -212,10 +246,11 @@ QString ASensorModel::checkPDE_spectral() const
     {
         const double & wave = p.first;
         const double & pde  = p.second;
-        if (wave <= 0.0) return "Wavelengths should be positive numbers";
+        if (!std::isfinite(wave) || wave <= 0.0) return "Wavelengths must be finite and positive";
         if (wave <= prevWave) return "Wavelengths should be provided as increasing numbers";
         prevWave = wave;
-        if (pde < 0) return "PDE cannot be negative";
+        const QString err = checkEffectivePDE(pde);
+        if (!err.isEmpty()) return err;
     }
     return "";
 }
@@ -233,15 +268,16 @@ QString ASensorModel::checkAngularFactors() const
     {
         const double & angle  = p.first;
         const double & factor = p.second;
-        if (angle <= prevAngle) return "Angles should be provided as increasing numbers";
+        if (!std::isfinite(angle) || angle <= prevAngle) return "Angles should be provided as increasing numbers";
         prevAngle = angle;
-        if (factor < 0) return "AngularFactor cannot be negative";
+        if (!std::isfinite(factor) || factor < 0) return "Angular factors must be finite and nonnegative";
     }
     return "";
 }
 
 QString ASensorModel::checkAreaFactors() const
 {
+    if (!std::isfinite(StepX) || !std::isfinite(StepY)) return "Area response steps must be finite";
     if (AreaFactors.empty()) return "";
 
     if (AreaFactors.size() < 2) return "Data should be at least a 2x2 matrix";
@@ -252,11 +288,11 @@ QString ASensorModel::checkAreaFactors() const
     {
         if (vec.size() != numX) return "Wrong size of a row of the matrix";
         for (const double & val : vec)
-            if (val < 0) return "Area factors cannot be negative";
+            if (!std::isfinite(val) || val < 0) return "Area factors must be finite and nonnegative";
     }
 
-    if (StepX <= 0.0) return "StepX should be a positive number";
-    if (StepY <= 0.0) return "StepY should be a positive number";
+    if (!std::isfinite(StepX) || StepX <= 0.0) return "StepX should be a positive number";
+    if (!std::isfinite(StepY) || StepY <= 0.0) return "StepY should be a positive number";
 
     return "";
 }
@@ -412,6 +448,10 @@ double ASensorModel::getMaxQE(bool bWaveRes) const
 
 QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSensorMats)
 {
+    if (PDE_model != 0 && PDE_model != 1) return "Unknown PDE model";
+    const QString pdeError = checkEffectivePDE(PDE_effective);
+    if (!pdeError.isEmpty()) return pdeError;
+
     if (SiPM)
     {
         _PixelPitchX = PixelSizeX + PixelSpacingX;
@@ -436,7 +476,7 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
         if (!err.isEmpty()) return err;
 
         SimSet.WaveSet.toStandardBins(PDE_spectral, PDEbinned, AWaveResSettings::ExpandWithZero);
-        _MaxPDE_spectral = *std::max_element(PDEbinned.begin(), PDEbinned.end());
+        if (!PDEbinned.empty()) _MaxPDE_spectral = *std::max_element(PDEbinned.begin(), PDEbinned.end());
     }
 
     if (AngularFactors.empty()) _MaxAngularFactor = 1.0;
@@ -470,6 +510,19 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
         for (const std::vector<double> & vec : AreaFactors)
             for (double val : vec)
                 if (val > _MaxAreaFactor) _MaxAreaFactor = val;
+    }
+
+    // Independent validation of the Simplistic model; do not change CheckQE yet.
+    if (PDE_model == 0)
+    {
+        double maxPde = PDE_effective;
+        if (SimSet.WaveSet.Enabled && !PDEbinned.empty())
+            maxPde = std::max(maxPde, _MaxPDE_spectral);
+        const double maxProbability = maxPde * _MaxAngularFactor * _MaxAreaFactor;
+        if (!std::isfinite(maxProbability) || maxProbability > 1.0 + 1e-12)
+            return QString("Maximum combined detection probability exceeds unity (PDE=%1, angular=%2, area=%3, product=%4)")
+                    .arg(maxPde, 0, 'g', 12).arg(_MaxAngularFactor, 0, 'g', 12)
+                    .arg(_MaxAreaFactor, 0, 'g', 12).arg(maxProbability, 0, 'g', 12);
     }
 
     delete _PHS; _PHS = nullptr;

@@ -5,7 +5,8 @@
 ASensor_SI::ASensor_SI() :
     SensHub(ASensorHub::getInstance())
 {
-
+    Help["setAreaFactors"] = "Set the matrix of relative area sensitivity factors and the X/Y steps in mm.";
+    Help["setArearFactors"] = "Compatibility alias for setAreaFactors(). Prefer setAreaFactors().";
 }
 
 int ASensor_SI::countSensors()
@@ -94,9 +95,14 @@ void ASensor_SI::enableCustomModelAssignment(QVariantList sensorModels)
     for (int i = 0; i < sensorModels.size(); i++)
     {
         bool ok;
-        int iModel = sensorModels[i].toInt(&ok);
-
-        if (!ok || iModel < 0 || iModel >= SensHub.countModels())
+        const double value = sensorModels[i].toDouble(&ok);
+        if (!ok || !(value >= 0.0 && value < SensHub.countModels()))
+        {
+            abort("Invalid sensor model index");
+            return;
+        }
+        const int iModel = static_cast<int>(value);
+        if (value != iModel)
         {
             abort("Invalid sensor model index"); // !!!*** check if it is safe not to force set SensHub.CustomModelAssignmentEnabled to false here
             return;
@@ -145,6 +151,12 @@ void ASensor_SI::setPDE(int iModel, double effective_PDE)
     }
 
     if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return;
+    const QString err = ASensorModel::checkEffectivePDE(effective_PDE);
+    if (!err.isEmpty())
+    {
+        abort(err);
+        return;
+    }
     model->PDE_effective = effective_PDE;
     AScriptHub::getInstance().markHubsModified();
 }
@@ -240,6 +252,11 @@ void ASensor_SI::setAngularFactors(int iModel, QVariantList arAngleAndFactor)
 }
 
 void ASensor_SI::setArearFactors(int iModel, QVariantList arFactorMatrix, double stepX, double stepY)
+{
+    setAreaFactors(iModel, arFactorMatrix, stepX, stepY); // compatibility alias
+}
+
+void ASensor_SI::setAreaFactors(int iModel, QVariantList arFactorMatrix, double stepX, double stepY)
 {
     ASensorModel * model = SensHub.model(iModel);
     if (!model)
