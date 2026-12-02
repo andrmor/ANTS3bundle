@@ -146,8 +146,8 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
         QJsonObject js = json["SiPM"].toObject();
             if (js.contains("isSiPM") && !js["isSiPM"].isBool()) return "Sensor model " + Name + " : isSiPM must be boolean";
             for (const QString & key : {QString("PixelsX"), QString("PixelsY")})
-                if (js.contains(key) && (!js[key].isDouble() || js[key].toInt(0) <= 0))
-                    return "Sensor model " + Name + " : " + key + " must be a positive integer";
+                if (js.contains(key) && (!js[key].isDouble() || js[key].toDouble() != double(js[key].toInt())))
+                    return "Sensor model " + Name + " : " + key + " must be a representable integer";
             for (const QString & key : {QString("PixelSizeX"), QString("PixelSizeY"), QString("PixelSpacingX"), QString("PixelSpacingY")})
                 if (js.contains(key) && !js[key].isDouble()) return "Sensor model " + Name + " : " + key + " must be numeric";
             jstools::parseJson(js, "isSiPM",        SiPM);
@@ -160,8 +160,6 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
     }
 
     QString errStub = "Sensor model " + Name + " : ";
-    const QString geometryError = checkSiPMGeometry();
-    if (!geometryError.isEmpty()) return errStub + geometryError;
 
     {
         QJsonObject js = json["PDE"].toObject();
@@ -238,10 +236,7 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
             jstools::parseJson(js, "SinglePhElPHS", ar);
             bool ok = isNumericSensorTable(ar, 2) && jstools::readDPairVectorFromArray(ar, SinglePhElPHS);
             if (!ok) return errStub + "Failed to read the array with SinglePhElPHS";
-            QString err = checkCustomPHS(); // incomplete inactive/active data may be edited; simulation checks readiness
-            if (!err.isEmpty()) return errStub + err;
-            err = checkResponseScalars();
-            if (!err.isEmpty()) return errStub + err;
+            // Physical consistency is checked when the selected model is used.
     }
 
     return "";
@@ -352,9 +347,9 @@ QString ASensorModel::checkResponseScalars() const
     if (!std::isfinite(IntegrationTime) || IntegrationTime < 0) return "Integration time must be finite and nonnegative";
     if (!std::isfinite(DarkCountRate * IntegrationTime)) return "Mean number of dark counts is outside the representable range";
     if (!std::isfinite(ElectronicNoiseSigma) || ElectronicNoiseSigma < 0) return "Electronic noise sigma must be finite and nonnegative";
-    if (!std::isfinite(AverageSignalPerPhEl)) return "Average signal per hit must be finite";
-    if (!std::isfinite(NormalSigma) || NormalSigma < 0) return "Normal single-hit sigma must be finite and nonnegative";
-    if (!std::isfinite(GammaShape) || GammaShape <= 0) return "Gamma shape must be finite and positive";
+    if (PhElToSignalModel != Custom && !std::isfinite(AverageSignalPerPhEl)) return "Average signal per hit must be finite";
+    if (PhElToSignalModel == Normal && (!std::isfinite(NormalSigma) || NormalSigma < 0)) return "Normal single-hit sigma must be finite and nonnegative";
+    if (PhElToSignalModel == Gamma && (!std::isfinite(GammaShape) || GammaShape <= 0)) return "Gamma shape must be finite and positive";
     return "";
 }
 
@@ -391,7 +386,7 @@ QString ASensorModel::checkPhElToSignals() const
         if (AverageSignalPerPhEl <= 0 || !std::isfinite(scale) || scale <= 0)
             return "Gamma single-hit mean and scale must be finite and positive";
     }
-    return checkCustomPHS(PhElToSignalModel == Custom);
+    return PhElToSignalModel == Custom ? checkCustomPHS(true) : QString();
 }
 
 bool ASensorModel::getPixelHit(double x, double y, size_t & binX, size_t & binY) const
@@ -520,8 +515,11 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
     const QString pdeError = checkEffectivePDE(PDE_effective);
     if (!pdeError.isEmpty()) return pdeError;
 
-    const QString geometryError = updatePixelGeometry();
-    if (!geometryError.isEmpty()) return geometryError;
+    if (SiPM)
+    {
+        const QString geometryError = updatePixelGeometry();
+        if (!geometryError.isEmpty()) return geometryError;
+    }
     const QString signalError = checkPhElToSignals();
     if (!signalError.isEmpty()) return signalError;
 

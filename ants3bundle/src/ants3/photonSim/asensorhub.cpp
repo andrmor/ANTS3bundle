@@ -210,15 +210,18 @@ QString ASensorHub::updateRuntimeProperties()
             int iMat = sd.GeoObj->Material;
             if (std::find(seenSensorMats.begin(), seenSensorMats.end(), iMat) == seenSensorMats.end()) seenSensorMats.push_back(iMat);
         }
+        if (seenSensorMats.empty()) continue; // unassigned models do not participate in simulation
 
         QString err = model.updateRuntimeProperties(seenSensorMats);
         if (!err.isEmpty()) return QString("Sensor model '%1' (index %2): %3").arg(model.Name).arg(iMod).arg(err);
     }
 
-    for (double gain : SensorGains)
-        if (!std::isfinite(gain) || gain < 0) return "Sensor gains must be finite and nonnegative";
     if (UseSensorGains)
+    {
         if (SensorGains.size() != SensorData.size()) return "Sensor gain vector has invalid size";
+        for (double gain : SensorGains)
+            if (!std::isfinite(gain) || gain < 0) return "Sensor gains must be finite and nonnegative";
+    }
 
     return "";
 }
@@ -335,7 +338,7 @@ QString ASensorHub::readFromJson(const QJsonObject & json)
             gains.reserve(ar.size());
             for (const QJsonValue value : ar)
             {
-                if (!value.isDouble() || !std::isfinite(value.toDouble()) || value.toDouble() < 0) return "Sensor gains must be finite nonnegative numeric values";
+                if (!value.isDouble() || !std::isfinite(value.toDouble())) return "Sensor gains must be finite numeric values";
                 gains.push_back(value.toDouble());
             }
             SensorGains = std::move(gains);

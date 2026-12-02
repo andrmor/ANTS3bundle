@@ -7,9 +7,11 @@
 #include "agraphbuilder.h"
 #include "aphotonsimhub.h"
 #include "amaterialhub.h"
+#include "ageoobject.h"
 
 #include <QDoubleValidator>
 #include <QDebug>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <utility>
@@ -84,6 +86,9 @@ void ASensorWindow::updateModelGui()
         ui->leModelName->setText(mod->Name);
 
         ui->cobSensorType->setCurrentIndex(mod->SiPM ? 1 : 0);
+        // Show the actual stored counts, even outside the normal editor range.
+        ui->sbPixelsX->setRange(std::min(1, mod->PixelsX), std::max(100000, mod->PixelsX));
+        ui->sbPixelsY->setRange(std::min(1, mod->PixelsY), std::max(100000, mod->PixelsY));
         ui->sbPixelsX->setValue(mod->PixelsX);
         ui->sbPixelsY->setValue(mod->PixelsY);
         ui->lepPixelSizeX->setText(QString::number(mod->PixelSizeX));
@@ -254,30 +259,39 @@ void ASensorWindow::on_cobSensorType_activated(int index)
     mod->SiPM = (index == 1);
 }
 
-// Retain the previous value if an edit would invalidate the pixel geometry.
-static bool setPixelCount(ASensorModel * model, int & field, QSpinBox * editor, QWidget * parent)
+// Validate the edited field only; complete-model validation belongs to runtime initialization.
+static bool setPixelCount(int & field, QSpinBox * editor, QWidget * parent)
 {
-    const int old = field;
-    field = editor->value();
-    const QString err = model->checkSiPMGeometry();
-    if (err.isEmpty()) return true;
-    field = old;
-    editor->setValue(old);
-    guitools::message(err, parent);
-    return false;
+    const int value = editor->value();
+    if (value == field) return false;
+    if (value < 1 || value > 100000)
+    {
+        editor->setValue(field);
+        guitools::message("Pixel count must be between 1 and 100000", parent);
+        return false;
+    }
+    field = value;
+    editor->setRange(1, 100000);
+    return true;
 }
 
-static void setPixelDimension(ASensorModel * model, double & field, QLineEdit * editor, QWidget * parent)
+enum class ScalarRange { Signed, Nonnegative, Positive };
+
+static void setSensorScalar(double & field, QLineEdit * editor, QWidget * parent, ScalarRange range, const QString & label)
 {
-    const double old = field;
     bool ok = false;
     const double value = editor->text().toDouble(&ok);
-    if (ok) field = value;
-    const QString err = ok ? model->checkSiPMGeometry() : QString("Pixel dimension must be numeric");
-    if (err.isEmpty()) return;
-    field = old;
-    editor->setText(QString::number(old));
-    guitools::message(err, parent);
+    if (ok && std::isfinite(value) &&
+        (range == ScalarRange::Signed || (range == ScalarRange::Nonnegative && value >= 0) ||
+         (range == ScalarRange::Positive && value > 0)))
+    {
+        field = value;
+        return;
+    }
+    editor->setText(QString::number(field));
+    const QString requirement = range == ScalarRange::Positive ? "finite and positive" :
+                                range == ScalarRange::Nonnegative ? "finite and nonnegative" : "finite";
+    guitools::message(label + " must be " + requirement, parent);
 }
 
 void ASensorWindow::on_sbPixelsX_editingFinished()
@@ -286,7 +300,7 @@ void ASensorWindow::on_sbPixelsX_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    if (setPixelCount(mod, mod->PixelsX, ui->sbPixelsX, this)) updateNumPixels();
+    if (setPixelCount(mod->PixelsX, ui->sbPixelsX, this)) updateNumPixels();
 }
 void ASensorWindow::on_sbPixelsY_editingFinished()
 {
@@ -294,7 +308,7 @@ void ASensorWindow::on_sbPixelsY_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    if (setPixelCount(mod, mod->PixelsY, ui->sbPixelsY, this)) updateNumPixels();
+    if (setPixelCount(mod->PixelsY, ui->sbPixelsY, this)) updateNumPixels();
 }
 void ASensorWindow::on_lepPixelSizeX_editingFinished()
 {
@@ -302,7 +316,7 @@ void ASensorWindow::on_lepPixelSizeX_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setPixelDimension(mod, mod->PixelSizeX, ui->lepPixelSizeX, this);
+    setSensorScalar(mod->PixelSizeX, ui->lepPixelSizeX, this, ScalarRange::Positive, "Pixel width");
 }
 void ASensorWindow::on_lepPixelSizeY_editingFinished()
 {
@@ -310,7 +324,7 @@ void ASensorWindow::on_lepPixelSizeY_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setPixelDimension(mod, mod->PixelSizeY, ui->lepPixelSizeY, this);
+    setSensorScalar(mod->PixelSizeY, ui->lepPixelSizeY, this, ScalarRange::Positive, "Pixel height");
 }
 void ASensorWindow::on_lepPixelSpacingX_editingFinished()
 {
@@ -318,7 +332,7 @@ void ASensorWindow::on_lepPixelSpacingX_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setPixelDimension(mod, mod->PixelSpacingX, ui->lepPixelSpacingX, this);
+    setSensorScalar(mod->PixelSpacingX, ui->lepPixelSpacingX, this, ScalarRange::Nonnegative, "Pixel X spacing");
 }
 void ASensorWindow::on_lepPixelSpacingY_editingFinished()
 {
@@ -326,7 +340,7 @@ void ASensorWindow::on_lepPixelSpacingY_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setPixelDimension(mod, mod->PixelSpacingY, ui->lepPixelSpacingY, this);
+    setSensorScalar(mod->PixelSpacingY, ui->lepPixelSpacingY, this, ScalarRange::Nonnegative, "Pixel Y spacing");
 }
 
 void ASensorWindow::updateNumPixels()
@@ -667,18 +681,6 @@ void ASensorWindow::on_pbShowPixelMap_clicked()
      emit requestDraw(h, "col", true, true);
 }
 
-static void setResponseScalar(ASensorModel * model, double & field, QLineEdit * editor, QWidget * parent)
-{
-    const double old = field;
-    bool ok = false;
-    const double value = editor->text().toDouble(&ok);
-    if (ok) field = value;
-    const QString err = ok ? model->checkResponseScalars() : QString("Response parameter must be numeric");
-    if (err.isEmpty()) return;
-    field = old;
-    editor->setText(QString::number(old));
-    guitools::message(err, parent);
-}
 
 void ASensorWindow::on_lepDarkRate_editingFinished()
 {
@@ -686,7 +688,7 @@ void ASensorWindow::on_lepDarkRate_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setResponseScalar(mod, mod->DarkCountRate, ui->lepDarkRate, this);
+    setSensorScalar(mod->DarkCountRate, ui->lepDarkRate, this, ScalarRange::Nonnegative, "Dark count rate");
 }
 
 void ASensorWindow::on_lepIntegrationTime_editingFinished()
@@ -695,7 +697,7 @@ void ASensorWindow::on_lepIntegrationTime_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setResponseScalar(mod, mod->IntegrationTime, ui->lepIntegrationTime, this);
+    setSensorScalar(mod->IntegrationTime, ui->lepIntegrationTime, this, ScalarRange::Nonnegative, "Integration time");
 }
 
 void ASensorWindow::on_lepElNoiseSigma_editingFinished()
@@ -704,7 +706,7 @@ void ASensorWindow::on_lepElNoiseSigma_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setResponseScalar(mod, mod->ElectronicNoiseSigma, ui->lepElNoiseSigma, this);
+    setSensorScalar(mod->ElectronicNoiseSigma, ui->lepElNoiseSigma, this, ScalarRange::Nonnegative, "Electronic noise sigma");
 }
 
 void ASensorWindow::on_cobSignalModel_currentIndexChanged(int index)
@@ -747,7 +749,7 @@ void ASensorWindow::on_lepAverageSignalPerPhE_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setResponseScalar(mod, mod->AverageSignalPerPhEl, ui->lepAverageSignalPerPhE, this);
+    setSensorScalar(mod->AverageSignalPerPhEl, ui->lepAverageSignalPerPhE, this, mod->PhElToSignalModel == ASensorModel::Gamma ? ScalarRange::Positive : ScalarRange::Signed, "Average signal per hit");
 }
 
 void ASensorWindow::on_lepNormalSigma_editingFinished()
@@ -756,7 +758,7 @@ void ASensorWindow::on_lepNormalSigma_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setResponseScalar(mod, mod->NormalSigma, ui->lepNormalSigma, this);
+    setSensorScalar(mod->NormalSigma, ui->lepNormalSigma, this, ScalarRange::Nonnegative, "Normal single-hit sigma");
 }
 
 void ASensorWindow::on_lepGammaShape_editingFinished()
@@ -765,7 +767,7 @@ void ASensorWindow::on_lepGammaShape_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    setResponseScalar(mod, mod->GammaShape, ui->lepGammaShape, this);
+    setSensorScalar(mod->GammaShape, ui->lepGammaShape, this, ScalarRange::Positive, "Gamma shape");
 }
 
 void ASensorWindow::on_pbLoadCustomPhElSig_clicked()
@@ -881,15 +883,16 @@ void ASensorWindow::on_pbTestPhElSignal_clicked()
         bool okHits = false, okGain = false;
         const double hits = lePE->text().toDouble(&okHits);
         const double gain = ledGain->text().toDouble(&okGain);
-        if (!okHits || !std::isfinite(hits) || hits < 0 || hits > std::numeric_limits<int>::max()
+        if (!okHits || !std::isfinite(hits) || hits < 0
             || !okGain || !std::isfinite(gain) || gain < 0)
         {
             guitools::message("Invalid hit count or gain", dialog);
             return;
         }
-        if (mod->PhElToSignalModel == ASensorModel::Custom && std::floor(hits) != hits)
+        if (mod->PhElToSignalModel == ASensorModel::Custom &&
+            (std::floor(hits) != hits || hits > std::numeric_limits<int>::max()))
         {
-            guitools::message("Custom pulse height sampling requires an integer hit count", dialog);
+            guitools::message("Custom pulse height sampling requires a representable integer hit count", dialog);
             return;
         }
         lastSelectedPhEl = hits;
@@ -1020,12 +1023,12 @@ void ASensorWindow::on_pbGains_Randomize_clicked()
     for (double & value : values)
     {
         const double val = ARandomHub::getInstance().gauss(mean, sigma);
-        if (!std::isfinite(val) || val < 0)
+        value = std::trunc(val * 1000.0) / 1000.0;
+        if (!std::isfinite(val) || val < 0 || !std::isfinite(value))
         {
-            guitools::message("Generated gain is not finite or is negative; previous gains were preserved", this);
+            guitools::message("Generated or truncated gain is not finite or is negative; previous gains were preserved", this);
             return;
         }
-        value = std::abs(val) < std::numeric_limits<double>::max() / 1000 ? std::trunc(val * 1000) / 1000 : val;
     }
     SensHub.SensorGains = std::move(values);
 
@@ -1216,6 +1219,26 @@ void ASensorWindow::on_actionLoad_sensor_triggered()
     onModelIndexChanged();
 }
 
+static QString initializeModelForResponsePlot(ASensorHub & hub, int iModel, ASensorModel & model)
+{
+    std::vector<int> seenSensorMats;
+    if (model.PDE_model == 1)
+    {
+        for (int iSensor = 0; iSensor < hub.countSensors(); ++iSensor)
+        {
+            const ASensorData * sd = hub.getSensorData(iSensor);
+            if (sd->ModelIndex != iModel) continue;
+            const int iMat = sd->GeoObj->Material;
+            if (std::find(seenSensorMats.begin(), seenSensorMats.end(), iMat) == seenSensorMats.end())
+                seenSensorMats.push_back(iMat);
+        }
+        if (seenSensorMats.empty())
+            return "Assign this interface-aware model to a physical sensor before plotting the material-dependent response";
+    }
+    AMaterialHub::getInstance().updateRuntimeProperties();
+    return model.updateRuntimeProperties(seenSensorMats);
+}
+
 void ASensorWindow::on_pbShowPDE_customContextMenuRequested(const QPoint &)
 {
     int iModel = ui->cobModel->currentIndex();
@@ -1223,9 +1246,12 @@ void ASensorWindow::on_pbShowPDE_customContextMenuRequested(const QPoint &)
     if (!mod) return;
     if (mod->PDE_spectral.empty()) return;
 
-    //mod->updateRuntimeProperties(std::vector<int>());
-    AMaterialHub::getInstance().updateRuntimeProperties();
-    ASensorHub::getInstance().updateRuntimeProperties();
+    const QString err = initializeModelForResponsePlot(SensHub, iModel, *mod);
+    if (!err.isEmpty())
+    {
+        guitools::message(err, this);
+        return;
+    }
 
     const APhotonSimSettings SimSet = APhotonSimHub::getConstInstance().Settings;
     std::vector<double> wave;
@@ -1264,9 +1290,12 @@ void ASensorWindow::on_pbShowAngular_customContextMenuRequested(const QPoint &)
     if (!mod) return;
     if (mod->AngularFactors.empty()) return;
 
-    //mod->updateRuntimeProperties(std::vector<int>());
-    AMaterialHub::getInstance().updateRuntimeProperties();
-    ASensorHub::getInstance().updateRuntimeProperties();
+    const QString err = initializeModelForResponsePlot(SensHub, iModel, *mod);
+    if (!err.isEmpty())
+    {
+        guitools::message(err, this);
+        return;
+    }
 
     std::vector<double> angles;
     size_t bins = mod->AngularBinned.size();
