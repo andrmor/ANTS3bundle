@@ -739,6 +739,12 @@ void APhotonSimulator::loadConfig()
     LOG << "Loaded optical rules" << '\n';
     LOG.flush();
 
+    // Load sensor models and custom assignments before geometry registers physical sensors.
+    Error = ASensorHub::getInstance().readFromJson(json);
+    if (!Error.isEmpty()) terminate(Error);
+    LOG << "Loaded sensor hub. Defined models: " << ASensorHub::getInstance().countModels() << '\n';
+    LOG.flush();
+
     Error = AGeometryHub::getInstance().readFromJson(json);
     if (!Error.isEmpty()) terminate(Error);
     if (AErrorHub::isError()) terminate(AErrorHub::getQError()); // !!!*** apply to all methods here
@@ -747,11 +753,7 @@ void APhotonSimulator::loadConfig()
     LOG << "Geometry loaded\n";
     LOG << "World: " << AGeometryHub::getInstance().World << "\n";
     LOG << "GeoManager: " << AGeometryHub::getInstance().GeoManager << "\n";
-    LOG.flush();
-
-    Error = ASensorHub::getInstance().readFromJson(json);
-    if (!Error.isEmpty()) terminate(Error);
-    LOG << "Loaded sensor hub. Defined models: " << ASensorHub::getInstance().countModels() << " Defined sensors:" << ASensorHub::getInstance().countSensors() << '\n';
+    LOG << "Registered physical sensors: " << ASensorHub::getInstance().countSensors() << '\n';
     LOG.flush();
 
     Error = APhotonFunctionalHub::getInstance().readFromJson(json);
