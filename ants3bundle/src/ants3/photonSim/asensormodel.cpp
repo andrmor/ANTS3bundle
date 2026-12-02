@@ -430,20 +430,12 @@ double ASensorModel::getAreaFactor(double x, double y) const
 
 double ASensorModel::getMaxQE(bool bWaveRes) const
 {
-    if (PDE_model == 0)
-    {
-        double maxQE = (bWaveRes ? _MaxPDE_spectral : PDE_effective);
-        maxQE *= _MaxAngularFactor;
-        maxQE *= _MaxAreaFactor;
-        return maxQE;
-    }
-    else
-    {
-        double maxQE = (bWaveRes ? _MaxPDE_spectral : _MaxPDE_effective);
-        maxQE *= _MaxAngularFactor;
-        maxQE *= _MaxAreaFactor;
-        return maxQE;
-    }
+    // Undefined wavelength and absent spectral response both use effective PDE.
+    // Use a global bound: the photon wavelength may change during tracing.
+    double maxPde = (PDE_model == 0 ? PDE_effective : _MaxPDE_effective);
+    if (bWaveRes && !PDEbinned.empty())
+        maxPde = std::max(maxPde, _MaxPDE_spectral);
+    return maxPde * _MaxAngularFactor * _MaxAreaFactor;
 }
 
 QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSensorMats)
@@ -512,17 +504,14 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
                 if (val > _MaxAreaFactor) _MaxAreaFactor = val;
     }
 
-    // Independent validation of the Simplistic model; do not change CheckQE yet.
+    // Use the same conservative bound for validation and preliminary rejection.
     if (PDE_model == 0)
     {
-        double maxPde = PDE_effective;
-        if (SimSet.WaveSet.Enabled && !PDEbinned.empty())
-            maxPde = std::max(maxPde, _MaxPDE_spectral);
-        const double maxProbability = maxPde * _MaxAngularFactor * _MaxAreaFactor;
+        const double maxProbability = getMaxQE(SimSet.WaveSet.Enabled);
         if (!std::isfinite(maxProbability) || maxProbability > 1.0 + 1e-12)
-            return QString("Maximum combined detection probability exceeds unity (PDE=%1, angular=%2, area=%3, product=%4)")
-                    .arg(maxPde, 0, 'g', 12).arg(_MaxAngularFactor, 0, 'g', 12)
-                    .arg(_MaxAreaFactor, 0, 'g', 12).arg(maxProbability, 0, 'g', 12);
+            return QString("Maximum combined detection probability exceeds unity (angular=%1, area=%2, product=%3)")
+                    .arg(_MaxAngularFactor, 0, 'g', 12).arg(_MaxAreaFactor, 0, 'g', 12)
+                    .arg(maxProbability, 0, 'g', 12);
     }
 
     delete _PHS; _PHS = nullptr;
@@ -561,8 +550,8 @@ void ASensorModel::updateInterfaceAwareRuntimeProps(const std::vector<int> & see
     const AMaterialHub & MatHub = AMaterialHub::getConstInstance();
 
     _MaxPDE_effective = 0;
-    _MaxPDE_spectral  = 0; // set to 1.0 if remains zero at the end (PDE spectral data are not provided)
-    _MaxAngularFactor = 0;
+    _MaxPDE_spectral  = 0;
+    _MaxAngularFactor = AngularBinned.empty() ? 1.0 : 0.0;
 
     for (size_t index = 0; index < seenSensorMats.size(); index++)
     {
@@ -692,11 +681,8 @@ void ASensorModel::updateInterfaceAwareRuntimeProps(const std::vector<int> & see
         }
     }
 
-    if (_MaxPDE_effective == 0) _MaxPDE_effective = 1.0; // paranoid
-    //qDebug() << "_MaxPDE_effective:" << _MaxPDE_effective;
-    if (_MaxPDE_spectral == 0) _MaxPDE_spectral = 1.0;
-    //qDebug() << "_MaxPDE_spectral:" << _MaxPDE_spectral;
-    //qDebug() << "_MaxAngularFactor:" << _MaxAngularFactor;
+    // Zero is a valid maximum, not a missing-data marker. getMaxQE() uses
+    // the effective maximum whenever the spectral response is absent.
 }
 
 double ASensorModel::convertHitsToSignal(double phel) const

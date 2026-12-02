@@ -928,6 +928,13 @@ void APhotSimWin::updateSettingsYellowWarnings()
     const APhotOptSettings & optSet = SimSet.OptSet;
     bool bAdvancedTracingOn = (optSet.TracingMode != APhotOptSettings::Normal);
     ui->labAdvancedModeEnabled->setVisible(bAdvancedTracingOn);
+    const QString tracingTip = (optSet.TracingMode == APhotOptSettings::CheckQeBefore)
+            ? "CheckQE: sensor signals and detected-photon distributions are preserved; "
+              "transport counters, monitors, sensor entry logs, tracks and photon histories are biased. "
+              "Use default tracing mode for unbiased transport scoring."
+            : QString();
+    ui->labAdvancedModeEnabled->setToolTip(tracingTip);
+    ui->cobTracingMode->setToolTip(tracingTip);
 
     ui->twSignals->setTabIcon(0, (bAdvancedSettingsOn || bAdvancedTracingOn ? YellowCircle : QIcon()));
 }
@@ -2296,12 +2303,16 @@ void APhotSimWin::resetViewportOnNewData()
 void APhotSimWin::on_pbHelpAdvanced_clicked()
 {
     QString str;
-    str += "In this mode first the maximum detection efficiency over all sensors is calculated. "
-           "Before tracing each photon, a random number is generated "
-           "and the max det.eff. is checked against it. If the generated number is larger, "
-           "there is no chance that the photon will be detected, so tracing is skipped.\n\n"
-           "WARNING: do NOT use this mode if you are interested in statistics of traced photons "
-           "as it will be distorted!";
+    str += "CheckQE calculates a conservative maximum detection probability over all physical sensors, "
+           "including effective and spectral PDE, angular and area response. "
+           "The bound does not depend on the initial photon wavelength, since wavelength can change during tracing. "
+           "A random number is generated before tracing. If it exceeds the bound, tracing is skipped. "
+           "Otherwise the same number is used to test detection at the sensor.\n\n"
+           "Sensor signals and detected-photon distributions are statistically preserved (not identical event by event).\n\n"
+           "WARNING: transport counters, photon monitors, sensor entry logs, tracks and photon histories "
+           "do not represent the full photon population. Use default tracing mode for unbiased transport scoring. "
+           "Statistics may still be saved for detected-photon distributions; do not interpret the transport counters "
+           "as those of a normal tracing run.";
     guitools::message(str, this);
 }
 
