@@ -70,7 +70,8 @@ QString ASpectralBasicInterfaceRule::getDescription() const
                   "Data are to be loaded from a text file, with every line containing 4 numbers:\n"
                   "wavelength[nm] absorption_prob[0..1] reflection_prob[0..1] scattering_prob[0..1]\n"
                   "\n"
-                  "The rough surface settings only affect specular reflection!";
+                  "Rough surface settings affect explicit specular reflection and the remaining Fresnel/Snell interactions. "
+                  "Explicit isotropic and Lambertian scattering use the global surface normal.";
     return txt;
 }
 

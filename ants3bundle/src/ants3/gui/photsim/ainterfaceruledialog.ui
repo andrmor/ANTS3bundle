@@ -389,7 +389,7 @@ Note that for updates from the script you have to update both rules!</string>
           <item>
            <widget class="QLabel" name="label_11">
             <property name="text">
-             <string>Sigma alpha:</string>
+             <string>Sigma alpha, rad:</string>
             </property>
            </widget>
           </item>

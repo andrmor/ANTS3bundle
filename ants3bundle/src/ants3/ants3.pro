@@ -591,6 +591,7 @@ HEADERS += \
     materials/amatcomposition.h \
     particleSim/ageant4inspectormanager.h \
     photonSim/interfaceRules/asurfaceinterfacerule.h \
+    photonSim/interfaceRules/acustomnormalsampler.h \
     photonSim/interfaceRules/asurfacesettings.h \
     photonSim/interfaceRules/aunifiedrule.h \
     rec/PET/apeteventbuilderconfig.h \

@@ -3,6 +3,7 @@
 #include "amaterialhub.h"
 #include "arandomhub.h"
 #include "ajsontools.h"
+#include "aerrorhub.h"
 
 #include "abasicinterfacerule.h"
 #include "aspectralbasicinterfacerule.h"
@@ -93,10 +94,26 @@ bool AInterfaceRule::readFromJson(const QJsonObject & json)
 {
     jstools::parseJson(json, "Symmetric", Symmetric);
 
-    QJsonObject jsurf;
-    jstools::parseJson(json, "SurfaceProperties", jsurf);
-    SurfaceSettings.readFromJson(jsurf);
-
+    const QJsonValue surface = json.value("SurfaceProperties");
+    if (!surface.isUndefined() && !surface.isObject())
+    {
+        AErrorHub::addQError("SurfaceProperties must be an object");
+        return false;
+    }
+    // Legacy configurations without surface settings used the polished surface.
+    if (surface.isUndefined() || !surface.toObject().contains("Model"))
+        SurfaceSettings.Model = ASurfaceSettings::Polished;
+    if (!SurfaceSettings.readFromJson(surface.toObject())) return false;
+    if (isRoughSurface() && !canHaveRoughSurface())
+    {
+        AErrorHub::addQError("This interface rule type cannot have rough optical surface");
+        return false;
+    }
+    if (getType() == "RoughSurface" && isPolishedSurface())
+    {
+        AErrorHub::addQError("Polished surface cannot be used with this interface type!");
+        return false;
+    }
     return doReadFromJson(json);
 }
 
@@ -247,7 +264,7 @@ void AInterfaceRule::calculateLocalNormal(const double * globalNormal, const dou
         }
     case ASurfaceSettings::CustomNormal :
     {
-        if (!SurfaceSettings.NormalDistributionHist)
+        if (!SurfaceSettings.isCustomNormalReady())
         {
             for (int i = 0; i < 3; i++) LocalNormal[i] = globalNormal[i];
             break;
@@ -258,7 +275,7 @@ void AInterfaceRule::calculateLocalNormal(const double * globalNormal, const dou
         double nk;
         do
         {
-            double alpha = SurfaceSettings.NormalDistributionHist->GetRandom();
+            double alpha = SurfaceSettings.sampleCustomNormal(RandomHub.uniform());
 
             const double phi = RandomHub.uniform() * 2.0*3.1415926535;
 

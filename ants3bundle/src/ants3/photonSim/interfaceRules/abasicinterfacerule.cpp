@@ -196,7 +196,8 @@ QString ABasicInterfaceRule::getDescription() const
                   "All values must be in the range from 0 to 1\n"
                   "If the sum does not ammounts to 1, the remaining fraction is the \"normal\" Freshnel/Snell physics\n"
                   "\n"
-                  "The rough surface settings only affect specular reflection!";
+                  "Rough surface settings affect explicit specular reflection and the remaining Fresnel/Snell interactions. "
+                  "Explicit isotropic and Lambertian scattering use the global surface normal.";
     return txt;
 }
 

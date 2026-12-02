@@ -2,6 +2,7 @@
 #include "ainterfacerule.h"
 #include "amaterialhub.h"
 #include "ajsontools.h"
+#include "aerrorhub.h"
 #include "ageometryhub.h"
 #include "ageoobject.h"
 #include "ageotype.h"
@@ -213,7 +214,7 @@ QString AInterfaceRuleHub::readMaterialRulesFromJson(const QJsonObject & json)
         if (!ok)
         {
             delete rule;
-            return QString("Failed to read rule (%0 %1 -> %2)\n").arg(Model).arg(MatFrom).arg(MatTo);
+            return QString("Failed to read rule (%0 %1 -> %2)\n").arg(Model).arg(MatFrom).arg(MatTo) + AErrorHub::getQError();
         }
 
         MaterialRules[MatFrom][MatTo] = rule;
@@ -248,7 +249,7 @@ QString AInterfaceRuleHub::readVolumeRulesFromJson(const QJsonObject & json)
             if (!ok)
             {
                 delete rule;
-                return QString("Failed to read rule (%0 %1 -> %2)\n").arg(Model).arg(MatFrom).arg(MatTo);
+                return QString("Failed to read volume rule (%0 %1 -> %2)\n").arg(Model).arg(From).arg(To) + AErrorHub::getQError();
             }
             setVolumeRule(From.toLatin1().data(), To.toLatin1().data(), rule);
         }

@@ -258,6 +258,12 @@ void APhotonTracer::tracePhoton(const APhoton & phot)
 EInterfaceResult APhotonTracer::processInterface()
 {
     EInterfaceResult status = EInterfaceResult::Undefined;
+    auto recordInterfaceLoss = [this]()
+    {
+        if (SaveLog) PhLog.push_back( APhotonHistoryLog(Photon.r, NameFrom, VolumeIndexFrom, Photon.time, Photon.waveIndex, APhotonHistoryLog::Override_Loss, MatIndexFrom, MatIndexTo) );
+        SimStat.InterfaceRuleLoss++;
+        return EInterfaceResult::Absorbed;
+    };
 
     do
     {
@@ -270,9 +276,7 @@ EInterfaceResult APhotonTracer::processInterface()
         default: qCritical() << "Interface rule returns Error status"; // skip to absorption // !!!*** add error in SimStat or abort?
 
         case AInterfaceRule::Absorbed            :
-            if (SaveLog) PhLog.push_back( APhotonHistoryLog(Photon.r, NameFrom, VolumeIndexFrom, Photon.time, Photon.waveIndex, APhotonHistoryLog::Override_Loss, MatIndexFrom, MatIndexTo) );
-            SimStat.InterfaceRuleLoss++;
-            return EInterfaceResult::Absorbed; // finished with Absorption case!
+            return recordInterfaceLoss(); // finished with Absorption case!
 
         case AInterfaceRule::NotTriggered        : bDoFresnel = true;  break;
         case AInterfaceRule::DelegateLocalNormal : bDoFresnel = true;  break; // same as NotTriggered, but with bUseLocalNormal on
@@ -323,8 +327,11 @@ EInterfaceResult APhotonTracer::processInterface()
             {
                 // the result is Transmitted through the microfacet, but the photon direction is 'Backward'
                 //qDebug() << "Status is 'Transmitted', but the direction is backward";
-                if (!MaterialTo->Dielectric) return EInterfaceResult::Absorbed; // !!! considering all metals not transparent
-                if (InterfaceRule->SurfaceSettings.KillPhotonsRefractedBackward) return EInterfaceResult::Absorbed; // !!!*** consider special case in SimStats
+                if (!MaterialTo->Dielectric || InterfaceRule->SurfaceSettings.KillPhotonsRefractedBackward)
+                {
+                    InterfaceRule->Status = AInterfaceRule::Absorption;
+                    return recordInterfaceLoss();
+                }
 
                 // too complex to handle this case locally, need to send the photon to the next iteration as transmitted,
                 // but due to the "backward" direction it will arrive at the same interface again

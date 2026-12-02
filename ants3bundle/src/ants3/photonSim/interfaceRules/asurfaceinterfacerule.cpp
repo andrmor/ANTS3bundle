@@ -36,7 +36,9 @@ QString ASurfaceInterfaceRule::getLongReportLine() const
 
 QString ASurfaceInterfaceRule::getDescription() const
 {
-    return "";
+    return "Uses the usual Fresnel reflection and Snell refraction physics with a sampled local surface normal. "
+           "For a metallic destination, reflection uses its complex refractive index. "
+           "This rule requires a rough surface model.";
 }
 
 void ASurfaceInterfaceRule::doWriteToJson(QJsonObject & /*json*/) const {}

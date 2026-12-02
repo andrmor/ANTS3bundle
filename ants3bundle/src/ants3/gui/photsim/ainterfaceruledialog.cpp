@@ -8,7 +8,9 @@
 #include "ainterfaceruletester.h"
 #include "agraphbuilder.h"
 #include "afiletools.h"
+#include "arandomhub.h"
 
+#include <cmath>
 #include <QJsonObject>
 #include <QVBoxLayout>
 #include <QDebug>
@@ -271,48 +273,54 @@ void AInterfaceRuleDialog::on_cobSurfaceModel_activated(int index)
 
 void AInterfaceRuleDialog::on_lePolishGlisur_editingFinished()
 {
+    if (!Rule) return;
     bool ok;
     const double polish = ui->lePolishGlisur->text().toDouble(&ok);
-    if (!ok || polish < 0 || polish > 1.0)
+    if (!ok || !std::isfinite(polish) || polish < 0 || polish > 1.0)
     {
-        guitools::message("Polish should be a number in the range from 0 to 1", this);
+        guitools::message("Polish should be a finite number in the range from 0 to 1", this);
         ui->lePolishGlisur->setText(QString::number(Rule->SurfaceSettings.Polish));
+        return;
     }
     Rule->SurfaceSettings.Polish = polish;
 }
 
 void AInterfaceRuleDialog::on_leSigmaAlphaUnified_editingFinished()
 {
+    if (!Rule) return;
     bool ok;
     const double sa = ui->leSigmaAlphaUnified->text().toDouble(&ok);
-    if (!ok || sa < 0)
+    if (!ok || !std::isfinite(sa) || sa < 0)
     {
-        guitools::message("Sigma Alpha cannot have negative value", this);
+        guitools::message("Sigma alpha must be finite and nonnegative (radians)", this);
         ui->leSigmaAlphaUnified->setText(QString::number(Rule->SurfaceSettings.SigmaAlpha));
+        return;
     }
     Rule->SurfaceSettings.SigmaAlpha = sa;
 }
 
 void AInterfaceRuleDialog::on_pbLoadCustomNormalDistribution_clicked()
 {
+    if (!Rule) return;
     QString fileName = guitools::dialogLoadFile(this, "Load file with distribution of the angle between the microfacet's and global's normal", "Data files (*.txt *.dat); All files (*.*)");
     if (fileName.isEmpty()) return;
 
-    QString err = ftools::loadPairs(fileName, Rule->SurfaceSettings.NormalDeviation, true);
+    std::vector<std::pair<double,double>> data;
+    QString err = ftools::loadPairs(fileName, data, false); // strict order checked below, including last row
+    if (err.isEmpty())
+    {
+        if (ui->cobCustomNormalDistributionUnits->currentIndex() == 0)
+            for (auto & pair : data) pair.first *= ACustomNormalSampler::HalfPi/90.0;
+        if (const char * error = ACustomNormalSampler::validate(data)) err = QString::fromLatin1(error);
+    }
     if (!err.isEmpty())
     {
         guitools::message(err, this);
         return;
     }
 
-    if (ui->cobCustomNormalDistributionUnits->currentIndex() == 0)
-        for (auto & pair : Rule->SurfaceSettings.NormalDeviation)
-            pair.first *= 3.1415926535/180.0;
-
-    if (Rule->SurfaceSettings.NormalDeviation.back().first > 0.5*3.1415926535)
-        guitools::message("Angle range is suspiciously large: did you happen to forget to select the proper angle units?", this);
-
-    if (Rule->SurfaceSettings.NormalDeviation.back().first < 0.5*3.1415926535  * 3.1415926535/180.0)
+    Rule->SurfaceSettings.NormalDeviation.swap(data);
+    if (Rule->SurfaceSettings.NormalDeviation.back().first < ACustomNormalSampler::HalfPi * ACustomNormalSampler::HalfPi/90.0)
         guitools::message("Angle range is suspiciously short: did you happen to forget to select the proper angle units?", this);
 
     updateCustomNormalButtons();
@@ -374,14 +382,16 @@ void AInterfaceRuleDialog::on_pbShowCustomNormalDistribution_customContextMenuRe
         return;
     }
 
-    //emit requestDraw(LocalRule->SurfaceSettings.NormalDistributionHist, "hist", false, true);
-
-    TH1D * h = new TH1D("", "", 100,0,0);
+    if (!Rule->SurfaceSettings.isCustomNormalReady()) return;
+    const bool degrees = ui->cobCustomNormalDistributionUnits->currentIndex() == 0;
+    const double factor = degrees ? 90.0/ACustomNormalSampler::HalfPi : 1.0;
+    const auto & data = Rule->SurfaceSettings.NormalDeviation;
+    TH1D * h = new TH1D("", "Sampled polar angles (before orientation rejection)", 100,
+                        factor*data.front().first, factor*data.back().first);
+    h->GetXaxis()->SetTitle(degrees ? "Angle between normals, degrees" : "Angle between normals, radians");
+    ARandomHub & random = ARandomHub::getInstance();
     for (size_t i = 0; i < 1000000; i++)
-    {
-        double alpha = Rule->SurfaceSettings.NormalDistributionHist->GetRandom();
-        h->Fill(alpha);
-    }
+        h->Fill(factor * Rule->SurfaceSettings.sampleCustomNormal(random.uniform()));
     emit requestDraw(h, "hist", true, true);
 }
 

@@ -238,4 +238,5 @@ HEADERS += \
     alogger.h \
     as1generator.h \
     as2generator.h \
+    ../ants3/photonSim/interfaceRules/acustomnormalsampler.h \
     ../ants3/photonSim/interfaceRules/asurfacesettings.h
