@@ -123,7 +123,9 @@ QString AConfig::readFromJson(const QJsonObject & json, bool updateGui)
     }
     else
     {
-        readFromJson(JSON, updateGui);
+        //readFromJson(JSON, updateGui);
+        readFromJson(JSON, false);
+        if (updateGui) emit configLoaded();
         return err;
     }
 }

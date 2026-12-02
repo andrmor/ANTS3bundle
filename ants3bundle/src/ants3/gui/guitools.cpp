@@ -17,6 +17,7 @@
 #include <QScreen>
 #include <QPainter>
 #include <QFileDialog>
+#include <QStyle>
 
 void guitools::message(QString text, QWidget* parent)
 {
@@ -34,7 +35,15 @@ namespace
     {
         QMessageBox mb(parent);
         mb.setWindowTitle(title);
-        mb.setIcon(icon);
+
+        //mb.setIcon(icon);
+        const QStyle::StandardPixmap sp =
+            (icon == QMessageBox::Warning)
+                ? QStyle::SP_MessageBoxInformation
+                : QStyle::SP_MessageBoxCritical;
+        const int size = mb.style()->pixelMetric(QStyle::PM_MessageBoxIconSize, nullptr, &mb);
+        mb.setIconPixmap(mb.style()->standardIcon(sp).pixmap(size, size));
+
         mb.setWindowFlags(mb.windowFlags() | Qt::WindowStaysOnTopHint);
         mb.setTextFormat(Qt::PlainText);
         mb.setText(text);
