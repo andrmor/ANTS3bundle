@@ -63,7 +63,7 @@ public:
     double  NormalSigma = 0;
     double  GammaShape  = 2.0;
     std::vector<std::pair<double,double>> SinglePhElPHS;
-    double  convertHitsToSignal(double phel) const;
+    double  convertHitsToSignal(double phel, double gain = 1.0) const;
     //double  simulateDigitalization(double signal) const;  // not implemented
 
     QString updateRuntimeProperties(const std::vector<int> & seenSensorMats);
@@ -77,6 +77,10 @@ public:
     QString checkPDE_spectral() const;
     QString checkAngularFactors() const;
     QString checkAreaFactors() const;
+    QString checkSiPMGeometry() const;
+    QString updatePixelGeometry();
+    QString checkResponseScalars() const;
+    QString checkCustomPHS(bool requireData = false) const;
     QString checkPhElToSignals() const;
 
     // --- runtime ---
@@ -89,6 +93,7 @@ public:
     std::vector<double> AngularBinned; // binned from 0 to 90.0 degrees (inclusive!), with number of bins given by _NumAngularBins
     TH1D * _PHS = nullptr;
     double _AverageDarkCounts;
+    double _MeanDarkAttemptsPerPixel = 0;
     double _PixelDarkFiringProbability;
 
     std::vector<std::pair<int, AInterfaceAwareRuntimeProps>> _InterfaceAwarePDE; // {iMatSensor, data} --> cannot limit to one sensor material in the model: this is a property of each individual sensor

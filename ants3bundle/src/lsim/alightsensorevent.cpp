@@ -98,10 +98,8 @@ void ALightSensorEvent::convertHitsToSignals()
     for (int ipm = 0; ipm < numPMs; ipm++)
     {
         const ASensorModel * model = SensorHub.sensorModelFast(ipm);
-        PMhits[ipm] = model->convertHitsToSignal(PMhits[ipm]);
-
-        if (SensorHub.useSensorGains())
-            PMhits[ipm] *= SensorHub.getSensorGain(ipm);
+        const double gain = SensorHub.useSensorGains() ? SensorHub.getSensorGain(ipm) : 1.0;
+        PMhits[ipm] = model->convertHitsToSignal(PMhits[ipm], gain);
 
         // not implemented in Ants3
         //PMhits[ipm] = model->simulateDigitalization(PMhits[ipm]);
@@ -134,7 +132,7 @@ void ALightSensorEvent::addDarkCounts()
             PMhits[ipm] += RandomHub.poisson(model->_AverageDarkCounts);
         else
         {
-            if (model->_PixelDarkFiringProbability < 0.10) //if it is less than 10% assuming there will be no overlap in triggered pixels
+            if (model->_MeanDarkAttemptsPerPixel < 0.10) // performance switch; both branches are exact
             {
                 //quick procedure
                 int DarkCounts = RandomHub.poisson(model->_AverageDarkCounts);
@@ -151,7 +149,7 @@ void ALightSensorEvent::addDarkCounts()
             }
             else
             {
-                //slow but accurate procedure
+                // Independent probability of at least one Poisson attempt per pixel.
                 for (size_t iX = 0; iX < model->PixelsX; iX++)
                     for (size_t iY = 0; iY < model->PixelsY; iY++)
                     {

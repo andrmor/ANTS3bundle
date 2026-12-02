@@ -4,6 +4,8 @@
 #include "ajsontools.h"
 #include "ageometryhub.h"
 #include "ageospecial.h"
+#include <cmath>
+#include <utility>
 
 ASensorHub & ASensorHub::getInstance()
 {
@@ -213,6 +215,8 @@ QString ASensorHub::updateRuntimeProperties()
         if (!err.isEmpty()) return QString("Sensor model '%1' (index %2): %3").arg(model.Name).arg(iMod).arg(err);
     }
 
+    for (double gain : SensorGains)
+        if (!std::isfinite(gain) || gain < 0) return "Sensor gains must be finite and nonnegative";
     if (UseSensorGains)
         if (SensorGains.size() != SensorData.size()) return "Sensor gain vector has invalid size";
 
@@ -325,11 +329,18 @@ QString ASensorHub::readFromJson(const QJsonObject & json)
             jstools::parseJson(js, "Enabled", UseSensorGains);
             QJsonArray ar;
             jstools::parseJson(js, "Gains", ar);
-            SensorGains.resize(ar.size());
-            for (size_t i = 0; i < ar.size(); i++)
-                SensorGains[i] = ar[i].toDouble();
+            if (js.contains("Enabled") && !js["Enabled"].isBool()) return "Sensor gains Enabled must be boolean";
+            if (js.contains("Gains") && !js["Gains"].isArray()) return "Sensor gains must be an array";
+            std::vector<double> gains;
+            gains.reserve(ar.size());
+            for (const QJsonValue value : ar)
+            {
+                if (!value.isDouble() || !std::isfinite(value.toDouble()) || value.toDouble() < 0) return "Sensor gains must be finite nonnegative numeric values";
+                gains.push_back(value.toDouble());
+            }
+            SensorGains = std::move(gains);
         }
-        else UseSensorGains = false; // compatibility
+        else { UseSensorGains = false; SensorGains.clear(); } // compatibility
     }
 
     return "";

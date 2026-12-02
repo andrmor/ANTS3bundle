@@ -1540,7 +1540,7 @@ If this number is &lt;&lt; 1, consider either configuring 'signal per ph.e-' con
              <item>
               <widget class="QLabel" name="label_32">
                <property name="text">
-                <string>Preamp noise (sigma)</string>
+                <string>Output noise (sigma)</string>
                </property>
               </widget>
              </item>

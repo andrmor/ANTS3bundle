@@ -11,6 +11,8 @@
 #include <QDoubleValidator>
 #include <QDebug>
 #include <cmath>
+#include <limits>
+#include <utility>
 
 #include "TGraph.h"
 #include "TH2D.h"
@@ -31,6 +33,9 @@ ASensorWindow::ASensorWindow(QWidget *parent) :
     dvp->setNotation(QDoubleValidator::ScientificNotation);
     dvp->setBottom(0);
     foreach(QLineEdit * w, list) if (w->objectName().startsWith("lep")) w->setValidator(dvp);
+    ui->lepAverageSignalPerPhE->setValidator(dv); // signed mean for Constant and Normal
+    ui->lepIntegrationTime->setToolTip("Integration time in seconds for dark-count generation only; does not gate photon detection.");
+    ui->lepElNoiseSigma->setToolTip("Standard deviation of additive output-referred electronic noise, after individual sensor gain.");
 
     ui->cbGains_ShowTable->setChecked(false);
 
@@ -249,14 +254,39 @@ void ASensorWindow::on_cobSensorType_activated(int index)
     mod->SiPM = (index == 1);
 }
 
+// Retain the previous value if an edit would invalidate the pixel geometry.
+static bool setPixelCount(ASensorModel * model, int & field, QSpinBox * editor, QWidget * parent)
+{
+    const int old = field;
+    field = editor->value();
+    const QString err = model->checkSiPMGeometry();
+    if (err.isEmpty()) return true;
+    field = old;
+    editor->setValue(old);
+    guitools::message(err, parent);
+    return false;
+}
+
+static void setPixelDimension(ASensorModel * model, double & field, QLineEdit * editor, QWidget * parent)
+{
+    const double old = field;
+    bool ok = false;
+    const double value = editor->text().toDouble(&ok);
+    if (ok) field = value;
+    const QString err = ok ? model->checkSiPMGeometry() : QString("Pixel dimension must be numeric");
+    if (err.isEmpty()) return;
+    field = old;
+    editor->setText(QString::number(old));
+    guitools::message(err, parent);
+}
+
 void ASensorWindow::on_sbPixelsX_editingFinished()
 {
     int iModel = ui->cobModel->currentIndex();
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->PixelsX = ui->sbPixelsX->value();
-    updateNumPixels();
+    if (setPixelCount(mod, mod->PixelsX, ui->sbPixelsX, this)) updateNumPixels();
 }
 void ASensorWindow::on_sbPixelsY_editingFinished()
 {
@@ -264,8 +294,7 @@ void ASensorWindow::on_sbPixelsY_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->PixelsY = ui->sbPixelsY->value();
-    updateNumPixels();
+    if (setPixelCount(mod, mod->PixelsY, ui->sbPixelsY, this)) updateNumPixels();
 }
 void ASensorWindow::on_lepPixelSizeX_editingFinished()
 {
@@ -273,13 +302,7 @@ void ASensorWindow::on_lepPixelSizeX_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    double val = ui->lepPixelSizeX->text().toDouble();
-    if (val <= 0)
-    {
-        ui->lepPixelSizeX->setText(QString::number(mod->PixelSizeX));
-        guitools::message("Value should be positive", this);
-    }
-    else mod->PixelSizeX = val;
+    setPixelDimension(mod, mod->PixelSizeX, ui->lepPixelSizeX, this);
 }
 void ASensorWindow::on_lepPixelSizeY_editingFinished()
 {
@@ -287,13 +310,7 @@ void ASensorWindow::on_lepPixelSizeY_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    double val = ui->lepPixelSizeY->text().toDouble();
-    if (val <= 0)
-    {
-        ui->lepPixelSizeY->setText(QString::number(mod->PixelSizeX));
-        guitools::message("Value should be positive", this);
-    }
-    else mod->PixelSizeY = val;
+    setPixelDimension(mod, mod->PixelSizeY, ui->lepPixelSizeY, this);
 }
 void ASensorWindow::on_lepPixelSpacingX_editingFinished()
 {
@@ -301,7 +318,7 @@ void ASensorWindow::on_lepPixelSpacingX_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->PixelSpacingX = ui->lepPixelSpacingX->text().toDouble();
+    setPixelDimension(mod, mod->PixelSpacingX, ui->lepPixelSpacingX, this);
 }
 void ASensorWindow::on_lepPixelSpacingY_editingFinished()
 {
@@ -309,7 +326,7 @@ void ASensorWindow::on_lepPixelSpacingY_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->PixelSpacingY = ui->lepPixelSpacingY->text().toDouble();
+    setPixelDimension(mod, mod->PixelSpacingY, ui->lepPixelSpacingY, this);
 }
 
 void ASensorWindow::updateNumPixels()
@@ -318,7 +335,7 @@ void ASensorWindow::updateNumPixels()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    int num = mod->PixelsX * mod->PixelsY;
+    const qint64 num = qint64(mod->PixelsX) * mod->PixelsY;
     ui->labNumPixels->setText(QString::number(num));
 }
 
@@ -574,6 +591,9 @@ void ASensorWindow::on_pbShowPixelMap_clicked()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
+     const QString err = mod->updatePixelGeometry();
+     if (!err.isEmpty()) { guitools::message(err, this); return; }
+     if (!mod->SiPM) return;
      double dotsPerMin = ui->sbShowResolution->value();
 
      double & PX = mod->PixelSizeX;
@@ -590,14 +610,20 @@ void ASensorWindow::on_pbShowPixelMap_clicked()
      double fullSizeX = PX * mod->PixelsX + dX * (mod->PixelsX-1);
      double fullSizeY = PY * mod->PixelsY + dY * (mod->PixelsY-1);
 
-     int numX = fullSizeX/scaleX + 1;
-     int numY = fullSizeY/scaleY + 1;
+     const double binsX = fullSizeX/scaleX + 1;
+     const double binsY = fullSizeY/scaleY + 1;
+     if (!std::isfinite(binsX) || !std::isfinite(binsY) || binsX < 1 || binsY < 1
+         || (binsX + 2) * (binsY + 2) > std::numeric_limits<int>::max())
+     {
+         guitools::message("Pixel map resolution exceeds the supported histogram bin count; reduce resolution", this);
+         return;
+     }
+     const int numX = binsX;
+     const int numY = binsY;
 
      //qDebug() << std::fmod(6.3, 2); shows 0.3
 
      TH2D * h = new TH2D("", "", numX, -0.5*fullSizeX, 0.5*fullSizeX,   numY, -0.5*fullSizeY, 0.5*fullSizeY);
-
-     mod->updateRuntimeProperties(std::vector<int>()); // to enable mod->getPixelHit()
 
      size_t binX = -1;
      size_t binY = -1;
@@ -641,13 +667,26 @@ void ASensorWindow::on_pbShowPixelMap_clicked()
      emit requestDraw(h, "col", true, true);
 }
 
+static void setResponseScalar(ASensorModel * model, double & field, QLineEdit * editor, QWidget * parent)
+{
+    const double old = field;
+    bool ok = false;
+    const double value = editor->text().toDouble(&ok);
+    if (ok) field = value;
+    const QString err = ok ? model->checkResponseScalars() : QString("Response parameter must be numeric");
+    if (err.isEmpty()) return;
+    field = old;
+    editor->setText(QString::number(old));
+    guitools::message(err, parent);
+}
+
 void ASensorWindow::on_lepDarkRate_editingFinished()
 {
     int iModel = ui->cobModel->currentIndex();
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->DarkCountRate = ui->lepDarkRate->text().toDouble();
+    setResponseScalar(mod, mod->DarkCountRate, ui->lepDarkRate, this);
 }
 
 void ASensorWindow::on_lepIntegrationTime_editingFinished()
@@ -656,7 +695,7 @@ void ASensorWindow::on_lepIntegrationTime_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->IntegrationTime = ui->lepIntegrationTime->text().toDouble();
+    setResponseScalar(mod, mod->IntegrationTime, ui->lepIntegrationTime, this);
 }
 
 void ASensorWindow::on_lepElNoiseSigma_editingFinished()
@@ -665,7 +704,7 @@ void ASensorWindow::on_lepElNoiseSigma_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->ElectronicNoiseSigma = ui->lepElNoiseSigma->text().toDouble();
+    setResponseScalar(mod, mod->ElectronicNoiseSigma, ui->lepElNoiseSigma, this);
 }
 
 void ASensorWindow::on_cobSignalModel_currentIndexChanged(int index)
@@ -708,7 +747,7 @@ void ASensorWindow::on_lepAverageSignalPerPhE_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->AverageSignalPerPhEl = ui->lepAverageSignalPerPhE->text().toDouble();
+    setResponseScalar(mod, mod->AverageSignalPerPhEl, ui->lepAverageSignalPerPhE, this);
 }
 
 void ASensorWindow::on_lepNormalSigma_editingFinished()
@@ -717,7 +756,7 @@ void ASensorWindow::on_lepNormalSigma_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->NormalSigma = ui->lepNormalSigma->text().toDouble();
+    setResponseScalar(mod, mod->NormalSigma, ui->lepNormalSigma, this);
 }
 
 void ASensorWindow::on_lepGammaShape_editingFinished()
@@ -726,7 +765,7 @@ void ASensorWindow::on_lepGammaShape_editingFinished()
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    mod->GammaShape = ui->lepGammaShape->text().toDouble();
+    setResponseScalar(mod, mod->GammaShape, ui->lepGammaShape, this);
 }
 
 void ASensorWindow::on_pbLoadCustomPhElSig_clicked()
@@ -744,7 +783,7 @@ void ASensorWindow::on_pbLoadCustomPhElSig_clicked()
     {
         ASensorModel dummy;
         dummy.SinglePhElPHS = data;
-        err = dummy.checkPhElToSignals();
+        err = dummy.checkCustomPHS(true);
         if (err.isEmpty())
         {
             mod->SinglePhElPHS = data;
@@ -839,12 +878,26 @@ void ASensorWindow::on_pbTestPhElSignal_clicked()
 
     auto click = [this, mod, dialog, lePE, sbTimes, ledGain]()
     {
-        lastSelectedPhEl = lePE->text().toDouble();
+        bool okHits = false, okGain = false;
+        const double hits = lePE->text().toDouble(&okHits);
+        const double gain = ledGain->text().toDouble(&okGain);
+        if (!okHits || !std::isfinite(hits) || hits < 0 || hits > std::numeric_limits<int>::max()
+            || !okGain || !std::isfinite(gain) || gain < 0)
+        {
+            guitools::message("Invalid hit count or gain", dialog);
+            return;
+        }
+        if (mod->PhElToSignalModel == ASensorModel::Custom && std::floor(hits) != hits)
+        {
+            guitools::message("Custom pulse height sampling requires an integer hit count", dialog);
+            return;
+        }
+        lastSelectedPhEl = hits;
         lastSelectedTimes = sbTimes->value();
-        lastSelectedGain = ledGain->text().toDouble();
+        lastSelectedGain = gain;
         auto hist1D = new TH1D("", "Signal distribution", 100, 0, 0);
         for (int i = 0; i < lastSelectedTimes; i++)
-            hist1D->Fill(mod->convertHitsToSignal(lastSelectedPhEl) * lastSelectedGain);
+            hist1D->Fill(mod->convertHitsToSignal(lastSelectedPhEl, lastSelectedGain));
         hist1D->SetXTitle("Sensor signal");
         emit requestDraw(hist1D, "hist", true, true);
 
@@ -955,16 +1008,26 @@ void ASensorWindow::on_pbGains_Clear_clicked()
 #include "arandomhub.h"
 void ASensorWindow::on_pbGains_Randomize_clicked()
 {
-    double mean  = ui->ledGains_Mean->text().toDouble();
-    double sigma = ui->ledGains_Sigma->text().toDouble();
-
-    SensHub.SensorGains.resize(SensHub.countSensors());
-    for (size_t i = 0; i < SensHub.SensorGains.size(); i++)
+    bool okMean = false, okSigma = false;
+    const double mean = ui->ledGains_Mean->text().toDouble(&okMean);
+    const double sigma = ui->ledGains_Sigma->text().toDouble(&okSigma);
+    if (!okMean || !okSigma || !std::isfinite(mean) || !std::isfinite(sigma) || mean < 0 || sigma < 0)
     {
-        double val = ARandomHub::getInstance().gauss(mean, sigma);
-        int rounded = val * 1000;
-        SensHub.SensorGains[i] = 0.001 * rounded;
+        guitools::message("Gain mean and sigma must be finite and nonnegative", this);
+        return;
     }
+    std::vector<double> values(SensHub.countSensors());
+    for (double & value : values)
+    {
+        const double val = ARandomHub::getInstance().gauss(mean, sigma);
+        if (!std::isfinite(val) || val < 0)
+        {
+            guitools::message("Generated gain is not finite or is negative; previous gains were preserved", this);
+            return;
+        }
+        value = std::abs(val) < std::numeric_limits<double>::max() / 1000 ? std::trunc(val * 1000) / 1000 : val;
+    }
+    SensHub.SensorGains = std::move(values);
 
     if (ui->cbGains_ShowTable->isChecked()) showTableWithGains();
     updateHeader();
@@ -1012,7 +1075,17 @@ void ASensorWindow::onGainCellEditingFinished()
     {
         QWidget * widget = ui->twGains->cellWidget(row, 0);
         QLineEdit * le = dynamic_cast<QLineEdit*>(widget);
-        if (le) SensHub.SensorGains[row] = le->text().toDouble();
+        if (le)
+        {
+            bool ok = false;
+            const double value = le->text().toDouble(&ok);
+            if (ok && std::isfinite(value) && value >= 0) SensHub.SensorGains[row] = value;
+            else
+            {
+                le->setText(QString::number(SensHub.SensorGains[row]));
+                guitools::message("Sensor gain must be finite and nonnegative", this);
+            }
+        }
         else guitools::message("Cell widget not found!", this);
     }
     else guitools::message("Cell not found!", this);
@@ -1052,7 +1125,7 @@ void ASensorWindow::on_pbGains_Load_clicked()
 
         bool bOK;
         double first = fields.first().toDouble(&bOK);
-        if (!bOK)
+        if (!bOK || !std::isfinite(first) || first < 0)
         {
             guitools::message("Bad format of the file: numeric values are expected");
             return;
@@ -1063,7 +1136,7 @@ void ASensorWindow::on_pbGains_Load_clicked()
         else if (fields.size() == 2)
         {
             double second = fields[1].toDouble(&bOK);
-            if (!bOK)
+            if (!bOK || !std::isfinite(second) || second < 0)
             {
                 guitools::message("Bad format of the file: numeric values are expected");
                 return;

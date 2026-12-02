@@ -1,11 +1,14 @@
 #include "asensor_si.h"
 #include "asensorhub.h"
 #include "ascripthub.h"
+#include <cmath>
+#include <utility>
 
 ASensor_SI::ASensor_SI() :
     SensHub(ASensorHub::getInstance())
 {
     Help["setAreaFactors"] = "Set the matrix of relative area sensitivity factors and the X/Y steps in mm.";
+    Help["setGains"] = "Set one finite, nonnegative relative gain per physical sensor, in global sensor-index order. Zero suppresses the hit-generated signal but not output-referred electronic noise. Does not enable sensor gains.";
     Help["setArearFactors"] = "Compatibility alias for setAreaFactors(). Prefer setAreaFactors().";
 }
 
@@ -43,10 +46,20 @@ void ASensor_SI::setGains(QVariantList gains)
         return;
     }
 
-    SensHub.SensorGains.clear();
-
-    for (int i = 0; i < gains.size(); i++)
-        SensHub.SensorGains.push_back(gains[i].toDouble());
+    std::vector<double> values;
+    values.reserve(gains.size());
+    for (const QVariant & item : gains)
+    {
+        bool ok = false;
+        const double value = item.toDouble(&ok);
+        if (!ok || !std::isfinite(value) || value < 0)
+        {
+            abort("Sensor gains must be finite nonnegative numeric values");
+            return;
+        }
+        values.push_back(value);
+    }
+    SensHub.SensorGains = std::move(values);
 
     AScriptHub::getInstance().markHubsModified();
 }

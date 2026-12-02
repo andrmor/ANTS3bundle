@@ -5,6 +5,7 @@
 
 #include <tuple>
 #include <cmath>
+#include <limits>
 
 #include "TH1D.h"
 #include "TMath.h"
@@ -41,6 +42,7 @@ void ASensorModel::clear()
 
     delete _PHS; _PHS = nullptr;
     _AverageDarkCounts = 0;
+    _MeanDarkAttemptsPerPixel = 0;
     _PixelDarkFiringProbability = 0;
 }
 
@@ -140,7 +142,14 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
     jstools::parseJson(json, "Name", Name);
 
     {
+        if (!json["SiPM"].isObject()) return "Sensor model " + Name + " : SiPM must be an object";
         QJsonObject js = json["SiPM"].toObject();
+            if (js.contains("isSiPM") && !js["isSiPM"].isBool()) return "Sensor model " + Name + " : isSiPM must be boolean";
+            for (const QString & key : {QString("PixelsX"), QString("PixelsY")})
+                if (js.contains(key) && (!js[key].isDouble() || js[key].toInt(0) <= 0))
+                    return "Sensor model " + Name + " : " + key + " must be a positive integer";
+            for (const QString & key : {QString("PixelSizeX"), QString("PixelSizeY"), QString("PixelSpacingX"), QString("PixelSpacingY")})
+                if (js.contains(key) && !js[key].isDouble()) return "Sensor model " + Name + " : " + key + " must be numeric";
             jstools::parseJson(js, "isSiPM",        SiPM);
             jstools::parseJson(js, "PixelsX",       PixelsX);
             jstools::parseJson(js, "PixelsY",       PixelsY);
@@ -151,6 +160,8 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
     }
 
     QString errStub = "Sensor model " + Name + " : ";
+    const QString geometryError = checkSiPMGeometry();
+    if (!geometryError.isEmpty()) return errStub + geometryError;
 
     {
         QJsonObject js = json["PDE"].toObject();
@@ -200,6 +211,8 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
             if (!err.isEmpty()) return errStub + err;
     }
 
+    for (const QString & key : {QString("DarkCountRate"), QString("IntegrationTime"), QString("PreampSigma")})
+        if (json.contains(key) && !json[key].isDouble()) return errStub + key + " must be numeric";
     jstools::parseJson(json, "DarkCountRate", DarkCountRate);
     jstools::parseJson(json, "IntegrationTime", IntegrationTime);
 
@@ -214,14 +227,20 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
             else if (str == "Gamma")    PhElToSignalModel = Gamma;
             else if (str == "Custom")   PhElToSignalModel = Custom;
             else return errStub + "Unknown model of PhEl to signal convertion: " + str;
+            for (const QString & key : {QString("AverageSignalPerPhEl"), QString("NormalSigma"), QString("GammaShape")})
+                if (js.contains(key) && !js[key].isDouble()) return errStub + key + " must be numeric";
             jstools::parseJson(js, "AverageSignalPerPhEl", AverageSignalPerPhEl);
             jstools::parseJson(js, "NormalSigma", NormalSigma);
             jstools::parseJson(js, "GammaShape", GammaShape);
+            if (js.contains("SinglePhElPHS") && !js["SinglePhElPHS"].isArray())
+                return errStub + "SinglePhElPHS must be an array";
             QJsonArray ar;
             jstools::parseJson(js, "SinglePhElPHS", ar);
-            bool ok = jstools::readDPairVectorFromArray(ar, SinglePhElPHS);
+            bool ok = isNumericSensorTable(ar, 2) && jstools::readDPairVectorFromArray(ar, SinglePhElPHS);
             if (!ok) return errStub + "Failed to read the array with SinglePhElPHS";
-            QString err = checkPhElToSignals();
+            QString err = checkCustomPHS(); // incomplete inactive/active data may be edited; simulation checks readiness
+            if (!err.isEmpty()) return errStub + err;
+            err = checkResponseScalars();
             if (!err.isEmpty()) return errStub + err;
     }
 
@@ -297,24 +316,82 @@ QString ASensorModel::checkAreaFactors() const
     return "";
 }
 
+QString ASensorModel::checkSiPMGeometry() const
+{
+    if (PixelsX <= 0 || PixelsY <= 0) return "SiPM pixel counts must be positive";
+    if (PixelsX > std::numeric_limits<int>::max() / PixelsY)
+        return "Total SiPM pixel count exceeds the supported integer indexing range";
+    if (!std::isfinite(PixelSizeX) || !std::isfinite(PixelSizeY) || PixelSizeX <= 0 || PixelSizeY <= 0)
+        return "SiPM active pixel dimensions must be finite and positive";
+    if (!std::isfinite(PixelSpacingX) || !std::isfinite(PixelSpacingY) || PixelSpacingX < 0 || PixelSpacingY < 0)
+        return "SiPM pixel spacing must be finite and nonnegative";
+    const double pitchX = PixelSizeX + PixelSpacingX;
+    const double pitchY = PixelSizeY + PixelSpacingY;
+    const double fullX = PixelSizeX * PixelsX + PixelSpacingX * (PixelsX - 1);
+    const double fullY = PixelSizeY * PixelsY + PixelSpacingY * (PixelsY - 1);
+    if (!std::isfinite(pitchX) || !std::isfinite(pitchY) || !std::isfinite(fullX) || !std::isfinite(fullY)
+        || 0.5 * fullX <= 0 || 0.5 * fullY <= 0)
+        return "SiPM pitch or sensitive matrix dimensions are outside the representable range";
+    return "";
+}
+
+QString ASensorModel::updatePixelGeometry()
+{
+    const QString err = checkSiPMGeometry();
+    if (!err.isEmpty()) return err;
+    _PixelPitchX = PixelSizeX + PixelSpacingX;
+    _PixelPitchY = PixelSizeY + PixelSpacingY;
+    _HalfSensitiveSizeX = 0.5 * (PixelSizeX * PixelsX + PixelSpacingX * (PixelsX - 1));
+    _HalfSensitiveSizeY = 0.5 * (PixelSizeY * PixelsY + PixelSpacingY * (PixelsY - 1));
+    return "";
+}
+
+QString ASensorModel::checkResponseScalars() const
+{
+    if (!std::isfinite(DarkCountRate) || DarkCountRate < 0) return "Dark count rate must be finite and nonnegative";
+    if (!std::isfinite(IntegrationTime) || IntegrationTime < 0) return "Integration time must be finite and nonnegative";
+    if (!std::isfinite(DarkCountRate * IntegrationTime)) return "Mean number of dark counts is outside the representable range";
+    if (!std::isfinite(ElectronicNoiseSigma) || ElectronicNoiseSigma < 0) return "Electronic noise sigma must be finite and nonnegative";
+    if (!std::isfinite(AverageSignalPerPhEl)) return "Average signal per hit must be finite";
+    if (!std::isfinite(NormalSigma) || NormalSigma < 0) return "Normal single-hit sigma must be finite and nonnegative";
+    if (!std::isfinite(GammaShape) || GammaShape <= 0) return "Gamma shape must be finite and positive";
+    return "";
+}
+
+QString ASensorModel::checkCustomPHS(bool requireData) const
+{
+    if (SinglePhElPHS.empty() && !requireData) return "";
+    if (SinglePhElPHS.size() < 2) return "Custom pulse height distribution must contain at least two data points";
+    double area = 0;
+    for (size_t i = 0; i < SinglePhElPHS.size(); ++i)
+    {
+        const auto & p = SinglePhElPHS[i];
+        if (!std::isfinite(p.first) || !std::isfinite(p.second) || p.second < 0)
+            return "Custom pulse height amplitudes must be finite and densities finite and nonnegative";
+        if (i == 0) continue;
+        const auto & prev = SinglePhElPHS[i-1];
+        if (p.first <= prev.first) return "Custom pulse height amplitudes must be strictly increasing";
+        const double width = p.first - prev.first;
+        if (!std::isfinite(width)) return "Custom pulse height interval is outside the representable range";
+        area += width * (0.5 * prev.second + 0.5 * p.second);
+    }
+    const double span = SinglePhElPHS.back().first - SinglePhElPHS.front().first;
+    if (!std::isfinite(span) || span / 1000 <= 0 || !std::isfinite(area) || area <= 0)
+        return "Custom pulse height distribution must have finite positive area and representable range";
+    return "";
+}
+
 QString ASensorModel::checkPhElToSignals() const
 {
-    //if (ElectronicGainFactor <= 0) return "Electronic gain factor should be positive";
-
-    if (PhElToSignalModel == Custom)
+    const QString err = checkResponseScalars();
+    if (!err.isEmpty()) return err;
+    if (PhElToSignalModel == Gamma)
     {
-        if (SinglePhElPHS.size() < 2) return "Custom pulse height distribution for single ph.e- should contain at leats two data points";
-        auto prevVal = SinglePhElPHS.front();
-        for (size_t i = 1; i < SinglePhElPHS.size(); i++)
-        {
-            const auto thisVal = SinglePhElPHS[i];
-            if (prevVal.first >= thisVal.first) return "Custom pulse height distribution for single ph.e- data should be sorted (increasing and not-repeating signal values)";
-            //if (thisVal.second < 0) return "Custom pulse height distribution for single ph.e- should contain non-negative signal values";
-            prevVal = thisVal;
-        }
+        const double scale = AverageSignalPerPhEl / GammaShape;
+        if (AverageSignalPerPhEl <= 0 || !std::isfinite(scale) || scale <= 0)
+            return "Gamma single-hit mean and scale must be finite and positive";
     }
-
-    return "";
+    return checkCustomPHS(PhElToSignalModel == Custom);
 }
 
 bool ASensorModel::getPixelHit(double x, double y, size_t & binX, size_t & binY) const
@@ -334,8 +411,8 @@ bool ASensorModel::getPixelHit(double x, double y, size_t & binX, size_t & binY)
 
         binX = x / _PixelPitchX;
         binY = y / _PixelPitchY;
-        //qDebug() << "  -->Hit detected; xBin,yBin,index:"<< binX << binY;
-        return true;
+        // Guard rounding at the upper boundary before indexing the occupancy array.
+        return binX < static_cast<size_t>(PixelsX) && binY < static_cast<size_t>(PixelsY);
     }
     else return false;
 }
@@ -443,17 +520,14 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
     const QString pdeError = checkEffectivePDE(PDE_effective);
     if (!pdeError.isEmpty()) return pdeError;
 
-    if (SiPM)
-    {
-        _PixelPitchX = PixelSizeX + PixelSpacingX;
-        _PixelPitchY = PixelSizeY + PixelSpacingY;
-
-        _HalfSensitiveSizeX = 0.5 * (PixelSizeX * PixelsX + PixelSpacingX * (PixelsX - 1));
-        _HalfSensitiveSizeY = 0.5 * (PixelSizeY * PixelsY + PixelSpacingY * (PixelsY - 1));
-    }
+    const QString geometryError = updatePixelGeometry();
+    if (!geometryError.isEmpty()) return geometryError;
+    const QString signalError = checkPhElToSignals();
+    if (!signalError.isEmpty()) return signalError;
 
     _AverageDarkCounts = DarkCountRate * IntegrationTime;
-    if (SiPM) _PixelDarkFiringProbability = _AverageDarkCounts / PixelsX / PixelsY;
+    _MeanDarkAttemptsPerPixel = SiPM ? _AverageDarkCounts / (PixelsX * PixelsY) : 0;
+    _PixelDarkFiringProbability = -std::expm1(-_MeanDarkAttemptsPerPixel);
 
     PDEbinned.clear();
     AngularBinned.clear();
@@ -531,6 +605,12 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
             _PHS->SetBinContent(j, binVal);
         }
 
+        const double weight = _PHS->Integral();
+        if (!std::isfinite(weight) || weight <= 0)
+        {
+            delete _PHS; _PHS = nullptr;
+            return "Custom pulse height distribution has no finite positive weight on the runtime sampling grid";
+        }
         _PHS->GetIntegral();
     }
 
@@ -684,12 +764,12 @@ void ASensorModel::updateInterfaceAwareRuntimeProps(const std::vector<int> & see
     // the effective maximum whenever the spectral response is absent.
 }
 
-double ASensorModel::convertHitsToSignal(double phel) const
+double ASensorModel::convertHitsToSignal(double phel, double gain) const
 {
     ARandomHub & RandomHub = ARandomHub::getInstance();
 
-    double signal;
-    switch (PhElToSignalModel)
+    double signal = 0;
+    if (phel != 0) switch (PhElToSignalModel)
     {
     case ASensorModel::Constant :
         signal = phel * AverageSignalPerPhEl;
@@ -722,9 +802,9 @@ double ASensorModel::convertHitsToSignal(double phel) const
         }
     }
 
+    // Individual gain scales the hit-generated signal, not the output-referred noise.
+    signal *= gain;
     if (ElectronicNoiseSigma != 0) signal += RandomHub.gauss(0, ElectronicNoiseSigma);
-
-    //signal *= ElectronicGainFactor;  // no more a part of the sensor model, see SensorHub (standalone now!)
 
     return signal;
 }
