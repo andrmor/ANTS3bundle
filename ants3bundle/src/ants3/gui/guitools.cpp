@@ -28,6 +28,31 @@ void guitools::message(QString text, QWidget* parent)
     mb.exec();
 }
 
+namespace
+{
+    void diagnosticMessage(const QString & text, const QString & title, QMessageBox::Icon icon, QWidget * parent)
+    {
+        QMessageBox mb(parent);
+        mb.setWindowTitle(title);
+        mb.setIcon(icon);
+        mb.setWindowFlags(mb.windowFlags() | Qt::WindowStaysOnTopHint);
+        mb.setTextFormat(Qt::PlainText);
+        mb.setText(text);
+        if (!parent) mb.move(200,200);
+        mb.exec();
+    }
+}
+
+void guitools::warning(QString text, QWidget * parent)
+{
+    diagnosticMessage(text, "ANTS3 warning", QMessageBox::Warning, parent);
+}
+
+void guitools::error(QString text, QWidget * parent)
+{
+    diagnosticMessage(text, "ANTS3 error", QMessageBox::Critical, parent);
+}
+
 bool guitools::confirm(const QString & text, QWidget * parent)
 {
     QMessageBox::StandardButton reply = QMessageBox::question(parent, "Confirmation request", text,

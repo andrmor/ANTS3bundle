@@ -60,7 +60,7 @@ AMainWindow::AMainWindow() :
         // Present after GUI refresh, with a value copy (not a later read of AErrorHub).
         QTimer::singleShot(50, this, [this, warnings]()
         {
-            guitools::message("Configuration loaded with warnings:\n\n" + warnings, this);
+            guitools::warning("Configuration loaded with warnings:\n\n" + warnings, this);
         });
     });
     connect(&Config, &AConfig::requestSaveGuiSettings, this, &AMainWindow::onRequestSaveGuiSettings);
@@ -426,7 +426,7 @@ void AMainWindow::on_actionLoad_configuration_triggered()
     if (!err.isEmpty())
     {
         // fixes wrong position of the message (without that fix, appears after the second error)
-        QTimer::singleShot(50, this, [this, err](){guitools::message(err, this);});
+        QTimer::singleShot(50, this, [this, err](){guitools::error(err, this);});
         return;
     }
     // gui is updated in updateAllGuiFromConfig() slot triggered from Config hub, since script also can load config
@@ -439,7 +439,7 @@ void AMainWindow::on_actionLoad_last_config_triggered()
 
     //AConfig::getInstance().load(fileName, true);
     QString err = Config.load(fileName, true);
-    if (!err.isEmpty()) guitools::message(err, this);
+    if (!err.isEmpty()) guitools::error(err, this);
 }
 
 void AMainWindow::on_actionQuickSave_slot_1_triggered()
@@ -463,7 +463,7 @@ void AMainWindow::on_actionQuickLoad_slot_1_triggered()
     if (!QFile::exists(fileName)) return;
 
     QString err = Config.load(fileName, true);
-    if (!err.isEmpty()) guitools::message(err, this);
+    if (!err.isEmpty()) guitools::error(err, this);
 }
 
 void AMainWindow::on_actionQuickLoad_slot_2_triggered()
@@ -472,7 +472,7 @@ void AMainWindow::on_actionQuickLoad_slot_2_triggered()
     if (!QFile::exists(fileName)) return;
 
     QString err = Config.load(fileName, true);
-    if (!err.isEmpty()) guitools::message(err, this);
+    if (!err.isEmpty()) guitools::error(err, this);
 }
 
 void AMainWindow::on_actionQuickLoad_slot_3_triggered()
@@ -481,7 +481,7 @@ void AMainWindow::on_actionQuickLoad_slot_3_triggered()
     if (!QFile::exists(fileName)) return;
 
     QString err = Config.load(fileName, true);
-    if (!err.isEmpty()) guitools::message(err, this);
+    if (!err.isEmpty()) guitools::error(err, this);
 }
 
 void AMainWindow::on_actionClose_ants3_triggered()
@@ -870,7 +870,7 @@ void AMainWindow::onRequestLoadConfiguration(QString fileName)
     fileName = GlobSet.ExamplesDir + "/configs/" + fileName;
     qDebug() << "Loading configuration from file" << fileName;
     QString err = Config.load(fileName, true);
-    if (!err.isEmpty()) guitools::message(err, this);
+    if (!err.isEmpty()) guitools::error(err, this);
 }
 
 #include "TROOT.h"

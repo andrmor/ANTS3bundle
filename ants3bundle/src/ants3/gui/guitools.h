@@ -24,6 +24,8 @@ class TH1;
 namespace guitools
 {
     void message(QString text, QWidget* parent = nullptr);
+    void warning(QString text, QWidget * parent = nullptr);
+    void error(QString text, QWidget * parent = nullptr);
     void message1(const QString & text, const QString &title, QWidget * parent = nullptr);
     void messageHtml(const QString & text, const QString &title, QWidget * parent = nullptr);
     void message1notModal(const QString & text, const QString &title, QWidget * parent = nullptr);
