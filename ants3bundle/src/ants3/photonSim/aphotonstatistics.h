@@ -1,8 +1,7 @@
 #ifndef ASIMULATIONSTATISTICS_H
 #define ASIMULATIONSTATISTICS_H
 
-#include <QString>
-
+class QString;
 class QJsonObject;
 class TH1D;
 

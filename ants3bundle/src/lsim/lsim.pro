@@ -152,6 +152,7 @@ SOURCES += \
         ../ants3/photonSim/interfaceRules/aunifiedrule.cpp \
         ../ants3/photonSim/aphoton.cpp \
         ../ants3/photonSim/aphotonstatistics.cpp \
+        ../ants3/tools/aopticalworkerjsonvalidation.cpp \
         ../ants3/tools/aroothistappenders.cpp \
         ../ants3/photonSim/astatisticshub.cpp \
         ../ants3/tools/ath.cpp \
@@ -225,6 +226,7 @@ HEADERS += \
     ../ants3/photonSim/interfaceRules/aunifiedrule.h \
     ../ants3/photonSim/aphoton.h \
     ../ants3/photonSim/aphotonstatistics.h \
+    ../ants3/tools/aopticalworkerjsonvalidation.h \
     ../ants3/tools/aroothistappenders.h \
     ../ants3/photonSim/astatisticshub.h \
     ../ants3/photonSim/aphotontrackrecord.h \

@@ -22,8 +22,10 @@
 #include "aopticalworkerjsonvalidation.h"
 
 #include <QDir>
+#include <QFile>
 #include <QFileInfo>
 
+#include <cmath>
 #include <memory>
 
 APhotonSimManager & APhotonSimManager::getInstance()

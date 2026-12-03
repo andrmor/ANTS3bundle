@@ -436,6 +436,7 @@ SOURCES += \
     tools/ageowriter.cpp \
     tools/ahistogram.cpp \
     tools/ajsontoolsroot.cpp \
+    tools/aopticalworkerjsonvalidation.cpp \
     tools/aroothistappenders.cpp \
     photonSim/asensorhub.cpp \
     photonSim/asensormodel.cpp \
@@ -707,6 +708,7 @@ HEADERS += \
     tools/ageowriter.h \
     tools/ahistogram.h \
     tools/ajsontoolsroot.h \
+    tools/aopticalworkerjsonvalidation.h \
     tools/aroothistappenders.h \
     tools/afilemerger.h \
     tools/agraphbuilder.h \
