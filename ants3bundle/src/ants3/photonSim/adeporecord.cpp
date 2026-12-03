@@ -3,6 +3,7 @@
 
 #include <QTextStream>
 #include <QStringList>
+#include <cmath>
 
 void ADepoRecord::writeAscii(QTextStream & stream) const
 {
@@ -29,12 +30,18 @@ bool ADepoRecord::readAscii(QString & line)
     // not interested in node index
     Particle =  fields[0];
     MatIndex =  fields[1].toInt();
-    Energy   =  fields[2].toDouble();
+    bool ok = false;
+    Energy   =  fields[2].toDouble(&ok);
+    if (!ok || !std::isfinite(Energy) || Energy < 0)
+    {
+        AErrorHub::addError("Deposition energy must be finite and non-negative");
+        return false;
+    }
     Pos      = {fields[3].toDouble(),
                 fields[4].toDouble(),
                 fields[5].toDouble()};
     Time     =  fields[6].toDouble();
-    VolIndex =  fields[7].toInt();
+    VolIndex =  fields.value(7).toInt();
     return true;
 }
 
@@ -75,6 +82,11 @@ bool ADepoRecord::readBinary(std::ifstream & stream)
     if (stream.fail())
     {
         AErrorHub::addError("ADepoRecord::readBinary: Unexpected format of a line in the binary file with the deposition data");
+        return false;
+    }
+    if (!std::isfinite(Energy) || Energy < 0)
+    {
+        AErrorHub::addError("Deposition energy must be finite and non-negative");
         return false;
     }
 

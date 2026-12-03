@@ -123,7 +123,7 @@ bool APhotonSimManager::simulate(int numLocalProc)
             {
                 ADepositionFileHandler fh(SimSet.DepoSet);
                 bool ok = fh.checkFile();
-                if (!ok) return false;
+                if (!ok || AErrorHub::isError()) return false;
             }
             numEvents = SimSet.DepoSet.NumEvents;
             // !!!*** add possibility to limit to a given number of events!
@@ -506,7 +506,7 @@ bool APhotonSimManager::configureSimulation(const std::vector<AFarmNodeRecord> &
                     QString localFileName = ExchangeDir + '/' + WorkSet.DepoSet.FileName;
                     ADepoRecord buffer;
                     bool ok = InFileHandler->copyToFileBuffered(WorkSet.RunSet.EventFrom, WorkSet.RunSet.EventTo, localFileName, buffer);
-                    if (!ok) return false;
+                    if (!ok || AErrorHub::isError()) return false;
                     WorkSet.DepoSet.LastModified = QFileInfo(localFileName).lastModified();
                     Worker.InputFiles.push_back(localFileName);
                 }

@@ -109,41 +109,5 @@ void APhotonGenerator::generateTime(APhoton & Photon, int iMaterial)
 
 int APhotonGenerator::sampleFromMean(double mean, double fanoFactor)
 {
-    ARandomHub & RandomHub = ARandomHub::getInstance();
-
-    if (fanoFactor == 1.0)
-    {
-        if (mean > 25.0)  // TRandom2: Gauss 40 ns/call, Poisson(70) 840 ns/call
-        {
-            double sigma = std::sqrt(mean);
-            return std::round(RandomHub.gauss(mean, sigma));
-        }
-        else
-            return RandomHub.poisson(mean);
-    }
-
-    if (fanoFactor == 0)
-        return std::round(mean); // avoid! events with many low energy deposition nodes --> less photons than expected
-
-    if (mean > 25.0)
-    {
-        double sigma = std::sqrt(fanoFactor * mean);
-        return std::round(RandomHub.gauss(mean, sigma));
-    }
-    else
-    {
-        if (fanoFactor < 1.0)
-        {
-            double p = 1.0 - fanoFactor;
-            int n = std::round(mean / p);                 // !!!*** what if meanPhotons/p < 0.5 ???
-            double p_adj = ( n == 0 ? p : mean / n);     // still see above
-            return RandomHub.binomial(n, p_adj);
-        }
-        else
-        {
-            double p = 1.0 / fanoFactor;
-            double n = mean * p / (1 - p);
-            return RandomHub.negativeBinomial(n, p);
-        }
-    }
+    return ARandomHub::getInstance().sampleMultiplicity(mean, fanoFactor);
 }

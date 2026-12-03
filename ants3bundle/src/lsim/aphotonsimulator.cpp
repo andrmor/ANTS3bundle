@@ -31,6 +31,7 @@
 
 #include <iostream>
 #include <cmath>
+#include <stdexcept>
 
 #include "TGeoManager.h"
 #include "TGeoNavigator.h"
@@ -420,24 +421,24 @@ void APhotonSimulator::simulateFromDepo()
         ADepoRecord depoRec;
         while (DepoHandler->readNextRecordSameEvent(depoRec))
         {
-            // error control in generators? !!!***
-            if (SimSet.PrimaryScint)
+            if (depoRec.MatIndex < 0 || depoRec.MatIndex >= AMaterialHub::getConstInstance().countMaterials())
+                terminate(QString("Invalid deposition material index %1 in event %2").arg(depoRec.MatIndex).arg(CurrentEvent));
+            try
             {
-                S1Gen->generate(depoRec);
-                //ErrorString = "Error executing S1 generation!";
-                //return false;
+                if (SimSet.PrimaryScint) S1Gen->generate(depoRec);
+                if (SimSet.SecondaryScint) S2Gen->generate(depoRec);
             }
-
-            if (SimSet.SecondaryScint)
+            catch (const std::runtime_error & error)
             {
-                S2Gen->generate(depoRec);
-                //ErrorString = "Error executing S2 generation!";
-                //return false;
+                terminate(QString("Scintillation generation in event %1, material %2: %3")
+                          .arg(CurrentEvent).arg(depoRec.MatIndex).arg(QString::fromLatin1(error.what())));
             }
         }
+        if (AErrorHub::isError()) terminate(AErrorHub::getQError());
 
         DepoHandler->acknowledgeNextEvent();
         DepoHandler->skipToNextEventRecord();
+        if (AErrorHub::isError()) terminate(AErrorHub::getQError());
 
         // !!!*** is end of file reached when it should not yet?
 

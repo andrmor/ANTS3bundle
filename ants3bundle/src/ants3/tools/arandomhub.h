@@ -27,6 +27,7 @@ public:
     double binomial(double ntot, double prob);
     double negativeBinomial(double ntot, double prob);
     double gamma(double a, double b);
+    int    sampleMultiplicity(double mean, double fanoFactor);
 
 private:
     TRandom2 * RandGen = nullptr;

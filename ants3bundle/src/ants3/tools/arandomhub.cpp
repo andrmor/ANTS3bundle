@@ -3,6 +3,10 @@
 #include "TRandom2.h"
 
 #include <cmath>
+#include <cstdint>
+#include <limits>
+#include <random>
+#include <stdexcept>
 
 ARandomHub &ARandomHub::getInstance()
 {
@@ -55,6 +59,128 @@ double ARandomHub::negativeBinomial(double ntot, double prob)
     double lambda = gamma(ntot, scale);
 
     return RandGen->Poisson(lambda);
+}
+
+namespace
+{
+    // TRandom2::Rndm() returns a nonzero 32-bit integer scaled by 2^-32.
+    // The adapter uses the existing stream, without maintaining another RNG.
+    struct RandomHubAdapter
+    {
+        using result_type = std::uint32_t;
+        ARandomHub & Hub;
+        static constexpr result_type min() { return 1; }
+        static constexpr result_type max() { return std::numeric_limits<result_type>::max(); }
+        result_type operator()() { return static_cast<result_type>(Hub.uniform() * 4294967296.0); }
+    };
+
+    int checkedMultiplicity(double value)
+    {
+        if (!std::isfinite(value) || value < 0 || value > std::numeric_limits<int>::max())
+            throw std::runtime_error("Generated multiplicity is outside the non-negative int range");
+        return static_cast<int>(value);
+    }
+
+    int samplePoissonMultiplicity(ARandomHub & hub, double mean)
+    {
+        if (!std::isfinite(mean) || mean < 0)
+            throw std::runtime_error("Invalid Poisson multiplicity mean");
+
+        // ROOT uses a Gaussian at very large means. Independent Poisson chunks
+        // retain the Poisson law and allow overflow detection before conversion.
+        constexpr double chunk = 1.0e8;
+        int total = 0;
+        while (mean > chunk)
+        {
+            const int count = checkedMultiplicity(hub.poisson(chunk));
+            if (count > std::numeric_limits<int>::max() - total)
+                throw std::runtime_error("Generated multiplicity exceeds INT_MAX");
+            total += count;
+            mean -= chunk;
+        }
+        const int count = checkedMultiplicity(hub.poisson(mean));
+        if (count > std::numeric_limits<int>::max() - total)
+            throw std::runtime_error("Generated multiplicity exceeds INT_MAX");
+        return total + count;
+    }
+}
+
+int ARandomHub::sampleMultiplicity(double mean, double fanoFactor)
+{
+    if (!std::isfinite(mean) || mean < 0)
+        throw std::runtime_error("Multiplicity mean must be finite and non-negative");
+    if (!std::isfinite(fanoFactor) || fanoFactor < 0)
+        throw std::runtime_error("Multiplicity Fano factor must be finite and non-negative");
+    if (mean == 0) return 0;
+
+    if (fanoFactor == 1) return samplePoissonMultiplicity(*this, mean);
+    if (fanoFactor > 1)
+    {
+        // Negative binomial as a Gamma-Poisson mixture. Avoid cancellation
+        // in 1 - 1/F for F close to one.
+        const double scale = fanoFactor - 1;
+        const double shape = mean / scale;
+        if (!std::isfinite(shape) || shape <= 0)
+            throw std::runtime_error("Negative-binomial shape is outside the supported numerical range");
+        const double lambda = gamma(shape, 1.0) * scale;
+        return samplePoissonMultiplicity(*this, lambda);
+    }
+
+    const long double mu = mean;
+    const long double k = std::floor(mu);
+    const long double r = mu - k;
+    const long double minVariance = r * (1 - r);
+    const long double variance = mu * fanoFactor;
+    const auto stochasticRound = [&]()
+    {
+        return checkedMultiplicity(static_cast<double>(k + (r > 0 && uniform() < r ? 1 : 0)));
+    };
+    if (variance <= minVariance) return stochasticRound();
+
+    // Keep trial counts in a range where the standard-library sampler works
+    // with ordinary double precision. For larger required n, mix with Poisson.
+    // Allow means near INT_MAX so that an individual draw can still be checked.
+    constexpr long long baseCap = 1000000000LL;
+    constexpr long long maxCap = 2LL * std::numeric_limits<int>::max();
+    if (mu > maxCap)
+        throw std::runtime_error("Sub-Poisson mean is outside the supported numerical range");
+    const long long nMin = static_cast<long long>(std::ceil(mu));
+    const long long cap = nMin > baseCap ? nMin : baseCap;
+    const long double n = mu / (1.0L - fanoFactor);
+
+    const auto binomialDraw = [&](long long trials)
+    {
+        RandomHubAdapter adapter{*this};
+        const double p = static_cast<double>(mu / trials);
+        std::binomial_distribution<long long> distribution(trials, p);
+        const long long value = distribution(adapter);
+        if (value < 0 || value > std::numeric_limits<int>::max())
+            throw std::runtime_error("Generated multiplicity is outside the non-negative int range");
+        return static_cast<int>(value);
+    };
+
+    if (n > cap)
+    {
+        // Stable Poisson mixture weight; both components have mean mu.
+        const long double weight = 1 - (1.0L - fanoFactor) * cap / mu;
+        return uniform() < weight ? samplePoissonMultiplicity(*this, mean) : binomialDraw(cap);
+    }
+
+    const long long lo = static_cast<long long>(std::floor(n));
+    if (lo < nMin)
+    {
+        // Bracket between the minimum-variance law and the first valid
+        // binomial (nMin trials). This branch requires a fractional mean.
+        if (nMin == 1) return stochasticRound(); // identical Bernoulli laws
+        const long double delta = k * (1 - r) * (1 - r) / nMin;
+        const long double weight = (variance - minVariance) / delta;
+        return uniform() < weight ? binomialDraw(nMin) : stochasticRound();
+    }
+
+    const long long hi = static_cast<long long>(std::ceil(n));
+    if (lo == hi) return binomialDraw(lo);
+    const long double weight = (n - lo) * hi / n;
+    return binomialDraw(uniform() < weight ? hi : lo);
 }
 
 double ARandomHub::getPosUniRand() const // random number in (0,1) range (guaranteed u>0)

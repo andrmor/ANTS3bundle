@@ -574,6 +574,16 @@ bool AMaterial::readFromJson(const QJsonObject & json)
     jstools::parseJson(json, "ReemissionProb", ReemissionProb);
     jstools::parseJson(json, "IgnoreEnergyConservationInReemission", IgnoreEnergyConservationInReemission);
 
+    for (const QString & key : {QString("PhotonYield"), QString("FanoS1")})
+    {
+        if (!json.contains(key)) continue; // retain defaults for older material files
+        const QJsonValue value = json.value(key);
+        if (!value.isDouble() || !std::isfinite(value.toDouble()) || value.toDouble() < 0)
+        {
+            AErrorHub::addQError(Name + ": " + key + " must be finite and non-negative");
+            return false;
+        }
+    }
     jstools::parseJson(json, "PhotonYield", PhotonYield);
     jstools::parseJson(json, "FanoS1", FanoS1);
 
@@ -682,6 +692,8 @@ bool AMaterial::readFromJson(const QJsonObject & json)
 QString AMaterial::checkMaterial() const
 {
     if (Name.isEmpty()) return "Empty material name!";
+    if (!std::isfinite(PhotonYield) || PhotonYield < 0) return Name + ": PhotonYield must be finite and non-negative";
+    if (!std::isfinite(FanoS1) || FanoS1 < 0) return Name + ": FanoS1 must be finite and non-negative";
 
     if (!Dielectric)
     {
