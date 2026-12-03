@@ -4,7 +4,9 @@
 #include "ajsontools.h"
 
 #include <tuple>
+#include <algorithm>
 #include <cmath>
+#include <complex>
 #include <limits>
 
 #include "TMath.h"
@@ -25,6 +27,8 @@ void ASensorModel::clear()
     PDE_effective = 1.0;
     PDE_spectral.clear();
     PDEbinned.clear();
+    _InterfaceAwarePDE.clear();
+    _MaxQE_effective = _MaxQE_withSpectral = 1.0;
 
     AngularFactors.clear();
     AngularBinned.clear();
@@ -410,74 +414,41 @@ bool ASensorModel::getPixelHit(double x, double y, size_t & binX, size_t & binY)
     else return false;
 }
 
-double ASensorModel::getPDE(int iWave, int iSensorMat) const
+namespace
 {
-    if (PDE_model == 0)
+    const AInterfaceAwareRuntimeProps & responseForMaterial(
+        const std::vector<std::pair<int, AInterfaceAwareRuntimeProps>> & records, int iSensorMat)
     {
-        if (iWave == -1 || PDEbinned.empty()) return PDE_effective;
-        return PDEbinned[iWave];
-    }
+        for (const auto & record : records)
+            if (record.first == iSensorMat) return record.second;
 
-    int iRecord = -1;
-    for (size_t i = 0; i < _InterfaceAwarePDE.size(); i++)
-    {
-        if (_InterfaceAwarePDE[i].first == iSensorMat)
-        {
-            iRecord = i;
-            break;
-        }
-    }
-
-    if (iRecord != -1)
-    {
-        const AInterfaceAwareRuntimeProps & props = _InterfaceAwarePDE[iRecord].second;
-        if (iWave == -1 || props.PdeBinnedFactor.empty()) return PDE_effective * props.EffectivePdeFactor;
-        return PDEbinned[iWave] * props.PdeBinnedFactor[iWave];
-    }
-    else
-    {
-        // !!!*** report error
-        qCritical() << "_InterfaceAware PDE data for sensor material " <<  iSensorMat << "not found!";
+        // The assigned materials are checked and prepared before tracing.
+        qCritical() << "_InterfaceAware PDE data for sensor material " << iSensorMat << "not found!";
         exit(666);
     }
+
+    double selectPDE(double effective, const std::vector<double> & binned, int iWave)
+    {
+        return (iWave == -1 || binned.empty()) ? effective : binned[iWave];
+    }
+}
+
+double ASensorModel::getPDE(int iWave, int iSensorMat) const
+{
+    if (PDE_model == 0) return selectPDE(PDE_effective, PDEbinned, iWave);
+    const auto & props = responseForMaterial(_InterfaceAwarePDE, iSensorMat);
+    return selectPDE(props.EffectivePDE, props.PDEbinned, iWave);
 }
 
 double ASensorModel::getAngularFactor(double angle, int iSensorMat) const
 {
-    if (PDE_model == 0)
-    {
-        if (AngularBinned.empty()) return 1.0;
-
-        int bin = fabs(angle) * (_NumAngularBins - 1) / 90.0;
-        if (bin >= _NumAngularBins) return 0;
-        return AngularBinned[bin];
-    }
-
-    int iRecord = -1;
-    for (size_t i = 0; i < _InterfaceAwarePDE.size(); i++)
-    {
-        if (_InterfaceAwarePDE[i].first == iSensorMat)
-        {
-            iRecord = i;
-            break;
-        }
-    }
-
-    if (iRecord != -1)
-    {
-        const AInterfaceAwareRuntimeProps & props = _InterfaceAwarePDE[iRecord].second;
-        if (props.AngularBinned.empty()) return 1.0;
-
-        int bin = fabs(angle) * (_NumAngularBins - 1) / 90.0;
-        if (bin >= _NumAngularBins) return 0;
-        return props.AngularBinned[bin];
-    }
-    else
-    {
-        // !!!*** report error
-        qCritical() << "_InterfaceAware PDE data for sensor material " <<  iSensorMat << "not found!";
-        exit(666);
-    }
+    const auto & binned = (PDE_model == 0 ? AngularBinned :
+                           responseForMaterial(_InterfaceAwarePDE, iSensorMat).AngularBinned);
+    if (binned.empty()) return 1.0;
+    const double absAngle = std::abs(angle);
+    if (!std::isfinite(absAngle) || absAngle > 180.0) return 0;
+    const size_t bin = absAngle * (binned.size() - 1) / 90.0;
+    return bin < binned.size() ? binned[bin] : 0.0;
 }
 
 double ASensorModel::getAreaFactor(double x, double y) const
@@ -499,20 +470,188 @@ double ASensorModel::getAreaFactor(double x, double y) const
 
 double ASensorModel::getMaxQE(bool bWaveRes) const
 {
-    // Undefined wavelength and absent spectral response both use effective PDE.
-    // Use a global bound: the photon wavelength may change during tracing.
-    double maxPde = (PDE_model == 0 ? PDE_effective : _MaxPDE_effective);
-    if (bWaveRes && !PDEbinned.empty())
-        maxPde = std::max(maxPde, _MaxPDE_spectral);
-    return maxPde * _MaxAngularFactor * _MaxAreaFactor;
+    // The same prepared bounds are used for validation and preliminary rejection.
+    return bWaveRes ? _MaxQE_withSpectral : _MaxQE_effective;
+}
+
+#include "amaterialhub.h"
+
+namespace
+{
+    // Both models interpolate the angular response in its final angle coordinates.
+    QString binAngularResponse(const std::vector<std::pair<double,double>> & points,
+                            int numBins, std::vector<double> & binned)
+    {
+        binned.clear();
+        if (points.empty()) return "";
+        binned.resize(numBins);
+        for (int i = 0; i < numBins; ++i)
+        {
+            const double factor = AWaveResSettings::getInterpolatedValue(90.0 * i / (numBins - 1), points);
+            if (!std::isfinite(factor) || factor < 0.0) return "Invalid interpolated angular response";
+            binned[i] = factor;
+        }
+        return "";
+    }
+
+    double maxFactor(const std::vector<double> & factors)
+    {
+        return factors.empty() ? 1.0 : *std::max_element(factors.begin(), factors.end());
+    }
+
+    bool validIndex(const std::complex<double> & index)
+    {
+        return AMaterial::isValidMetalIndex(index.real(), index.imag());
+    }
+
+    std::complex<double> sensorIndex(const AMaterial & mat, int iWave)
+    {
+        if (mat.Dielectric) return {mat.getRefractiveIndex(iWave), 0.0};
+        return mat.getComplexRefractiveIndex(iWave);
+    }
+
+    // Interpolate the original material table, not a simulation wavelength bin.
+    // The endpoint convention is the same as for binned material optical data.
+    template<typename T>
+    QString interpolateReferenceIndex(const std::vector<std::pair<double,T>> & table,
+                                      double wavelength, std::complex<double> & index)
+    {
+        if (!std::isfinite(wavelength) || wavelength <= 0.0)
+            return "Angular measurement wavelength must be finite and positive";
+        double previous = 0.0;
+        for (const auto & point : table)
+        {
+            if (!std::isfinite(point.first) || point.first <= previous || !validIndex(point.second))
+                return "Invalid material refractive-index table for angular response correction";
+            previous = point.first;
+        }
+        auto upper = std::lower_bound(table.begin(), table.end(), wavelength,
+                                     [](const auto & point, double wave) {return point.first < wave;});
+        if (upper == table.begin()) index = upper->second;
+        else if (upper == table.end()) index = table.back().second;
+        else
+        {
+            const auto & lower = *(upper - 1);
+            const double fraction = (wavelength - lower.first) / (upper->first - lower.first);
+            index = (1.0 - fraction) * lower.second + fraction * upper->second;
+        }
+        return "";
+    }
+
+    QString angularReferenceIndex(const AMaterial & mat, bool waveResolved, double wavelength,
+                                  std::complex<double> & index)
+    {
+        index = sensorIndex(mat, -1);
+        if (!waveResolved) return "";
+        if (mat.Dielectric && !mat.RefIndex_Wave.empty())
+            return interpolateReferenceIndex(mat.RefIndex_Wave, wavelength, index);
+        if (!mat.Dielectric && !mat.RefIndexComplex_Wave.empty())
+            return interpolateReferenceIndex(mat.RefIndexComplex_Wave, wavelength, index);
+        return "";
+    }
+
+    // The existing unpolarized complex-index Fresnel formula also covers real
+    // positive indices (lossless dielectric limit). No ray remapping for metals.
+    double airTransmission(const std::complex<double> & index, double cosAngle)
+    {
+        return 1.0 - AMaterial::calculateMetalReflectivity(cosAngle, 1.0, index);
+    }
+
+    QString correctPDE(double supplied, const std::complex<double> & index, double & corrected)
+    {
+        if (!validIndex(index)) return "Invalid sensor refractive index for PDE correction";
+        const double transmission = airTransmission(index, 1.0);
+        if (!std::isfinite(transmission) || transmission <= 0.0)
+            return "Cannot reconstruct conditional PDE: zero or invalid normal-incidence transmission from air";
+        corrected = supplied / transmission;
+        if (!std::isfinite(corrected) || corrected < 0.0) return "Invalid corrected PDE";
+        return "";
+    }
+
+    QString correctAngularResponse(const std::vector<std::pair<double,double>> & points,
+                                   const std::complex<double> & index, bool dielectric,
+                                   const QString & modelName, const QString & materialName,
+                                   std::vector<std::pair<double,double>> & corrected)
+    {
+        corrected.clear();
+        if (points.empty()) return "";
+        if (!validIndex(index)) return "Invalid sensor refractive index for angular correction";
+        if (index.real() == 1.0 && index.imag() == 0.0)
+        {
+            corrected = points; // matched indices, including 90 degrees
+            return "";
+        }
+        const double normalTransmission = airTransmission(index, 1.0);
+        if (!std::isfinite(normalTransmission) || normalTransmission <= 0.0)
+            return "Cannot reconstruct angular response: zero or invalid normal-incidence transmission from air";
+
+        constexpr double degrees = 180.0 / 3.14159265358979323846;
+        bool incompatiblePoint = false;
+        for (const auto & point : points)
+        {
+            // The unmatched reference interface has zero transmission at grazing.
+            // Ignore the 90-degree value; keep the original input table unchanged.
+            if (point.first == 90.0) continue;
+            const double radians = point.first / degrees;
+            const double cosAngle = std::cos(radians);
+            const double transmission = airTransmission(index, cosAngle);
+            if (!std::isfinite(transmission) || transmission < 0.0)
+                return "Invalid Fresnel transmission in angular response correction";
+            double angle = point.first;
+            if (dielectric)
+            {
+                const double sinRefracted = std::sin(radians) / index.real();
+                if (sinRefracted >= 1.0)
+                {
+                    if (point.second > 0.0) incompatiblePoint = true;
+                    continue; // critical angle or total internal reflection
+                }
+                angle = std::asin(sinRefracted) * degrees;
+            }
+            if (transmission == 0.0)
+            {
+                if (point.second > 0.0) incompatiblePoint = true;
+                continue; // no information on conditional sensitivity
+            }
+            const double factor = point.second == 0.0 ? 0.0 : point.second * (normalTransmission / transmission);
+            if (!std::isfinite(angle) || !std::isfinite(factor) || factor < 0.0)
+                return "Invalid corrected angular response";
+            if (!corrected.empty() && angle <= corrected.back().first)
+                return "Corrected angular response angles are not strictly increasing";
+            corrected.emplace_back(angle, factor); // zero is a valid measurement
+        }
+        if (incompatiblePoint)
+            qWarning() << "Sensor model" << modelName << "material" << materialName
+                       << ": positive angular response ignored at zero reference transmission";
+        if (corrected.empty()) return "No recoverable angular response points";
+        // getInterpolatedValue extends the final recoverable value (including zero).
+        return "";
+    }
+
+    // Shared for Simplistic and every material-specific Interface-aware response.
+    // Include the effective fallback even when wavelength resolution is enabled.
+    QString calculateDetectionBounds(double effective, const std::vector<double> & spectral,
+                                     const std::vector<double> & angular, double areaMax,
+                                     bool waveResolved, double & effectiveBound, double & spectralBound)
+    {
+        const double angularMax = maxFactor(angular);
+        const double pdeMax = spectral.empty() ? effective :
+                std::max(effective, *std::max_element(spectral.begin(), spectral.end()));
+        effectiveBound = effective * angularMax * areaMax;
+        spectralBound = pdeMax * angularMax * areaMax;
+        const double activeBound = waveResolved ? spectralBound : effectiveBound;
+        if (!std::isfinite(activeBound) || activeBound < 0.0)
+            return "Maximum combined detection probability is not finite or is negative";
+        if (activeBound > 1.0 + 1e-12)
+            return QString("Maximum combined detection probability exceeds unity (angular=%1, area=%2, product=%3)")
+                    .arg(angularMax, 0, 'g', 12).arg(areaMax, 0, 'g', 12)
+                    .arg(activeBound, 0, 'g', 12);
+        return "";
+    }
 }
 
 QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSensorMats)
 {
-    if (PDE_model != 0 && PDE_model != 1) return "Unknown PDE model";
-    const QString pdeError = checkEffectivePDE(PDE_effective);
-    if (!pdeError.isEmpty()) return pdeError;
-
     if (SiPM)
     {
         const QString geometryError = updatePixelGeometry();
@@ -527,212 +666,98 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
     _MeanDarkAttemptsPerPixel = SiPM ? _AverageDarkCounts / (PixelsX * PixelsY) : 0;
     _PixelDarkFiringProbability = -std::expm1(-_MeanDarkAttemptsPerPixel);
 
+    return updateDetectionResponseRuntimeProperties(seenSensorMats);
+}
+
+QString ASensorModel::updateDetectionResponseRuntimeProperties(const std::vector<int> & seenSensorMats)
+{
     PDEbinned.clear();
     AngularBinned.clear();
-
-    const APhotonSimSettings & SimSet = APhotonSimHub::getConstInstance().Settings;
-
-    _MaxPDE_spectral = 1.0;
-    if (!PDE_spectral.empty())
-    {
-        QString err = checkPDE_spectral();
-        if (!err.isEmpty()) return err;
-
-        SimSet.WaveSet.toStandardBins(PDE_spectral, PDEbinned, AWaveResSettings::ExpandWithZero);
-        if (!PDEbinned.empty()) _MaxPDE_spectral = *std::max_element(PDEbinned.begin(), PDEbinned.end());
-    }
-
-    if (AngularFactors.empty()) _MaxAngularFactor = 1.0;
-    else
-    {
-        QString err = checkAngularFactors();
-        if (!err.isEmpty()) return err;
-
-        _MaxAngularFactor = 0;
-        AngularBinned.resize(_NumAngularBins);
-        for (int i = 0; i < _NumAngularBins; i++)
-        {
-            const double angle = 90.0 * i / (_NumAngularBins - 1);
-            const double sens = AWaveResSettings::getInterpolatedValue(angle, AngularFactors);
-            AngularBinned[i] = sens;
-            if (sens > _MaxAngularFactor) _MaxAngularFactor = sens;
-        }
-
-        if (SimSet.WaveSet.Enabled)
-            if (Angular_Wavelength < SimSet.WaveSet.From || Angular_Wavelength > SimSet.WaveSet.To)
-                return "Wavelength at which the angular distribution was measured: cannot be outside of the defined wavelength range";
-    }
-
-    if (AreaFactors.empty()) _MaxAreaFactor = 1.0;
-    else
-    {
-        QString err = checkAreaFactors();
-        if (!err.isEmpty()) return err;
-
-        _MaxAreaFactor = 0;
-        for (const std::vector<double> & vec : AreaFactors)
-            for (double val : vec)
-                if (val > _MaxAreaFactor) _MaxAreaFactor = val;
-    }
-
-    // Use the same conservative bound for validation and preliminary rejection.
-    if (PDE_model == 0)
-    {
-        const double maxProbability = getMaxQE(SimSet.WaveSet.Enabled);
-        if (!std::isfinite(maxProbability) || maxProbability > 1.0 + 1e-12)
-            return QString("Maximum combined detection probability exceeds unity (angular=%1, area=%2, product=%3)")
-                    .arg(_MaxAngularFactor, 0, 'g', 12).arg(_MaxAreaFactor, 0, 'g', 12)
-                    .arg(maxProbability, 0, 'g', 12);
-    }
-
     _InterfaceAwarePDE.clear();
-    if (PDE_model == 1) updateInterfaceAwareRuntimeProps(seenSensorMats);
+    _MaxQE_effective = _MaxQE_withSpectral = 0.0;
 
+    if (PDE_model != 0 && PDE_model != 1) return "Unknown PDE model";
+    QString err = checkEffectivePDE(PDE_effective);
+    if (!err.isEmpty()) return err;
+    err = checkPDE_spectral();
+    if (!err.isEmpty()) return err;
+    err = checkAngularFactors();
+    if (!err.isEmpty()) return err;
+    if (!AreaFactors.empty())
+    {
+        err = checkAreaFactors();
+        if (!err.isEmpty()) return err;
+    }
+
+    const auto & waveSet = APhotonSimHub::getConstInstance().Settings.WaveSet;
+    if (!PDE_spectral.empty())
+        waveSet.toStandardBins(PDE_spectral, PDEbinned, AWaveResSettings::ExpandWithZero);
+    // Keep the existing raw angular binning for Simplistic mode, visualization
+    // and the tracer's angular-response presence check. Corrected points are
+    // binned independently, without using this interpolated table as input.
+    err = binAngularResponse(AngularFactors, _NumAngularBins, AngularBinned);
+    if (!err.isEmpty()) return err;
+    for (double pde : PDEbinned)
+        if (!std::isfinite(pde) || pde < 0.0) return "Invalid interpolated spectral PDE";
+
+    double areaMax = AreaFactors.empty() ? 1.0 : 0.0;
+    for (const auto & row : AreaFactors)
+        areaMax = std::max(areaMax, *std::max_element(row.begin(), row.end()));
+
+    if (PDE_model == 0)
+        return calculateDetectionBounds(PDE_effective, PDEbinned, AngularBinned, areaMax,
+                                        waveSet.Enabled, _MaxQE_effective, _MaxQE_withSpectral);
+
+    err = updateInterfaceAwareRuntimeProps(seenSensorMats);
+    if (!err.isEmpty()) return err;
+    const auto & matHub = AMaterialHub::getConstInstance();
+    for (const auto & record : _InterfaceAwarePDE)
+    {
+        const auto & props = record.second;
+        double effectiveBound, spectralBound;
+        err = calculateDetectionBounds(props.EffectivePDE, props.PDEbinned, props.AngularBinned,
+                                       areaMax, waveSet.Enabled, effectiveBound, spectralBound);
+        if (!err.isEmpty()) return QString("Sensor material '%1': %2").arg(matHub.getMaterialName(record.first)).arg(err);
+        _MaxQE_effective = std::max(_MaxQE_effective, effectiveBound);
+        _MaxQE_withSpectral = std::max(_MaxQE_withSpectral, spectralBound);
+    }
     return "";
 }
 
-#include "amaterialhub.h"
-void ASensorModel::updateInterfaceAwareRuntimeProps(const std::vector<int> & seenSensorMats)
+QString ASensorModel::updateInterfaceAwareRuntimeProps(const std::vector<int> & seenSensorMats)
 {
-    _InterfaceAwarePDE.resize(seenSensorMats.size());
-    const APhotonSimSettings & SimSet = APhotonSimHub::getConstInstance().Settings;
-
-    const AMaterialHub & MatHub = AMaterialHub::getConstInstance();
-
-    _MaxPDE_effective = 0;
-    _MaxPDE_spectral  = 0;
-    _MaxAngularFactor = AngularBinned.empty() ? 1.0 : 0.0;
-
-    for (size_t index = 0; index < seenSensorMats.size(); index++)
+    const auto & waveSet = APhotonSimHub::getConstInstance().Settings.WaveSet;
+    const auto & matHub = AMaterialHub::getConstInstance();
+    for (int iMat : seenSensorMats)
     {
-        int iMat = seenSensorMats[index];
-        _InterfaceAwarePDE[index].first = iMat;
+        const AMaterial & mat = *matHub[iMat];
+        const QString prefix = QString("Sensor material '%1': ").arg(matHub.getMaterialName(iMat));
+        _InterfaceAwarePDE.emplace_back(iMat, AInterfaceAwareRuntimeProps());
+        auto & props = _InterfaceAwarePDE.back().second;
+        QString err = correctPDE(PDE_effective, sensorIndex(mat, -1), props.EffectivePDE);
+        if (!err.isEmpty()) return prefix + err;
 
-        AInterfaceAwareRuntimeProps & props = _InterfaceAwarePDE[index].second;
-
-        // normal incidence, -1 waveindex:  R = ((n1 - n2) / (n1 + n2))^2
-        // n1 = 1 (air)
-        double n2 = MatHub[iMat]->RefIndex;
-        double R = (1.0 - n2) / (1.0 + n2); R *= R;
-        props.EffectivePdeFactor = 1.0 / (1.0 - R);
-        double factorAtNormal = props.EffectivePdeFactor;
-        //qDebug() << "Factor for EffectivePDE = " << props.EffectivePdeFactor;
-
-        double effVal = props.EffectivePdeFactor * PDE_effective;
-        if (effVal > _MaxPDE_effective) _MaxPDE_effective = effVal;
-
-        bool havePdeSpectrum = !PDEbinned.empty();
-        bool haveRefIndexSpectrum = !MatHub[iMat]->_RefIndex_WaveBinned.empty();
-        int iWave = SimSet.WaveSet.toIndex(Angular_Wavelength);
-        if (havePdeSpectrum)
+        props.PDEbinned.resize(PDEbinned.size());
+        for (size_t i = 0; i < PDEbinned.size(); ++i)
         {
-            props.PdeBinnedFactor.resize(PDEbinned.size());
-            for (size_t i = 0; i < PDEbinned.size(); i++)
-            {
-                if (haveRefIndexSpectrum) n2 = MatHub[iMat]->_RefIndex_WaveBinned[i]; // else effective value
-                double R = (1.0 - n2) / (1.0 + n2); R *= R;
-                props.PdeBinnedFactor[i] = 1.0 / (1.0 - R);
-
-                double val = props.PdeBinnedFactor[i] * PDEbinned[i];
-                if (val > _MaxPDE_spectral) _MaxPDE_spectral = val;
-            }
-            if (iWave != -1) factorAtNormal = props.PdeBinnedFactor[iWave];
+            const int iWave = waveSet.Enabled ? static_cast<int>(i) : -1;
+            err = correctPDE(PDEbinned[i], sensorIndex(mat, iWave), props.PDEbinned[i]);
+            if (!err.isEmpty()) return prefix + QString("At wavelength %1 nm: ").arg(waveSet.toWavelength(i)) + err;
         }
-        //qDebug() << "Factor for PDEbinned: " << props.PdeBinnedFactor;
-        //qDebug() << "Normal incidence factor = " << factorAtNormal;
 
-        bool haveAngular = !AngularBinned.empty();
-        if (haveAngular)
+        if (!AngularFactors.empty())
         {
-            // have to redo angular completely
-            double nSensor; // need use the value at the wavelength of th emeasurement
-            if (SimSet.WaveSet.Enabled) nSensor = MatHub[iMat]->getRefractiveIndex(iWave);
-            else                        nSensor = MatHub[iMat]->RefIndex;
-
-            // for GUI and to get the last non-zero value
-            double maxRefractedAngle = 0;
-            double maxValue = 0;
-            props.AngularRefracted.resize(AngularFactors.size());
-            for (size_t i = 0; i < AngularFactors.size(); i++)
-            {
-                double insAngle = AngularFactors[i].first;
-                double sinI = sin(insAngle * 3.1415926535/180.0);
-                double sinR = 1.0 * sinI / nSensor;
-                props.AngularRefracted[i].first = asin(sinR) * 180.0/3.1415926535; // refracted angle
-
-                double cosI = sqrt(1.0 - sinI * sinI);
-                double cosR = sqrt(1.0 - sinR * sinR);
-                double Rs = (1.0*cosI - nSensor*cosR) / (1.0*cosI + nSensor*cosR); Rs *= Rs;
-                double Rp = (1.0*cosR - nSensor*cosI) / (1.0*cosR + nSensor*cosI); Rp *= Rp;
-                double R = 0.5 * (Rs + Rp);
-                double factor;
-                if (R < 1.0) factor = 1.0 / (1.0 - R) / factorAtNormal;
-                else         factor = 0;
-                props.AngularRefracted[i].second = AngularFactors[i].second * factor;
-
-                if (props.AngularRefracted[i].second > 0)
-                {
-                    maxRefractedAngle = props.AngularRefracted[i].first;
-                    maxValue = props.AngularRefracted[i].second;
-                }
-            }
-
-            std::vector<std::pair<double,double>> dataAngular(_NumAngularBins);
-            for (int i = 0; i < _NumAngularBins; i++)
-            {
-                double insAngle = 90.0 * i / (_NumAngularBins - 1);
-                // Snell: n1*sinI = n2*sinR
-                // n1 = 1.0; n2 = nSensor
-                double sinI = sin(insAngle * 3.1415926535/180.0);
-                double sinR = 1.0 * sinI / nSensor;
-                dataAngular[i].first = asin(sinR) * 180.0/3.1415926535; // refracted angle
-                //qDebug() << insAngle << "-->" << dataAngular[i].first;
-
-                if (dataAngular[i].first > maxRefractedAngle)
-                {
-                    dataAngular[i].second = maxValue;
-                }
-                else
-                {
-                    // Fresnel:
-                    // Rs = ((n1*cosI - n2*cosR)/(n1*cosI + n2*cosR))^2
-                    // Rp = ((n1*cosR - n2*cosI)/(n1*cosR + n2*cosI))^2
-                    // R = 0.5*(Rs+Rp)
-                    double cosI = sqrt(1.0 - sinI * sinI);
-                    double cosR = sqrt(1.0 - sinR * sinR);
-                    double Rs = (1.0*cosI - nSensor*cosR) / (1.0*cosI + nSensor*cosR); Rs *= Rs;
-                    double Rp = (1.0*cosR - nSensor*cosI) / (1.0*cosR + nSensor*cosI); Rp *= Rp;
-                    double R = 0.5 * (Rs + Rp);
-                    double factor;
-                    if (R < 1.0) factor = 1.0 / (1.0 - R) / factorAtNormal;
-                    else         factor = 0;
-                    //qDebug() << insAngle << cosI << cosR << "R" << R << "factor:" << factor;
-                    dataAngular[i].second = AngularBinned[i] * factor;
-                }
-            }
-
-            //qDebug() << "Angular for" << MatHub.getMaterialName(iMat) << dataAngular;
-
-            props.AngularBinned.resize(_NumAngularBins);
-            double lastNonZero = 0;
-            for (int i = 0; i < _NumAngularBins; i++)
-            {
-                const double angle = 90.0 * i / (_NumAngularBins - 1);
-                double sens = AWaveResSettings::getInterpolatedValue(angle, dataAngular);
-                if (sens > 0) lastNonZero = sens;
-                else          sens = lastNonZero;
-                props.AngularBinned[i] = sens;
-
-                if (sens > _MaxAngularFactor) _MaxAngularFactor = sens; // over all sensor material options
-            }
-            //qDebug() << "AngularBinned: " << props.AngularBinned;
-
-
+            std::complex<double> index;
+            err = angularReferenceIndex(mat, waveSet.Enabled, Angular_Wavelength, index);
+            if (!err.isEmpty()) return prefix + err;
+            err = correctAngularResponse(AngularFactors, index, mat.Dielectric,
+                                         Name, mat.Name, props.AngularCorrected);
+            if (!err.isEmpty()) return prefix + err;
+            err = binAngularResponse(props.AngularCorrected, _NumAngularBins, props.AngularBinned);
+            if (!err.isEmpty()) return prefix + err;
         }
     }
-
-    // Zero is a valid maximum, not a missing-data marker. getMaxQE() uses
-    // the effective maximum whenever the spectral response is absent.
+    return "";
 }
 
 double ASensorModel::convertHitsToSignal(double phel, double gain) const

@@ -10,11 +10,11 @@ class QJsonObject;
 class AInterfaceAwareRuntimeProps
 {
 public:
-    double              EffectivePdeFactor = 1.0;
-    std::vector<double> PdeBinnedFactor;
+    double              EffectivePDE = 1.0;
+    std::vector<double> PDEbinned;
     std::vector<double> AngularBinned;
 
-    std::vector<std::pair<double,double>> AngularRefracted; // used only for visualisation
+    std::vector<std::pair<double,double>> AngularCorrected; // used only for visualisation
 };
 
 class ASensorModel
@@ -67,6 +67,7 @@ public:
     //double  simulateDigitalization(double signal) const;  // not implemented
 
     QString updateRuntimeProperties(const std::vector<int> & seenSensorMats);
+    QString updateDetectionResponseRuntimeProperties(const std::vector<int> & seenSensorMats);
     QString updateSignalConversionRuntimeProperties();
 
     void    clear();
@@ -101,13 +102,11 @@ public:
 
     int    _NumAngularBins = 1000;
 
-    double _MaxPDE_effective = 1.0; // applied in the interface-aware mode
-    double _MaxPDE_spectral = 1.0;
-    double _MaxAngularFactor = 1.0;
-    double _MaxAreaFactor = 1.0;
-
 private:
-    void updateInterfaceAwareRuntimeProps(const std::vector<int> & seenSensorMats);
+    double _MaxQE_effective = 1.0;
+    double _MaxQE_withSpectral = 1.0;
+
+    QString updateInterfaceAwareRuntimeProps(const std::vector<int> & seenSensorMats);
 };
 
 #endif // ASENSORMODEL_H

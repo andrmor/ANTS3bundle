@@ -1234,9 +1234,9 @@ static QString initializeModelForResponsePlot(ASensorHub & hub, int iModel, ASen
         }
         if (seenSensorMats.empty())
             return "Assign this interface-aware model to a physical sensor before plotting the material-dependent response";
+        AMaterialHub::getInstance().updateRuntimeProperties();
     }
-    AMaterialHub::getInstance().updateRuntimeProperties();
-    return model.updateRuntimeProperties(seenSensorMats);
+    return model.updateDetectionResponseRuntimeProperties(seenSensorMats);
 }
 
 void ASensorWindow::on_pbShowPDE_customContextMenuRequested(const QPoint &)
@@ -1270,13 +1270,8 @@ void ASensorWindow::on_pbShowPDE_customContextMenuRequested(const QPoint &)
         {
             int iMat = mod->_InterfaceAwarePDE[i].first;
 
-            TGraph * gr = new TGraph();
-            for (size_t iWave = 0; iWave < wave.size(); iWave++)
-            {
-                double pde = mod->PDEbinned[iWave] * mod->_InterfaceAwarePDE[i].second.PdeBinnedFactor[iWave];
-                gr->AddPoint(wave[iWave], pde);
-            }
-            AGraphBuilder::configure(gr, QString("BinnedPDE_%0").arg(AMaterialHub::getConstInstance().getMaterialName(iMat)), "Wavelength, nm", "PDE", 4, 20, 1, 4);
+            TGraph * gr = AGraphBuilder::graph(wave, mod->_InterfaceAwarePDE[i].second.PDEbinned);
+            AGraphBuilder::configure(gr, QString("BinnedPDE_%0").arg(AMaterialHub::getConstInstance().getMaterialName(iMat)), "Wavelength, nm", "Conditional PDE", 4, 20, 1, 4);
             gr->SetMinimum(0);
             emit requestDraw(gr, (i == 0 ? "APL" : "PLsame"), true, true);
         }
@@ -1313,13 +1308,16 @@ void ASensorWindow::on_pbShowAngular_customContextMenuRequested(const QPoint &)
         for (size_t i = 0; i < mod->_InterfaceAwarePDE.size(); i++)
         {
             int iMat = mod->_InterfaceAwarePDE[i].first;
+            const AMaterial & mat = *AMaterialHub::getConstInstance()[iMat];
+            const QString angleType = mat.Dielectric ? "refracted" : "incident (metal)";
+            const QString suffix = QString("_%1_%2").arg(mat.Name).arg(angleType);
             TGraph * gr = AGraphBuilder::graph(angles, mod->_InterfaceAwarePDE[i].second.AngularBinned);
-            AGraphBuilder::configure(gr, QString("BinSens_mat%1_mod%0").arg(iModel).arg(iMat), "Refracted angle, deg", "Sensitivity factor", 4, 20, 1, 4);
+            AGraphBuilder::configure(gr, QString("BinSens") + suffix, "Detection angle, deg", "Sensitivity factor", 4, 20, 1, 4);
             gr->SetMinimum(0);
             emit requestDraw(gr, (i == 0 ? "APL" : "PLsame"), true, true);
 
-            gr = AGraphBuilder::graph(mod->_InterfaceAwarePDE[i].second.AngularRefracted);
-            AGraphBuilder::configure(gr, QString("Sens_mat%1_mod%0").arg(iModel).arg(iMat), "Refracted angle, deg", "Sensitivity factor", 2, 31, 1, 2);
+            gr = AGraphBuilder::graph(mod->_InterfaceAwarePDE[i].second.AngularCorrected);
+            AGraphBuilder::configure(gr, QString("Sens") + suffix, "Detection angle, deg", "Sensitivity factor", 2, 31, 1, 2);
             gr->SetMinimum(0);
             emit requestDraw(gr, "Psame", true, true);
         }
@@ -1328,33 +1326,24 @@ void ASensorWindow::on_pbShowAngular_customContextMenuRequested(const QPoint &)
 
 void ASensorWindow::on_pbHelpPDEmodeling_clicked()
 {
-    QString txt = "Photon detection check is triggered when photon _enters_ a sensor.\n"
-                  "Thus the photon first has to pass the interface:\n"
-                  "taking into account the defined custom interface rules, and,\n"
-                  "if the materials of the sensor and of the surrounding medium have different refractive indexes, "
-                  "pass the reflection test based on Fresnel equations.\n"
-                  "\n"
-        "The PDE is computer as a multiplication of three factors (all except the 'Effective PDE' are optional):\n"
-        "1) Base PDE, which is the Effective PDE for photons with waveindex of -1, "
-        "or computed from the spectral PDE data (in case the waveindex is not -1 and the spectral data are provided by the user).\n"
-        "2) Angular factor (if provided by the user), typically of unity at the normal incidence, and describing the sensor n"
-        "response as a function of the _refracted_ angle.\n"
-        "3) Area factor, descriping the spatial response (over the sensor active area, also if provided by the user)\n"
-        "\n"
-        "The user can also select either the 'Simplistic' or 'Account for the interface' PDE model.\n"
-
-        "\n'Simplistic' model does not apply any corrections and the data are used exactly as provided by the user.\n"
-        "One of the cases where this is an adequate model is when the sensor material is set to be the same "
-        "as that of the surrounding medium. In this case the angles of incidence and refraction are the same, and if the material "
-        "is air, the measured angular response can be directly used.\n"
-        "Be careful in the case when the reflected light from the sensor is important, as in this case there will be none!\n"
-        "\n'Account for the interface model' is intended for the case when the medium in front of the sensor is not the same as that of the sensor, "
-        "and, expecially, when the sensor is not in air.\n"
-        "The model assumes that all provided PDE-related data were measured in air, and automatically correct for the fraction of light which was reflected "
-        "during the measurements from the sensor interface.\n"
-        "The angular dependence also is converted from insidence to refracted angle: righ-click on the 'Show' button will plot a graph of the computed angular factor vs refracted angle.\n"
-        "Due to air->material transition, the refracted angle data lack large angle values. Therefore, the largest-angle non-zero value is "
-        "assigned for all angles with missing data.\n\n"
+    QString txt = "The detection test takes place after the photon enters a sensor, "
+                  "following the actual optical interface processing (Fresnel reflection/refraction or a custom rule).\n\n"
+        "The conditional detection probability is the product of three factors:\n"
+        "1) Base PDE: effective PDE if the wavelength is undefined or spectral PDE is absent; otherwise the spectral PDE.\n"
+        "2) Optional angular factor, usually unity at normal incidence.\n"
+        "3) Optional area factor.\n\n"
+        "'Simplistic' uses the supplied response directly, as conditional on sensor entry. "
+        "For dielectric sensors the angular argument is the refracted angle; for polished metallic interfaces it is the incident angle.\n\n"
+        "'Account for the interface' assumes PDE and angular data measured in air and removes the reference Fresnel losses. "
+        "Effective PDE uses the effective optical index; spectral PDE uses the corresponding spectral optical index. "
+        "For angular correction in wavelength-resolved simulation, the measurement wavelength is evaluated directly from the material table, "
+        "independently of the simulation grid (effective index if spectral optical data are absent or wavelength resolution is disabled).\n"
+        "Dielectric angular data are remapped to refracted angles. Metallic angular data retain the incident-angle argument; "
+        "transfer to other incident media is approximate, and thin-film photocathode optics are not modeled.\n"
+        "Points with zero reference transmission are excluded. At unmatched grazing incidence the supplied 90-degree value is ignored. "
+        "Beyond the recoverable range, the last corrected value is extended, including zero. "
+        "Matched reference indices preserve the original angular response.\n\n"
+        "Both models require a valid combined detection probability. Right-click Show to plot the prepared response.\n\n"
         "See test config: General/Optical sim/SensorPdeModelTester.json";
     guitools::message(txt, this);
 }
