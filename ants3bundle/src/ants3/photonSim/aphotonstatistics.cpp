@@ -3,6 +3,7 @@
 #include "aroothistappenders.h"
 #include "ajsontools.h"
 #include "ajsontoolsroot.h"
+#include "aopticalworkerjsonvalidation.h"
 
 #include <QDebug>
 
@@ -131,8 +132,31 @@ void APhotonStatistics::writeToJson(QJsonObject & json) const
     json["TransitionDistr"]      = jstools::regularTh1dToJson(TransitionDistr);
 }
 
-void APhotonStatistics::readFromJson(const QJsonObject & json)
+QString APhotonStatistics::readFromJson(const QJsonObject & json, bool strict, const APhotonStatistics * reference)
 {
+    if (strict)
+    {
+        const char * counters[] = {"Absorbed", "InterfaceRuleLoss", "HitSensor", "Escaped", "LossOnGrid",
+            "TracingSkipped", "MaxTransitions", "GeneratedOutside", "MonitorKill", "FunctionalKill",
+            "FresnelTransmitted", "FresnelReflected", "BulkAbsorption", "Rayleigh", "CustomScatter", "Reemission",
+            "InterfaceRuleBack", "InterfaceRuleForward"};
+        for (const char * name : counters)
+            if (!OpticalWorkerJson::validCounter(json.value(name))) return QString("Missing or invalid counter: %1").arg(name);
+
+        struct Distribution { const char * name; const TH1D * reference; };
+        const Distribution distributions[] = {
+            {"WaveDistr", reference ? reference->WaveDistr : nullptr},
+            {"TimeDistr", reference ? reference->TimeDistr : nullptr},
+            {"AngularDistr", reference ? reference->AngularDistr : nullptr},
+            {"TransitionDistr", reference ? reference->TransitionDistr : nullptr}
+        };
+        for (const Distribution & d : distributions)
+        {
+            const QString err = OpticalWorkerJson::histogram(json.value(d.name), false, d.reference);
+            if (!err.isEmpty()) return QString("%1: %2").arg(d.name, err);
+        }
+    }
+
     jstools::parseJson(json, "Absorbed"            , Absorbed);
     jstools::parseJson(json, "InterfaceRuleLoss"   , InterfaceRuleLoss);
     jstools::parseJson(json, "HitSensor"           , HitSensor);
@@ -158,6 +182,9 @@ void APhotonStatistics::readFromJson(const QJsonObject & json)
     jstools::parseJson(json, "TimeDistr"           , TimeDistr);
     jstools::parseJson(json, "AngularDistr"        , AngularDistr);
     jstools::parseJson(json, "TransitionDistr"     , TransitionDistr);
+    if (strict && (!WaveDistr || !TimeDistr || !AngularDistr || !TransitionDistr))
+        return "Cannot deserialize photon statistics histograms";
+    return {};
 }
 
 long APhotonStatistics::countPhotons()

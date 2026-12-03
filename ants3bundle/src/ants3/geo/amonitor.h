@@ -37,7 +37,7 @@ public:
 
   // used for photon monitors !!!*** find a way to unify particle and photon monitor append system
   void writeDataToJson(QJsonObject & json) const;
-  void readDataFromJson(const QJsonObject & json);
+  QString readDataFromJson(const QJsonObject & json, bool strict = false, const AMonitor * reference = nullptr);
 
 // stat data handling
   void clearData();

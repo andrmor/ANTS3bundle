@@ -95,7 +95,7 @@ void appendTH2D(TH2D* & toHist, const TH2D * fromHist)
         int binsY = fromHist->GetNbinsY();
 
         for (int ix = 0; ix < binsX+2; ix++)
-            for (int iy = 0; iy < binsY+1; iy++)
+            for (int iy = 0; iy < binsY+2; iy++)
             {
                 double x = fromHist->GetXaxis()->GetBinCenter( ix );
                 double y = fromHist->GetYaxis()->GetBinCenter( iy );

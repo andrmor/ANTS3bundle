@@ -1,9 +1,10 @@
 #ifndef ASIMULATIONSTATISTICS_H
 #define ASIMULATIONSTATISTICS_H
 
+#include <QString>
+
 class QJsonObject;
 class TH1D;
-class QString;
 
 class APhotonStatistics
 {
@@ -24,7 +25,8 @@ public:
     void append(const APhotonStatistics & from);
 
     void writeToJson(QJsonObject & json) const;
-    void readFromJson(const QJsonObject & json);
+    QString readFromJson(const QJsonObject & json, bool strict = false,
+                         const APhotonStatistics * reference = nullptr);
 
     //photon loss statistics
     long Absorbed, InterfaceRuleLoss, HitSensor, Escaped, LossOnGrid, TracingSkipped, MaxTransitions, GeneratedOutside, MonitorKill, FunctionalKill;

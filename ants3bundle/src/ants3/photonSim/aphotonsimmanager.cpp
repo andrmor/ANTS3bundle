@@ -18,8 +18,11 @@
 #include "anoderecord.h"
 #include "adeporecord.h"
 #include "aphoton.h"
+#include "amonitorhub.h"
+#include "aopticalworkerjsonvalidation.h"
 
 #include <QDir>
+#include <QFileInfo>
 
 #include <memory>
 
@@ -68,7 +71,7 @@ bool APhotonSimManager::simulate(int numLocalProc)
     ok = updateRuntimeForFunctionalModels();
     if (!ok) return false;
 
-    removeOutputFiles();  // note that output files in exchange dir will be deleted in adispatcherinterface
+    if (!removeOutputFiles()) return false; // exchange files are deleted in adispatcherinterface
     int numEvents = 0;
     switch (SimSet.SimType)
     {
@@ -172,12 +175,19 @@ bool APhotonSimManager::simulate(int numLocalProc)
 
     qDebug() << "Photon simulation finished";
 
-    if (SimSet.RunSet.SaveConfig) jstools::saveJsonToFile( AConfig::getConstInstance().JSON, SimSet.RunSet.OutputDirectory + "/" + SimSet.RunSet.FileNameConfig);
+    if (SimSet.RunSet.SaveConfig)
+    {
+        const QString fileName = SimSet.RunSet.OutputDirectory + "/" + SimSet.RunSet.FileNameConfig;
+        if (!jstools::saveJsonToFile(AConfig::getConstInstance().JSON, fileName))
+            AErrorHub::addQError("Cannot save optical simulation configuration: " + fileName);
+    }
 
-    if (AErrorHub::isError()) return false;
-    mergeOutput();
-
-    return !AErrorHub::isError();
+    if (AErrorHub::isError() || !mergeOutput())
+    {
+        discardFailedOutput();
+        return false;
+    }
+    return true;
 }
 
 void APhotonSimManager::abort()
@@ -269,74 +279,121 @@ void APhotonSimManager::processReply(const QJsonObject & json)
 */
 }
 
-void removePhotonOutputFiles(const APhotSimRunSettings & settings)
+static bool removePhotonOutputFiles(const APhotSimRunSettings & settings, bool scoringOnly = false)
 {
     const QString & OutputDir = settings.OutputDirectory;
 
     std::vector<QString> fileNames;
     fileNames.push_back(OutputDir + '/' + settings.FileNameSensorSignals);
+    fileNames.push_back(OutputDir + '/' + settings.FileNameSensorLog);
     fileNames.push_back(OutputDir + '/' + settings.FileNameTracks);
     fileNames.push_back(OutputDir + '/' + settings.PhotonLogSet.FileName);
     fileNames.push_back(OutputDir + '/' + settings.FileNamePhotonBombs);
     fileNames.push_back(OutputDir + '/' + settings.FileNameStatistics);
     fileNames.push_back(OutputDir + '/' + settings.FileNameMonitors);
-    fileNames.push_back(OutputDir + '/' + settings.FileNameReceipt);
-    fileNames.push_back(OutputDir + '/' + settings.FileNameConfig);
     fileNames.push_back(OutputDir + '/' + settings.FileNameMonitorLog);
+    if (!scoringOnly)
+    {
+        fileNames.push_back(OutputDir + '/' + settings.FileNameReceipt);
+        fileNames.push_back(OutputDir + '/' + settings.FileNameConfig);
+    }
 
-    for (const QString & fn : fileNames) QFile::remove(fn);
+    bool ok = true;
+    for (const QString & fn : fileNames)
+    {
+        const QFileInfo info(fn);
+        if (!info.exists() && !info.isSymLink()) continue;
+        QFile file(fn);
+        if (!file.remove())
+        {
+            AErrorHub::addQError("Cannot remove optical output file " + fn + ": " + file.errorString());
+            ok = false;
+        }
+    }
+    return ok;
 }
 
-void APhotonSimManager::removeOutputFiles()
+bool APhotonSimManager::removeOutputFiles()
 {
     qDebug() << "Removing (if exist) output files with conflicting names";
     APhotSimRunSettings defaultSettings;
     defaultSettings.OutputDirectory = SimSet.RunSet.OutputDirectory;
 
-    removePhotonOutputFiles(SimSet.RunSet);
-    removePhotonOutputFiles(defaultSettings); // to make sure the files with the default names are removed, in case some customization was done
+    if (!removePhotonOutputFiles(SimSet.RunSet)) return false;
+    return removePhotonOutputFiles(defaultSettings); // also remove default names after customization
 }
 
-#include "amonitorhub.h"
-#include "aerrorhub.h"
-void APhotonSimManager::mergeOutput()
+void APhotonSimManager::discardFailedOutput()
+{
+    AStatisticsHub::getInstance().SimStat.clear();
+    AMonitorHub::getInstance().clearData(AMonitorHub::Photon);
+    // Preserve the saved configuration and exchange-directory files for diagnosis.
+    removePhotonOutputFiles(SimSet.RunSet, true); // reports any cleanup failures
+}
+
+bool APhotonSimManager::mergeOutput()
 {
     qDebug() << "Merging output files...";
 
     const QString & OutputDir = SimSet.RunSet.OutputDirectory;
-    if (SimSet.RunSet.SaveSensorSignals)    SignalFileMerger    .mergeToFile(OutputDir + '/' + SimSet.RunSet.FileNameSensorSignals);
-    if (SimSet.RunSet.SaveSensorLog)        SensorLogFileMerger .mergeToFile(OutputDir + '/' + SimSet.RunSet.FileNameSensorLog);
-    if (SimSet.RunSet.PhotonLogSet.Enabled) PhotonLogFileMerger .mergeToFile(OutputDir + '/' + SimSet.RunSet.PhotonLogSet.FileName);
-    if (SimSet.RunSet.SaveTracks)           TrackFileMerger     .mergeToFile(OutputDir + '/' + SimSet.RunSet.FileNameTracks);
-    if (SimSet.RunSet.SavePhotonBombs)      BombFileMerger      .mergeToFile(OutputDir + '/' + SimSet.RunSet.FileNamePhotonBombs);
-    if (SimSet.RunSet.SaveMonitorLog)       MonitorLogFileMerger.mergeToFile(OutputDir + '/' + SimSet.RunSet.FileNameMonitorLog);
+    const auto mergeText = [&OutputDir](bool enabled, const AFileMerger & merger, const QString & fileName)
+    {
+        if (enabled) merger.mergeToFile(OutputDir + '/' + fileName);
+        return !AErrorHub::isError();
+    };
+    if (!mergeText(SimSet.RunSet.SaveSensorSignals, SignalFileMerger, SimSet.RunSet.FileNameSensorSignals) ||
+        !mergeText(SimSet.RunSet.SaveSensorLog, SensorLogFileMerger, SimSet.RunSet.FileNameSensorLog) ||
+        !mergeText(SimSet.RunSet.PhotonLogSet.Enabled, PhotonLogFileMerger, SimSet.RunSet.PhotonLogSet.FileName) ||
+        !mergeText(SimSet.RunSet.SaveTracks, TrackFileMerger, SimSet.RunSet.FileNameTracks) ||
+        !mergeText(SimSet.RunSet.SavePhotonBombs, BombFileMerger, SimSet.RunSet.FileNamePhotonBombs) ||
+        !mergeText(SimSet.RunSet.SaveMonitorLog, MonitorLogFileMerger, SimSet.RunSet.FileNameMonitorLog)) return false;
 
     APhotonStatistics & Stat = AStatisticsHub::getInstance().SimStat;
     Stat.clear();
     if (SimSet.RunSet.SaveStatistics)
     {
+        if (StatisticsFiles.empty())
+        {
+            AErrorHub::addQError("No worker photon statistics files to merge");
+            return false;
+        }
         for (const QString & FN : StatisticsFiles)
         {
             QJsonObject json;
-            bool ok = jstools::loadJsonFromFile(json, FN);
-            if (ok)
+            APhotonStatistics thisStat;
+            QString err = OpticalWorkerJson::loadObject(FN, json);
+            if (err.isEmpty()) err = thisStat.readFromJson(json, true, &Stat);
+            if (!err.isEmpty())
             {
-                APhotonStatistics thisStat;
-                thisStat.readFromJson(json);
-                Stat.append(thisStat);
+                AErrorHub::addQError("Cannot merge photon statistics file " + FN + ": " + err);
+                return false;
             }
+            Stat.append(thisStat);
         }
         QJsonObject json;
         Stat.writeToJson(json);
-        jstools::saveJsonToFile(json, OutputDir + '/' + SimSet.RunSet.FileNameStatistics);
+        const QString fileName = OutputDir + '/' + SimSet.RunSet.FileNameStatistics;
+        if (!jstools::saveJsonToFile(json, fileName))
+        {
+            AErrorHub::addQError("Cannot save merged photon statistics: " + fileName);
+            return false;
+        }
     }
 
     AMonitorHub & MonitorHub = AMonitorHub::getInstance();
     MonitorHub.clearData(AMonitorHub::Photon);
     if (SimSet.RunSet.SaveMonitors)
-        MonitorHub.mergePhotonMonitorFiles(MonitorFiles, OutputDir + '/' + SimSet.RunSet.FileNameMonitors);
+    {
+        const QString err = MonitorHub.mergePhotonMonitorFiles(MonitorFiles, OutputDir + '/' + SimSet.RunSet.FileNameMonitors);
+        if (!err.isEmpty())
+        {
+            AErrorHub::addQError(err);
+            return false;
+        }
+    }
 
     qDebug() << "Done!";
+    return !AErrorHub::isError();
 }
 
 void  APhotonSimManager::clearFileMergers()

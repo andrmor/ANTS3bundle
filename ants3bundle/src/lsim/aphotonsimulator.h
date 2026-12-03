@@ -107,6 +107,7 @@ private:
     bool    simulateBombsFromFile();
 
     QString openOutput();
+    QString finalizeOutput();
     void    saveEventMarker();
     void    saveSensorHits();
     void    savePhotonBomb(ANodeRecord & node); // binary! !!!***

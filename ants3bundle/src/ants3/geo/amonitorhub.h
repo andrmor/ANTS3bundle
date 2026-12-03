@@ -49,12 +49,12 @@ public:
 
     std::vector<const AMonitorData*> getMonitors(const AGeoObject * obj) const;  // returns nullptr if not found
 
-    void mergePhotonMonitorFiles(const std::vector<QString> & inFiles, const QString & outFile);   // !!!*** check error handling in caller
+    QString mergePhotonMonitorFiles(const std::vector<QString> & inFiles, const QString & outFile);
     void mergeParticleMonitorFiles(const std::vector<QString> & inFiles, const QString & outFile); // !!!*** check error handling in caller
 
     void writeDataToJson(EType type, QJsonObject & json) const;
 
-    QString appendDataFromJson(const QJsonObject & json, EType type);
+    QString appendDataFromJson(const QJsonObject & json, EType type, bool strictOpticalWorker = false);
 
     static constexpr auto PhotonJsonName   = "ParticleMonitorData";
     static constexpr auto ParticleJsonName = "PhotonMonitorData";

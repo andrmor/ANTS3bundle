@@ -47,9 +47,10 @@ private:
     bool checkDirectories();
     bool updateRuntimeForFunctionalModels();
     void processReply(const QJsonObject & json);
-    void removeOutputFiles();  // !!!*** also remove files in exchange
+    bool removeOutputFiles();  // !!!*** also remove files in exchange
+    void discardFailedOutput();
     void clearFileMergers();
-    void mergeOutput();
+    bool mergeOutput();
 
     AFileHandlerBase * makeInputFileHandler();
     void configureOutputFiles(A3NodeWorkerConfig & Worker, APhotonSimSettings & WorkSet, int iProcess);

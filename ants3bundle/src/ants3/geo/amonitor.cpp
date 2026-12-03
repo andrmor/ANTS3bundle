@@ -4,6 +4,7 @@
 #include "ajsontools.h"
 #include "ajsontoolsroot.h"
 #include "aroothistappenders.h"
+#include "aopticalworkerjsonvalidation.h"
 
 #include <QDebug>
 
@@ -95,8 +96,25 @@ void AMonitor::writeDataToJson(QJsonObject & json) const
     json["XY"] = jstools::regularTh2dToJson(xy);
 }
 
-void AMonitor::readDataFromJson(const QJsonObject &json)
+QString AMonitor::readDataFromJson(const QJsonObject &json, bool strict, const AMonitor * reference)
 {
+    if (strict)
+    {
+        const QJsonValue timeValue = json.value("Time");
+        if (!timeValue.isObject()) return "Missing or invalid Time object";
+        const QJsonObject timeJson = timeValue.toObject();
+        const QJsonValue units = timeJson.value("Units");
+        if (!units.isString() || (reference && units.toString() != reference->config.timeUnits))
+            return "Missing or incompatible time units";
+        QString err = OpticalWorkerJson::histogram(timeJson.value("Data"), false, reference ? reference->time : nullptr);
+        if (!err.isEmpty()) return "Time: " + err;
+        err = OpticalWorkerJson::histogram(json.value("Wave"), false, reference ? reference->wave : nullptr);
+        if (!err.isEmpty()) return "Wave: " + err;
+        err = OpticalWorkerJson::histogram(json.value("Angle"), false, reference ? reference->angle : nullptr);
+        if (!err.isEmpty()) return "Angle: " + err;
+        err = OpticalWorkerJson::histogram(json.value("XY"), true, reference ? reference->xy : nullptr);
+        if (!err.isEmpty()) return "XY: " + err;
+    }
     clearData();
 
     // time
@@ -111,7 +129,8 @@ void AMonitor::readDataFromJson(const QJsonObject &json)
 
     jstools::parseJson(json, "Angle", angle);
 
-    // energy
+    // Energy histograms are not applicable to internal optical worker results.
+    if (!strict)
     {
         QJsonObject js;
         jstools::parseJson(json, "Energy", js);
@@ -120,6 +139,8 @@ void AMonitor::readDataFromJson(const QJsonObject &json)
     }
 
     jstools::parseJson(json, "XY", xy);
+    if (strict && (!time || !wave || !angle || !xy)) return "Cannot deserialize photon monitor histograms";
+    return {};
 }
 
 void AMonitor::append(const AMonitor & from)

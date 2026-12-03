@@ -87,7 +87,8 @@ void APhotonSimulator::start()
 {
     loadConfig(); // terminates with report if error if found
     setupCommonProperties(); // terminates with report if error if found
-    openOutput();
+    const QString openError = openOutput();
+    if (!openError.isEmpty()) terminate(openError);
 
     switch (SimSet.SimType)
     {
@@ -108,18 +109,23 @@ void APhotonSimulator::start()
     default:;
     }
 
+    const QString outputError = finalizeOutput();
+    if (!outputError.isEmpty()) terminate(outputError);
+
     if (SimSet.RunSet.SaveStatistics)
     {
         QJsonObject json;
         AStatisticsHub::getInstance().SimStat.writeToJson(json);
-        jstools::saveJsonToFile(json, WorkingDir + '/' + SimSet.RunSet.FileNameStatistics);
+        const QString fileName = WorkingDir + '/' + SimSet.RunSet.FileNameStatistics;
+        if (!jstools::saveJsonToFile(json, fileName)) terminate("Cannot save photon statistics: " + fileName);
     }
 
     if (SimSet.RunSet.SaveMonitors)
     {
         QJsonObject json;
         AMonitorHub::getInstance().writeDataToJson(AMonitorHub::Photon, json);
-        jstools::saveJsonToFile(json, WorkingDir + '/' + SimSet.RunSet.FileNameMonitors);
+        const QString fileName = WorkingDir + '/' + SimSet.RunSet.FileNameMonitors;
+        if (!jstools::saveJsonToFile(json, fileName)) terminate("Cannot save photon monitor data: " + fileName);
     }
 
     generateReceipt();
@@ -196,6 +202,26 @@ QString APhotonSimulator::openOutput()
     }
 
     return "";
+}
+
+QString APhotonSimulator::finalizeOutput()
+{
+    struct Output { QFile * file; QTextStream * stream; };
+    const Output outputs[] = {
+        {FileSensorSignals, StreamSensorHits}, {FileSensorLog, StreamSensorLog},
+        {FilePhotonLog, StreamPhotonLog}, {FilePhotonBombs, StreamPhotonBombs},
+        {FileTracks, StreamTracks}, {FileMonitorLog, StreamMonitorLog}
+    };
+    for (const Output & output : outputs)
+    {
+        if (!output.file) continue;
+        output.stream->flush();
+        const bool flushed = output.file->flush();
+        if (output.stream->status() != QTextStream::Ok || !flushed || output.file->error() != QFileDevice::NoError)
+            return "Cannot finalize optical output: " + output.file->fileName() + ": " + output.file->errorString();
+        output.file->close();
+    }
+    return {};
 }
 
 void APhotonSimulator::saveEventMarker()
@@ -937,7 +963,14 @@ void APhotonSimulator::generateReceipt(const QString & optionalError)
     receipt["Success"] = bSuccess;
     if (!bSuccess) receipt["Error"] = optionalError;
 
-    jstools::saveJsonToFile(receipt, WorkingDir + "/" + SimSet.RunSet.FileNameReceipt);
+    const QString fileName = WorkingDir + "/" + SimSet.RunSet.FileNameReceipt;
+    if (!jstools::saveJsonToFile(receipt, fileName))
+    {
+        const QString reason = "Cannot save optical worker receipt: " + fileName;
+        LOG << reason;
+        std::cout << "$$>" << reason.toLatin1().data() << std::endl;
+        exit(1); // Do not call terminate(): it attempts to write a receipt again.
+    }
 }
 
 #ifdef USE_MERCURY

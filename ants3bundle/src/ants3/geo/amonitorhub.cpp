@@ -4,6 +4,7 @@
 #include "ageoobject.h"
 #include "ajsontools.h"
 #include "aerrorhub.h"
+#include "aopticalworkerjsonvalidation.h"
 
 AMonitorHub & AMonitorHub::getInstance()
 {
@@ -36,21 +37,26 @@ void AMonitorHub::writeDataToJson(EType type, QJsonObject & json) const
     json[QString(type == Photon ? PhotonJsonName : ParticleJsonName)] = ar;
 }
 
-QString AMonitorHub::appendDataFromJson(const QJsonObject & json, EType type)
+QString AMonitorHub::appendDataFromJson(const QJsonObject & json, EType type, bool strictOpticalWorker)
 {
     std::vector<AMonitorData> & mons = (type == Photon ? PhotonMonitors : ParticleMonitors);
+    const QString key = QString(type == Photon ? PhotonJsonName : ParticleJsonName);
+    const bool strict = strictOpticalWorker && type == Photon;
+    if (strict && !json.value(key).isArray()) return "Missing or invalid optical monitor array";
 
     QJsonArray ar;
-    bool ok = jstools::parseJson(json, QString(type == Photon ? PhotonJsonName : ParticleJsonName), ar);
+    bool ok = jstools::parseJson(json, key, ar);
     if (!ok) return QString("json does not contain %0 monitor data").arg(type == Photon ? "photon" : "particle");
 
     if (ar.size() != (int)mons.size()) return "json contain data for wrong number of monitors";
 
     for (int i=0; i<ar.size(); i++)
     {
+        if (strict && !ar[i].isObject()) return QString("Invalid monitor object at index %1").arg(i);
         QJsonObject js = ar[i].toObject();
         AMonitor tmp;
-        tmp.readDataFromJson(js);
+        const QString err = tmp.readDataFromJson(js, strict, strict ? mons[i].Monitor : nullptr);
+        if (!err.isEmpty()) return QString("Monitor %1: %2").arg(i).arg(err);
 
         mons[i].Monitor->append(tmp);
     }
@@ -99,20 +105,31 @@ std::vector<const AMonitorData *> AMonitorHub::getMonitors(const AGeoObject * ob
     return vec;
 }
 
-void AMonitorHub::mergePhotonMonitorFiles(const std::vector<QString> & inFiles, const QString & outFile)
+QString AMonitorHub::mergePhotonMonitorFiles(const std::vector<QString> & inFiles, const QString & outFile)
 {
     clearData(Photon);
+    if (inFiles.empty()) return "No worker photon monitor files to merge";
 
     for (const QString & FN : inFiles)
     {
         QJsonObject js;
-        bool ok = jstools::loadJsonFromFile(js, FN);
-        if (ok) appendDataFromJson(js, AMonitorHub::Photon);
+        QString err = OpticalWorkerJson::loadObject(FN, js);
+        if (err.isEmpty()) err = appendDataFromJson(js, Photon, true);
+        if (!err.isEmpty())
+        {
+            clearData(Photon);
+            return "Cannot merge photon monitor file " + FN + ": " + err;
+        }
     }
 
     QJsonObject json;
-        writeDataToJson(Photon, json);
-    jstools::saveJsonToFile(json, outFile);
+    writeDataToJson(Photon, json);
+    if (!jstools::saveJsonToFile(json, outFile))
+    {
+        clearData(Photon);
+        return "Cannot save merged photon monitors: " + outFile;
+    }
+    return {};
 }
 
 void AMonitorHub::mergeParticleMonitorFiles(const std::vector<QString> & inFiles, const QString & outFile)
