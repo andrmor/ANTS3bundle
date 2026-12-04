@@ -27,21 +27,45 @@ bool ADepoRecord::readAscii(QString & line)
     }
     //particle mId dE x y z t       nodeIndex
     // 0        1   2 3 4 5 6       7
-    // not interested in node index
     Particle =  fields[0];
-    MatIndex =  fields[1].toInt();
     bool ok = false;
+    MatIndex = fields[1].toInt(&ok);
+    if (!ok || MatIndex < 0)
+    {
+        AErrorHub::addError("Deposition material index must be a non-negative integer");
+        return false;
+    }
     Energy   =  fields[2].toDouble(&ok);
     if (!ok || !std::isfinite(Energy) || Energy < 0)
     {
         AErrorHub::addError("Deposition energy must be finite and non-negative");
         return false;
     }
-    Pos      = {fields[3].toDouble(),
-                fields[4].toDouble(),
-                fields[5].toDouble()};
-    Time     =  fields[6].toDouble();
-    VolIndex =  fields.value(7).toInt();
+    for (int i = 0; i < 3; i++)
+    {
+        Pos[i] = fields[3+i].toDouble(&ok);
+        if (!ok || !std::isfinite(Pos[i]))
+        {
+            AErrorHub::addError("Deposition position coordinates must be finite numbers");
+            return false;
+        }
+    }
+    Time = fields[6].toDouble(&ok);
+    if (!ok || !std::isfinite(Time))
+    {
+        AErrorHub::addError("Deposition time must be a finite number");
+        return false;
+    }
+    VolIndex = 0;
+    if (fields.size() >= 8)
+    {
+        VolIndex = fields[7].toInt(&ok);
+        if (!ok)
+        {
+            AErrorHub::addError("Deposition volume index must be an integer");
+            return false;
+        }
+    }
     return true;
 }
 
@@ -84,9 +108,24 @@ bool ADepoRecord::readBinary(std::ifstream & stream)
         AErrorHub::addError("ADepoRecord::readBinary: Unexpected format of a line in the binary file with the deposition data");
         return false;
     }
+    if (MatIndex < 0)
+    {
+        AErrorHub::addError("Deposition material index must be a non-negative integer");
+        return false;
+    }
     if (!std::isfinite(Energy) || Energy < 0)
     {
         AErrorHub::addError("Deposition energy must be finite and non-negative");
+        return false;
+    }
+    if (!std::isfinite(Pos[0]) || !std::isfinite(Pos[1]) || !std::isfinite(Pos[2]))
+    {
+        AErrorHub::addError("Deposition position coordinates must be finite numbers");
+        return false;
+    }
+    if (!std::isfinite(Time))
+    {
+        AErrorHub::addError("Deposition time must be a finite number");
         return false;
     }
 
