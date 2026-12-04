@@ -9,6 +9,7 @@
 #include <QDebug>
 
 #include <fstream>
+#include <limits>
 
 AFileHandlerBase::AFileHandlerBase(AFileSettingsBase & settings) : BaseSettings(settings) {}
 
@@ -60,71 +61,70 @@ void AFileHandlerBase::determineFormat()
 bool AFileHandlerBase::checkFile()
 {
     AErrorHub::clear();
+    BaseSettings.NumEvents = 0;
+    BaseSettings.LastModified = QDateTime();
 
-    bool ok = init();
-    if (!ok) return false; // error already added
+    if (!init(0)) return false;
 
-    BaseSettings.NumEvents = 1;
-    while (gotoEvent(CurrentEvent + 1))
+    int count = 1;
+    while (gotoEvent(count))
     {
-        if (AErrorHub::isError())
+        if (count == std::numeric_limits<int>::max())
         {
+            AErrorHub::addError("Too many events in input file");
             BaseSettings.FileFormat = AFileSettingsBase::Invalid;
             return false;
         }
-        BaseSettings.NumEvents++;
+        ++count;
     }
 
-    if (bFileEndReachedInGoto)
+    if (!bFileEndReachedInGoto)
     {
-        AErrorHub::clear();
-        BaseSettings.LastModified = QFileInfo(BaseSettings.FileName).lastModified();
-        return true;
+        BaseSettings.FileFormat = AFileSettingsBase::Invalid;
+        return false;
     }
-    else return false;
+
+    AErrorHub::clear();
+    BaseSettings.NumEvents = count;
+    BaseSettings.LastModified = QFileInfo(BaseSettings.FileName).lastModified();
+    return true;
 }
 
 bool AFileHandlerBase::collectStatistics()
 {
     AErrorHub::clear();
-
     clearStatistics();
-
-    bool ok = init();
-    if (!ok) return false; // error already added
-
-    if (CurrentEvent != 0)
-    {
-        AErrorHub::addQError("File does not start from event number zero!");
-        return false;
-    }
-
     BaseSettings.NumEvents = 0;
-    int expectedNextEvent = 1;
+    BaseSettings.LastModified = QDateTime();
+
+    if (!init(0)) return false;
+
+    int count = 0;
     while (true)
     {
-        acknowledgeNextEvent();
         fillStatisticsForCurrentEvent();
-        BaseSettings.NumEvents++;
-
-        if (atEnd() && !LineText.startsWith('#')) break;  // file can end with an empty event, still need to register it
-
-        bool ok = processEventHeader();
-        if (!ok || CurrentEvent != expectedNextEvent)
+        const bool next = hasNextEventHeader();
+        if (!finishEvent(next))
         {
-            AErrorHub::addQError("Bad format of the deposition file!");
             BaseSettings.FileFormat = AFileSettingsBase::Invalid;
-            BaseSettings.NumEvents = -1;
             return false;
         }
-        expectedNextEvent++;
+        ++count;
+        if (!next) break;
+        if (count == std::numeric_limits<int>::max())
+        {
+            AErrorHub::addError("Too many events in input file");
+            BaseSettings.FileFormat = AFileSettingsBase::Invalid;
+            return false;
+        }
     }
 
+    BaseSettings.NumEvents = count;
     BaseSettings.LastModified = QFileInfo(BaseSettings.FileName).lastModified();
     return true;
 }
 
-bool AFileHandlerBase::init()
+bool AFileHandlerBase::init(int expectedFirstEvent)
 {
     clearResources();
 
@@ -163,8 +163,7 @@ bool AFileHandlerBase::init()
         }
 
         char header;
-        *inStream >> header;
-        if (inStream->bad() || header != (char)0xEE)
+        if (!inStream->get(header) || header != (char)0xEE)
         {
             BaseSettings.FileFormat = AFileSettingsBase::Invalid;
             AErrorHub::addQError( QString("Bad format of binary %0 input file: %1").arg(FileType, BaseSettings.FileName) );
@@ -190,7 +189,15 @@ bool AFileHandlerBase::init()
             return false;
         }
     }
-    return processEventHeader();
+    if (!processEventHeader()) return false;
+    if (expectedFirstEvent >= 0 && CurrentEvent != expectedFirstEvent)
+    {
+        AErrorHub::addQError(QString("Expected first %1 event %2, found %3")
+                            .arg(FileType).arg(expectedFirstEvent).arg(CurrentEvent));
+        BaseSettings.FileFormat = AFileSettingsBase::Invalid;
+        return false;
+    }
+    return true;
 }
 
 bool AFileHandlerBase::isInitialized() const
@@ -217,7 +224,7 @@ bool AFileHandlerBase::gotoEvent(int iEvent)
 
     if (CurrentEvent >= iEvent)
     {
-        init();
+        if (!init()) return false;
         if (CurrentEvent == iEvent) return true;
     }
 
@@ -232,12 +239,7 @@ bool AFileHandlerBase::gotoEvent(int iEvent)
             if (AErrorHub::isError()) return false;
             if (atEnd()) break;
 
-            bool ok = processEventHeader();
-            if (!ok)
-            {
-                AErrorHub::addError("Error processing event header in gotoEvent method");
-                return false;
-            }
+            if (!readConsecutiveEventHeader()) return false;
             if (CurrentEvent == iEvent) return true;
         }
     }
@@ -247,13 +249,7 @@ bool AFileHandlerBase::gotoEvent(int iEvent)
         {
             LineText = inTextStream->readLine();
             if (!LineText.startsWith('#')) continue;
-            bool ok = processEventHeader();
-            if (!ok)
-            {
-                AErrorHub::addError("Error processing event header in gotoEvent method");
-                return false;
-            }
-
+            if (!readConsecutiveEventHeader()) return false;
             if (CurrentEvent == iEvent) return true;
         }
         while (!inTextStream->atEnd());
@@ -280,21 +276,20 @@ bool AFileHandlerBase::readNextRecordSameEvent(ADataIOBase & record)
     if (BaseSettings.FileFormat == AFileSettingsBase::Binary)
     {
         char header;
-        *inStream >> header;
-
-        if (inStream->eof())
+        if (!inStream->get(header))
         {
-            EventEndReached = true;
-            return false;
-        }
-        if (inStream->bad())
-        {
-            AErrorHub::addError("Error reading input stream");
+            if (inStream->eof() && !inStream->bad())
+                EventEndReached = true;
+            else
+                AErrorHub::addError("Error reading input stream");
             return false;
         }
 
         if (header == (char)0xFF)
+        {
+            ReadingEvent = true;
             return record.readBinary(*inStream);
+        }
         if (header == (char)0xEE)
         {
             EventEndReached = true;
@@ -333,66 +328,103 @@ bool AFileHandlerBase::readNextRecordSameEvent(ADataIOBase & record)
     }
 }
 
-static int tmpInt;
-void AFileHandlerBase::skipToNextEventRecord()
+bool AFileHandlerBase::hasNextEventHeader() const
 {
+    if (!EventEndReached) return false;
     if (BaseSettings.FileFormat == AFileSettingsBase::Binary)
-        inStream->read((char*)&tmpInt, sizeof(int)); // cannot use DepoHandler->processEventHeader() as it will override CurrentEvent
+        return !inStream->eof();
+    return LineText.startsWith('#');
+}
+
+bool AFileHandlerBase::readConsecutiveEventHeader()
+{
+    const int previous = CurrentEvent;
+    if (!processEventHeader()) return false;
+    if (previous == std::numeric_limits<int>::max() || CurrentEvent != previous + 1)
+    {
+        AErrorHub::addQError(QString("Non-consecutive %1 event numbers: %2 followed by %3")
+                            .arg(FileType).arg(previous).arg(CurrentEvent));
+        return false;
+    }
+    return true;
+}
+
+bool AFileHandlerBase::finishEvent(bool expectNext)
+{
+    if (AErrorHub::isError()) return false;
+    if (!EventEndReached)
+    {
+        AErrorHub::addQError(QString("Incomplete %1 event %2").arg(FileType).arg(CurrentEvent));
+        return false;
+    }
+
+    const bool next = hasNextEventHeader();
+    if (expectNext != next)
+    {
+        AErrorHub::addQError(QString("%1 in %2 file after event %3")
+                            .arg(expectNext ? "Premature end of input" : "Unexpected extra event")
+                            .arg(FileType).arg(CurrentEvent));
+        return false;
+    }
+    return !next || readConsecutiveEventHeader();
 }
 
 bool AFileHandlerBase::copyToFileBuffered(int fromEvent, int toEvent, const QString & fileName, ADataIOBase & buffer)
 {
-    //qDebug() << "!!!----->" << fromEvent << toEvent;
-    bool ok = gotoEvent(fromEvent);
-    if (!ok)
+    if (fromEvent < 0 || toEvent <= fromEvent || toEvent > BaseSettings.NumEvents)
     {
-        AErrorHub::addQError( QString("Bad start event index in depo file copy procedure: ").arg(fromEvent) );
+        AErrorHub::addError("Invalid input event range");
         return false;
     }
+    if (!gotoEvent(fromEvent)) return false;
 
     if (BaseSettings.FileFormat == AFileSettingsBase::Binary)
     {
-        //AErrorHub::addError("Binary depo not yet implemented"); return false;
         std::ofstream OutStream(fileName.toLatin1().data(), std::ios::out | std::ios::binary);
         if (!OutStream.is_open())
         {
-            AErrorHub::addQError( QString("Cannot open binary depo output file: " + fileName) );
+            AErrorHub::addQError(QString("Cannot open binary %1 output file: %2").arg(FileType, fileName));
             return false;
         }
 
-        //int tmpInt;
-        do
+        for (int event = fromEvent; event < toEvent; ++event)
         {
             OutStream << char(0xEE);
             OutStream.write((char*)&CurrentEvent, sizeof(int));
             while (readNextRecordSameEvent(buffer))
                 buffer.writeBinary(OutStream);
-            //inStream->read((char*)&tmpInt, sizeof(int)); // cannot use processEventHeader() as it will override local CurrentEvent
-            skipToNextEventRecord();
-            CurrentEvent++;
-            acknowledgeNextEvent();
+            if (!finishEvent(event + 1 < BaseSettings.NumEvents)) return false;
         }
-        while (CurrentEvent != toEvent && !atEnd());
+        OutStream.close();
+        if (OutStream.fail())
+        {
+            AErrorHub::addQError("Cannot write input partition: " + fileName);
+            return false;
+        }
     }
     else
     {
         QFile OutFile(fileName);
         if (!OutFile.open(QIODevice::WriteOnly | QFile::Text))
         {
-            AErrorHub::addQError( QString("Cannot open depo output file: " + fileName) );
+            AErrorHub::addQError(QString("Cannot open %1 output file: %2").arg(FileType, fileName));
             return false;
         }
         QTextStream OutStream(&OutFile);
 
-        do
+        for (int event = fromEvent; event < toEvent; ++event)
         {
             OutStream << '#' << CurrentEvent << '\n';
             while (readNextRecordSameEvent(buffer))
                 buffer.writeAscii(OutStream);
-            CurrentEvent++;
-            acknowledgeNextEvent();
+            if (!finishEvent(event + 1 < BaseSettings.NumEvents)) return false;
         }
-        while (CurrentEvent != toEvent);
+        OutStream.flush();
+        if (OutStream.status() != QTextStream::Ok || !OutFile.flush())
+        {
+            AErrorHub::addQError("Cannot write input partition: " + fileName);
+            return false;
+        }
     }
 
     return true;
@@ -400,31 +432,24 @@ bool AFileHandlerBase::copyToFileBuffered(int fromEvent, int toEvent, const QStr
 
 QString AFileHandlerBase::preview(ADataIOBase & buffer, int numLines)
 {
-    bool ok = init();
-    if (!ok) return AErrorHub::getQError();
+    if (!init()) return AErrorHub::getQError();
 
     QString text;
-
-    //int tmpInt;
     while (numLines > 0)
     {
         text += "#" + QString::number(CurrentEvent) + "\n";
-        numLines--;
+        if (--numLines == 0) break;
 
         while (readNextRecordSameEvent(buffer))
         {
             buffer.print(text);
-            numLines--;
-            if (numLines < 0) break;
+            if (--numLines == 0) return text;
         }
-        acknowledgeNextEvent();
-        //if (BaseSettings.FileFormat == AFileSettingsBase::Binary) inStream->read((char*)&tmpInt, sizeof(int)); // cannot use processEventHeader() as it will override local CurrentEvent
-        skipToNextEventRecord();
-        CurrentEvent++;
 
-        if (atEnd()) break;
+        const bool next = hasNextEventHeader();
+        if (!finishEvent(next)) return AErrorHub::getQError();
+        if (!next) break;
     }
-
     return text;
 }
 
@@ -452,7 +477,7 @@ bool AFileHandlerBase::processEventHeader()
     if (BaseSettings.FileFormat == AFileSettingsBase::Binary)
     {
         inStream->read((char*)&CurrentEvent, sizeof(int));
-        if (inStream->bad())
+        if (inStream->fail())
         {
             BaseSettings.FileFormat = AFileSettingsBase::Invalid;
             AErrorHub::addQError( QString("Bad format of binary %0 input file: %1").arg(FileType, BaseSettings.FileName) );
@@ -472,6 +497,13 @@ bool AFileHandlerBase::processEventHeader()
         }
     }
 
+    if (CurrentEvent < 0)
+    {
+        AErrorHub::addQError(QString("Negative %1 event number: %2").arg(FileType).arg(CurrentEvent));
+        BaseSettings.FileFormat = AFileSettingsBase::Invalid;
+        return false;
+    }
     ReadingEvent = false;
+    EventEndReached = false;
     return true;
 }

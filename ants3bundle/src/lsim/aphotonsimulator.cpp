@@ -401,7 +401,7 @@ void APhotonSimulator::setupFromDepo()
 {
     SimSet.DepoSet.FileName = WorkingDir + '/' + SimSet.DepoSet.FileName;
     DepoHandler = new ADepositionFileHandler(SimSet.DepoSet);
-    bool ok = DepoHandler->init();
+    bool ok = DepoHandler->init(SimSet.RunSet.EventFrom);
     if (!ok) terminate(AErrorHub::getQError());
 
     S1Gen = new AS1Generator(*PhotonGenerator, *Tracer, *Event);
@@ -434,13 +434,8 @@ void APhotonSimulator::simulateFromDepo()
                           .arg(CurrentEvent).arg(depoRec.MatIndex).arg(QString::fromLatin1(error.what())));
             }
         }
-        if (AErrorHub::isError()) terminate(AErrorHub::getQError());
-
-        DepoHandler->acknowledgeNextEvent();
-        DepoHandler->skipToNextEventRecord();
-        if (AErrorHub::isError()) terminate(AErrorHub::getQError());
-
-        // !!!*** is end of file reached when it should not yet?
+        if (!DepoHandler->finishEvent(CurrentEvent + 1 < SimSet.RunSet.EventTo))
+            terminate(AErrorHub::getQError());
 
         doAfterEvent();
     }
@@ -454,7 +449,7 @@ void APhotonSimulator::setupIndividualPhotons()
 {
     SimSet.PhotFileSet.FileName = WorkingDir + '/' + SimSet.PhotFileSet.FileName;
     PhotFileHandler = new APhotonFileHandler(SimSet.PhotFileSet);
-    bool ok = PhotFileHandler->init();
+    bool ok = PhotFileHandler->init(SimSet.RunSet.EventFrom);
     if (!ok) terminate(AErrorHub::getQError());
 }
 
@@ -467,7 +462,8 @@ void APhotonSimulator::simulateIndividualPhotons()
         APhoton phot;
         while (PhotFileHandler->readNextRecordSameEvent(phot))
             Tracer->tracePhoton(phot);
-        PhotFileHandler->acknowledgeNextEvent();  // !!!*** is end of file reached when it should not yet?
+        if (!PhotFileHandler->finishEvent(CurrentEvent + 1 < SimSet.RunSet.EventTo))
+            terminate(AErrorHub::getQError());
 
         doAfterEvent();
     }
@@ -637,10 +633,8 @@ bool APhotonSimulator::simulateBombsFromFile()
     nfs.FileName = WorkingDir + '/' + nfs.FileName;
 
     APhotonBombFileHandler fh(nfs);
-    bool ok = fh.init();
-    if (!ok) return false;
-    ok = fh.gotoEvent(SimSet.RunSet.EventFrom);
-    if (!ok) return false;
+    if (!fh.init(SimSet.RunSet.EventFrom))
+        terminate(AErrorHub::getQError());
 
     ANodeRecord node;
     EventsDone = 0;
@@ -652,9 +646,9 @@ bool APhotonSimulator::simulateBombsFromFile()
             const bool overrideNumPhot = (node.NumPhot == -1);
             simulatePhotonBomb(node, overrideNumPhot);
         }
+        if (!fh.finishEvent(CurrentEvent + 1 < SimSet.RunSet.EventTo))
+            terminate(AErrorHub::getQError());
         doAfterEvent();
-
-        fh.acknowledgeNextEvent();
     }
 
     return true;

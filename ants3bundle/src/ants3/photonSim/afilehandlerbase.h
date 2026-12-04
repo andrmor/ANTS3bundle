@@ -23,7 +23,7 @@ public:
 
     bool collectStatistics(); // uses virtual fillStatisticsForCurrentEvent()
 
-    bool init();
+    bool init(int expectedFirstEvent = -1);
     bool isInitialized() const;
 
     bool gotoEvent(int iEvent);
@@ -31,7 +31,7 @@ public:
 
     bool readNextRecordSameEvent(ADataIOBase & record); // returns false if event ended
     void acknowledgeNextEvent() {EventEndReached = false;}
-    void skipToNextEventRecord(); // not needed for ascii; for binary dummy-read event index
+    bool finishEvent(bool expectNext); // validate boundary and consume the next header, if expected
 
     bool copyToFileBuffered(int fromEvent, int toEvent, const QString & fileName, ADataIOBase & buffer);
 
@@ -64,6 +64,8 @@ protected:
 
     void clearResources();
     bool processEventHeader();
+    bool readConsecutiveEventHeader();
+    bool hasNextEventHeader() const;
 
 };
 

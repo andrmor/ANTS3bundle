@@ -444,7 +444,7 @@ bool APhotonSimManager::configureSimulation(const std::vector<AFarmNodeRecord> &
     if (ptr)
     {
         InFileHandler = std::unique_ptr<AFileHandlerBase>(ptr);
-        if (!InFileHandler->init()) return false;
+        if (!InFileHandler->init(0)) return false;
     }
 
     ARandomHub & RandomHub = ARandomHub::getInstance();
