@@ -26,6 +26,13 @@ bool ASensorSignalArray::readAscii(QString & line)
     return true;
 }
 
+void ASensorSignalArray::writeBinary(std::ofstream & stream) const
+{
+    stream.put(static_cast<char>(0xFF));
+    if (!Signals.empty())
+        stream.write(reinterpret_cast<const char *>(Signals.data()), Signals.size() * sizeof(float));
+}
+
 bool ASensorSignalArray::readBinary(std::ifstream &stream)
 {
     const size_t num = Signals.size();

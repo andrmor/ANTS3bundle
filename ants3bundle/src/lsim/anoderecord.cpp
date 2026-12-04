@@ -41,6 +41,14 @@ bool ANodeRecord::readAscii(QString & line)
     return true;
 }
 
+void ANodeRecord::writeBinary(std::ofstream & stream) const
+{
+    stream.put(static_cast<char>(0xFF));
+    stream.write(reinterpret_cast<const char *>(R), 3 * sizeof(double));
+    stream.write(reinterpret_cast<const char *>(&Time), sizeof(double));
+    stream.write(reinterpret_cast<const char *>(&NumPhot), sizeof(int));
+}
+
 bool ANodeRecord::readBinary(std::ifstream & stream)
 {
     stream.read((char*)&R[0],    sizeof(double));

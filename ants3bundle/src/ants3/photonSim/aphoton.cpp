@@ -103,6 +103,15 @@ bool APhoton::readAscii(QString & line)
     return true;
 }
 
+void APhoton::writeBinary(std::ofstream & stream) const
+{
+    stream.put(static_cast<char>(0xFF));
+    stream.write(reinterpret_cast<const char *>(r), 3 * sizeof(double));
+    stream.write(reinterpret_cast<const char *>(v), 3 * sizeof(double));
+    stream.write(reinterpret_cast<const char *>(&time), sizeof(double));
+    stream.write(reinterpret_cast<const char *>(&waveIndex), sizeof(int));
+}
+
 bool APhoton::readBinary(std::ifstream & stream)
 {
     stream.read((char*)&r[0],      sizeof(double));
