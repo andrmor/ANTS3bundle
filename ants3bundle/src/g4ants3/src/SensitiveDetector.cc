@@ -5,6 +5,7 @@
 
 #include <sstream>
 #include <iomanip>
+#include <cmath>
 
 #include "G4Step.hh"
 #include "G4ThreeVector.hh"
@@ -51,8 +52,11 @@ DepositionSensitiveDetector::~DepositionSensitiveDetector() {}
 
 G4bool DepositionSensitiveDetector::ProcessHits(G4Step* aStep, G4TouchableHistory*)
 {  
-    G4double edep = aStep->GetTotalEnergyDeposit()/keV;
-    if (edep == 0.0) return false;
+    const G4double edepRaw = aStep->GetTotalEnergyDeposit();
+    // Discard subnormal Geant4 depositions before unit conversion.
+    if (edepRaw == 0.0 || std::fpclassify(edepRaw) == FP_SUBNORMAL) return false;
+
+    const G4double edep = edepRaw / keV;
 
     SessionManager & SM = SessionManager::getInstance();
 
