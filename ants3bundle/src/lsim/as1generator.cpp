@@ -39,12 +39,12 @@ void AS1Generator::generate(ADepoRecord & rec)
 
     APhoton photon;
     for (int i = 0; i < 3; i++) photon.r[i] = rec.Pos[i];
-    photon.time = rec.Time;  // can be adjusted by PhotonGenerator!
 
     for (int iPhot = 0; iPhot < numPhotons; iPhot++)
     {
         PhotonGenerator.generateDirection(photon);
         PhotonGenerator.generateWave(photon, rec.MatIndex);
+        photon.time = rec.Time;
         PhotonGenerator.generateTime(photon, rec.MatIndex);
 
         PhotonTracer.tracePhoton(photon);
