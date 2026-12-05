@@ -210,6 +210,33 @@
     </layout>
    </item>
    <item>
+    <layout class="QHBoxLayout" name="horizontalLayoutInteractionLogger">
+     <item>
+      <widget class="QCheckBox" name="cbInteractionLogger">
+       <property name="text"><string>Interaction Logger</string></property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="labInteractionLog">
+       <property name="text"><string>InteractionLog.dat</string></property>
+       <property name="textFormat"><enum>Qt::TextFormat::PlainText</enum></property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="spacerInteractionLogger">
+       <property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property>
+       <property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pbConfigureInteractionLogger">
+       <property name="text"><string>Configure...</string></property>
+       <property name="autoDefault"><bool>false</bool></property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
     <widget class="Line" name="line_4">
      <property name="orientation">
       <enum>Qt::Orientation::Horizontal</enum>

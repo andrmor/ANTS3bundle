@@ -2,8 +2,8 @@
 #define APARTICLESIMOUTPUTDIALOG_H
 
 #include <QDialog>
+#include "aparticlerunsettings.h"
 
-class AParticleRunSettings;
 
 namespace Ui {
 class AParticleSimOutputDialog;
@@ -25,9 +25,11 @@ private slots:
     void on_pbChangeDir_customContextMenuRequested(const QPoint &pos);
 
     void on_pbSetDefaultDir_clicked();
+    void on_pbConfigureInteractionLogger_clicked();
 
 private:
     AParticleRunSettings & RunSet;
+    AInteractionLoggerSettings InteractionDraft;
 
     Ui::AParticleSimOutputDialog * ui = nullptr;
 };
