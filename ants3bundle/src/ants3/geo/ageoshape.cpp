@@ -3039,12 +3039,23 @@ void AGeoArb8::readFromJson(const QJsonObject &json)
         Vertices[i].second = el[1].toDouble();
     }
 
-    QJsonArray strAr = json["StrVertices"].toArray();
-    for (int i=0; i<8; i++)
+    if (json.contains("StrVertices"))
     {
-        QJsonArray el = strAr[i].toArray();
-        strVertices[i].first  = el[0].toString();
-        strVertices[i].second = el[1].toString();
+        QJsonArray strAr = json["StrVertices"].toArray();
+        for (int i=0; i<8; i++)
+        {
+            QJsonArray el = strAr[i].toArray();
+            strVertices[i].first  = el[0].toString();
+            strVertices[i].second = el[1].toString();
+        }
+    }
+    else
+    {
+        for (auto & vertex : strVertices)
+        {
+            vertex.first.clear();
+            vertex.second.clear();
+        }
     }
 }
 

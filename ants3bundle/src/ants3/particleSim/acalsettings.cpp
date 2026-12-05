@@ -289,9 +289,9 @@ void ACalorimeterProperties::readFromJson(const QJsonObject & json)
         }
     }
 
-    jstools::parseJson(json, "strEventDepoBins", strEventDepoBins);
-    jstools::parseJson(json, "strEventDepoFrom", strEventDepoFrom);
-    jstools::parseJson(json, "strEventDepoTo",   strEventDepoTo);
+    if (!jstools::parseJson(json, "strEventDepoBins", strEventDepoBins)) strEventDepoBins.clear();
+    if (!jstools::parseJson(json, "strEventDepoFrom", strEventDepoFrom)) strEventDepoFrom.clear();
+    if (!jstools::parseJson(json, "strEventDepoTo",   strEventDepoTo))   strEventDepoTo.clear();
 }
 #endif
 

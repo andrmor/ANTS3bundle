@@ -373,6 +373,7 @@ QString ASingleSettings::readFromJson(const QJsonObject & json)
         else return "Error in single photon bomb position data (double)";
     }
 
+    if (json.contains("PositionStr"))
     {
         QJsonArray ar;
         bool ok = jstools::parseJson(json, "PositionStr", ar);
@@ -380,6 +381,8 @@ QString ASingleSettings::readFromJson(const QJsonObject & json)
             for (int i = 0; i < 3 ; i++) PositionStr[i] = ar[i].toString();
         else return "Error in single photon bomb position data (string)";
     }
+    else
+        for (int i = 0; i < 3; i++) PositionStr[i].clear();
     return "";
 }
 
