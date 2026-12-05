@@ -48,6 +48,160 @@ void ASaveParticlesSettings::readFromJson(const QJsonObject & json)
 
 // ---
 
+#include <cmath>
+#include <limits>
+
+void AInteractionLoggerSettings::clear()
+{
+    *this = AInteractionLoggerSettings();
+}
+
+std::string AInteractionLoggerSettings::validate() const
+{
+    if (!Enabled) return "";
+    if (!ParseError.empty()) return ParseError;
+    if (FileName.empty()) return "Interaction Logger: empty output filename";
+    if (!Primary && !Secondary) return "Interaction Logger: neither primary nor secondary particles selected";
+    if (Processes.empty()) return "Interaction Logger: empty process selection";
+    for (const auto & p : Processes)
+    {
+        if (p.Mode == ProcessSelection::ByName && p.Name.empty()) return "Interaction Logger: empty process name";
+        if (p.Mode != ProcessSelection::ByName && p.Mode != ProcessSelection::ByType) return "Interaction Logger: invalid process selection mode";
+    }
+    for (const auto & p : Particles)
+        if (p.empty()) return "Interaction Logger: empty particle name";
+    for (const auto & v : Volumes)
+    {
+        const std::string s = (!v.empty() && v.front() == '+') ? v.substr(1) : v;
+        if (s.empty() ||
+            (s.find('*') != std::string::npos && s.find('*') != s.size()-1))
+            return "Interaction Logger: invalid volume selector: " + v;
+    }
+    return "";
+}
+
+#ifndef JSON11
+void AInteractionLoggerSettings::writeToJson(QJsonObject & json) const
+{
+    json["Enabled"] = Enabled;
+    json["FileName"] = QString(FileName.data());
+    json["Primary"] = Primary;
+    json["Secondary"] = Secondary;
+    QJsonArray particles, volumes, processes;
+    for (const auto & p : Particles) particles.append(QString(p.data()));
+    for (const auto & v : Volumes) volumes.append(QString(v.data()));
+    for (const auto & p : Processes)
+    {
+        QJsonObject js;
+        if (p.Mode == ProcessSelection::ByType) js["ByType"] = p.Subtype;
+        else js["ByName"] = QString(p.Name.data());
+        processes.append(js);
+    }
+    json["Particles"] = particles;
+    json["Volumes"] = volumes;
+    // Keep valid entries even if another field was malformed. A malformed record
+    // remains invalid on reload instead of silently turning into a valid selection.
+    if (!ParseError.empty()) processes.append(QJsonObject());
+    json["Processes"] = processes;
+}
+#endif
+
+#ifdef JSON11
+void AInteractionLoggerSettings::readFromJson(const json11::Json::object & json)
+#else
+void AInteractionLoggerSettings::readFromJson(const QJsonObject & json)
+#endif
+{
+    clear();
+#ifdef JSON11
+    const json11::Json obj(json);
+    auto get = [&obj](const char * k) { return obj[k]; };
+    auto has = [&json](const char * k) { return json.count(k) != 0; };
+    auto isBool = [](const json11::Json & v) { return v.is_bool(); };
+    auto isString = [](const json11::Json & v) { return v.is_string(); };
+    auto isArray = [](const json11::Json & v) { return v.is_array(); };
+    auto isObject = [](const json11::Json & v) { return v.is_object(); };
+    auto isNumber = [](const json11::Json & v) { return v.is_number(); };
+    auto asString = [](const json11::Json & v) { return v.string_value(); };
+    auto asArray = [](const json11::Json & v) { return v.array_items(); };
+    auto asBool = [](const json11::Json & v) { return v.bool_value(); };
+    auto asNumber = [](const json11::Json & v) { return v.number_value(); };
+    auto member = [](const json11::Json & v, const char * k) { return v[k]; };
+    auto contains = [](const json11::Json & v, const char * k) { return v.object_items().count(k) != 0; };
+#else
+    auto get = [&json](const char * k) { return json.value(QString::fromLatin1(k)); };
+    auto has = [&json](const char * k) { return json.contains(QString::fromLatin1(k)); };
+    auto isBool = [](const QJsonValue & v) { return v.isBool(); };
+    auto isString = [](const QJsonValue & v) { return v.isString(); };
+    auto isArray = [](const QJsonValue & v) { return v.isArray(); };
+    auto isObject = [](const QJsonValue & v) { return v.isObject(); };
+    auto isNumber = [](const QJsonValue & v) { return v.isDouble(); };
+    auto asString = [](const QJsonValue & v) { return v.toString().toLatin1().toStdString(); };
+    auto asArray = [](const QJsonValue & v) { return v.toArray(); };
+    auto asBool = [](const QJsonValue & v) { return v.toBool(); };
+    auto asNumber = [](const QJsonValue & v) { return v.toDouble(); };
+    auto member = [](const QJsonValue & v, const char * k) { return v.toObject().value(QString::fromLatin1(k)); };
+    auto contains = [](const QJsonValue & v, const char * k) { return v.toObject().contains(QString::fromLatin1(k)); };
+#endif
+    auto bad = [this](const char * field) { if (ParseError.empty()) ParseError = std::string("Interaction Logger: invalid JSON field ") + field; };
+    auto readBool = [&](const char * k, bool & target)
+    {
+        if (!has(k)) return;
+        const auto v = get(k);
+        if (isBool(v)) target = asBool(v); else bad(k);
+    };
+    readBool("Enabled", Enabled);
+    readBool("Primary", Primary);
+    readBool("Secondary", Secondary);
+    if (has("FileName"))
+    {
+        const auto v = get("FileName");
+        if (isString(v)) FileName = asString(v); else bad("FileName");
+    }
+    auto readStrings = [&](const char * k, std::vector<std::string> & target)
+    {
+        if (!has(k)) return;
+        const auto v = get(k);
+        if (!isArray(v)) { bad(k); return; }
+        for (const auto & e : asArray(v))
+            if (isString(e)) target.push_back(asString(e)); else bad(k);
+    };
+    readStrings("Particles", Particles);
+    readStrings("Volumes", Volumes);
+    if (has("Processes"))
+    {
+        const auto v = get("Processes");
+        if (!isArray(v)) bad("Processes");
+        else for (const auto & e : asArray(v))
+        {
+            if (!isObject(e)) { bad("Processes"); continue; }
+            const bool byType = contains(e, "ByType");
+            const bool byName = contains(e, "ByName");
+            if (byType == byName) { bad("Processes"); continue; }
+            ProcessSelection p;
+            if (byType)
+            {
+                const auto n = member(e, "ByType");
+                const double d = asNumber(n);
+                if (!isNumber(n) || !std::isfinite(d) || std::floor(d) != d ||
+                    d < std::numeric_limits<int>::min() || d > std::numeric_limits<int>::max())
+                { bad("Processes.ByType"); continue; }
+                p.Subtype = static_cast<int>(d);
+            }
+            else
+            {
+                const auto n = member(e, "ByName");
+                if (!isString(n)) { bad("Processes.ByName"); continue; }
+                p.Mode = ProcessSelection::ByName;
+                p.Name = asString(n);
+            }
+            Processes.push_back(p);
+        }
+    }
+}
+
+// ---
+
 #ifndef JSON11
 void AMaterialTransferRecord::writeToJson(QJsonObject & json) const
 {
@@ -126,6 +280,10 @@ void AParticleRunSettings::writeToJson(QJsonObject & json, bool includeG4ants3Se
     QJsonObject sjs;
         SaveSettings.writeToJson(sjs);
     json["SaveParticles"] = sjs;
+
+    QJsonObject ijs;
+    InteractionLogger.writeToJson(ijs);
+    json["InteractionLogger"] = ijs;
 
     QJsonObject mjs;
         MonitorSettings.writeToJson(mjs, includeG4ants3Set);
@@ -228,6 +386,16 @@ void AParticleRunSettings::readFromJson(const QJsonObject & json)
     jstools::parseJson(json, "SaveParticles", sjs);
     SaveSettings.readFromJson(sjs);
 
+    {
+#ifdef JSON11
+        json11::Json::object js;
+#else
+        QJsonObject js;
+#endif
+        jstools::parseJson(json, "InteractionLogger", js);
+        InteractionLogger.readFromJson(js);
+    }
+
 #ifdef JSON11
     json11::Json::object mjs;
 #else
@@ -307,6 +475,7 @@ void AParticleRunSettings::clear()
     SaveDepositionIncludeScintillators = true;
 
     SaveSettings.clear();
+    InteractionLogger.clear();
 
     MonitorSettings.clear();
 

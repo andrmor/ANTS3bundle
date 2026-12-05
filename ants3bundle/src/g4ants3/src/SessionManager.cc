@@ -1,4 +1,5 @@
 #include "SessionManager.hh"
+#include "AInteractionLogger.hh"
 #include "arandomg4hub.h"
 #include "asourceparticlegenerator.h"
 #include "afileparticlegenerator.h"
@@ -36,6 +37,7 @@ SessionManager::SessionManager()
 
 SessionManager::~SessionManager()
 {
+    delete InteractionLogger;
     delete outStreamExit;
     delete outStreamDeposition;
     delete outStreamCalorimeterLog;
@@ -70,6 +72,13 @@ void SessionManager::startSession()
     executeAdditionalCommands();
 
     if (Settings.RunSet.SaveSettings.Enabled) findExitVolume();
+
+    if (Settings.RunSet.InteractionLogger.Enabled)
+    {
+        InteractionLogger = new AInteractionLogger;
+        const auto error = InteractionLogger->initialize(Settings.RunSet.InteractionLogger, WorkingDir, bBinaryOutput, Settings.RunSet.AsciiPrecision);
+        if (!error.empty()) terminateSession(error);
+    }
 
     if (Settings.G4Set.UseNCrystal)
 #ifdef ANTS3_NCRYSTAL
@@ -121,6 +130,8 @@ void SessionManager::terminateSession(const std::string & ReturnMessage)
 
 void SessionManager::endSession()
 {
+    if (InteractionLogger && !InteractionLogger->finish())
+        terminateSession("Interaction Logger: failed to complete output file");
     bError = false;
     ErrorMessage.clear();
 
@@ -524,8 +535,15 @@ void SessionManager::configureAcolinearitySimulation(G4VModularPhysicsList * phy
     G4AutoDelete::Register(mod);
 }
 
+void SessionManager::logInteraction(const G4Step * step)
+{
+    if (InteractionLogger) InteractionLogger->record(step);
+}
+
 void SessionManager::writeNewEventMarker()
 {
+    bStoppedOnMonitor = false;
+    if (InteractionLogger) InteractionLogger->newEvent(CurrentEvent);
     std::string EventId = "#" + std::to_string(CurrentEvent);
 
     if (outStreamDeposition)
@@ -865,6 +883,9 @@ void SessionManager::readConfig(const std::string & workingDir, const std::strin
         terminateSession("File name for deposition output not provided");
     if (Settings.RunSet.SaveTrackingHistory && Settings.RunSet.FileNameTrackingHistory.empty())
         terminateSession("File name for tracking history output not provided");
+
+    const auto interactionError = Settings.RunSet.InteractionLogger.validate();
+    if (!interactionError.empty()) terminateSession(interactionError);
 
     std::cout << "GUI mode? " << Settings.RunSet.GuiMode << '\n';
     std::cout << "Random generator seed: " << Settings.RunSet.Seed << '\n';

@@ -76,13 +76,14 @@ void SteppingAction::UserSteppingAction(const G4Step *step)
                 step->GetTrack()->SetUserInformation(new G4VUserTrackInformation()); // owned by track!
         }
 
-    if (!SM.Settings.RunSet.SaveTrackingHistory) return; // the rest is only to record telemetry!
-
     if (SM.bStoppedOnMonitor) // bug fix for Geant4 - have to be removed when it is fixed! Currently track has one more step after kill
     {
         SM.bStoppedOnMonitor = false;
         return;
     }
+
+    if (SM.Settings.RunSet.InteractionLogger.Enabled) SM.logInteraction(step);
+    if (!SM.Settings.RunSet.SaveTrackingHistory) return;
 
     const G4VProcess * proc = step->GetPostStepPoint()->GetProcessDefinedStep();
 

@@ -36,6 +36,37 @@ public:
 #endif
 };
 
+class AInteractionLoggerSettings
+{
+public:
+    struct ProcessSelection
+    {
+        enum EMode { ByType, ByName };
+        EMode Mode = ByType;
+        int Subtype = 0;
+        std::string Name;
+    };
+
+    bool Enabled = false;
+    std::string FileName = "InteractionLog.dat";
+    std::vector<std::string> Particles;
+    std::vector<std::string> Volumes;
+    bool Primary = true;
+    bool Secondary = true;
+    std::vector<ProcessSelection> Processes;
+
+    std::string validate() const;
+    void clear();
+#ifdef JSON11
+    void readFromJson(const json11::Json::object & json);
+#else
+    void writeToJson(QJsonObject & json) const;
+    void readFromJson(const QJsonObject & json);
+#endif
+private:
+    std::string ParseError;
+};
+
 // Material record transferred from ants3 to g4ants3; the position in AParticleRunSettings::Materials is the ants3 material index
 class AMaterialTransferRecord
 {
@@ -81,6 +112,7 @@ public:
     std::vector<std::string> SaveDepositionScintVolumes;  // filled automatically
 
     ASaveParticlesSettings SaveSettings;
+    AInteractionLoggerSettings InteractionLogger;
 
     AMonitorSettings MonitorSettings;  // also contains settings which are only initialized during g4anst3 export!
 

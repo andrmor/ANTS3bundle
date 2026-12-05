@@ -563,10 +563,9 @@ G4bool AnalyzerSensitiveDetector::ProcessHits(G4Step * step, G4TouchableHistory 
             SM.saveTrackRecord("AnalyzerStop",
                                pos, preStepPoint->GetGlobalTime()/ns,
                                kinE, 0);
-            // bug in Geant4.10.5.1? Tracking reports one more step - transportation from the monitor to the next volume
-            //the next is the fix:
-            SM.bStoppedOnMonitor = true;
         }
+        // Suppress the step completed after the entrance/creation kill, for both logs.
+        SM.bStoppedOnMonitor = true;
         return false;
     }
 

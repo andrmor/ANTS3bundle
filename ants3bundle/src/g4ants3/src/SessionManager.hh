@@ -16,6 +16,8 @@
 
 class G4ParticleDefinition;
 class G4StepPoint;
+class G4Step;
+class AInteractionLogger;
 class MonitorSensitiveDetectorWrapper;
 class CalorimeterSensitiveDetectorWrapper;
 class AnalyzerSensitiveDetector;
@@ -81,6 +83,7 @@ class SessionManager
         G4Material * findMaterialByAntsName(const std::string & antsName) const; // returns nullptr if not found
 
         void writeNewEventMarker();
+        void logInteraction(const G4Step * step);
 
         void saveDepoRecord(const std::string & pName, int iMat, double edep, double * pos, double time, int copyNumber);
 
@@ -149,6 +152,7 @@ private:
         void reportUnknownMaterial(const G4Material * material); // terminates the session
 
     private:
+        AInteractionLogger * InteractionLogger = nullptr;
         std::ofstream * outStreamDeposition     = nullptr;
         std::ofstream * outStreamCalorimeterLog = nullptr;
         std::ofstream * outStreamHistory        = nullptr;

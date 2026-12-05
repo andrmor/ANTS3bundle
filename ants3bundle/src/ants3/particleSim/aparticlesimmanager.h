@@ -52,6 +52,7 @@ signals:
 
 private:
     AFileMerger HistoryFileMerger;
+    AFileMerger InteractionFileMerger;
     AFileMerger ParticlesFileMerger;
     AFileMerger DepositionFileMerger;
     AFileMerger CalorimeterLogFileMerger;

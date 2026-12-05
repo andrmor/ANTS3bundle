@@ -22,7 +22,7 @@ void ActionInitialization::Build() const
 
     //SetUserAction(new StackingAction);
 
-    if (SM.Settings.RunSet.SaveTrackingHistory || SM.bMonitorsRequireSteppingAction || SM.Settings.RunSet.SaveSettings.Enabled)
+    if (SM.Settings.RunSet.SaveTrackingHistory || SM.bMonitorsRequireSteppingAction || SM.Settings.RunSet.SaveSettings.Enabled || SM.Settings.RunSet.InteractionLogger.Enabled)
         SetUserAction(new SteppingAction);
 
     if (SM.Settings.RunSet.SaveTrackingHistory)

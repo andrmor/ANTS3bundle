@@ -148,6 +148,7 @@ void addNames(const AParticleRunSettings & settings)
 
     std::vector<QString> fileNames;
     fileNames.push_back(OutputDir + '/' + settings.FileNameTrackingHistory.data());
+    fileNames.push_back(OutputDir + '/' + settings.InteractionLogger.FileName.data());
     fileNames.push_back(OutputDir + '/' + settings.FileNameDeposition.data());
     fileNames.push_back(OutputDir + '/' + settings.SaveSettings.FileName.data());
     fileNames.push_back(OutputDir + '/' + settings.MonitorSettings.FileName.data());
@@ -180,6 +181,17 @@ void AParticleSimManager::doPreSimChecks()
     //err = Geometry.checkVolumesExist(SimSet.G4Set.SensitiveVolumes);
     err = Geometry.checkVolumesExist(SimSet.RunSet.SaveDepositionVolumes);
     if (!err.isEmpty()) AErrorHub::addError(err.toLatin1().data());
+
+    const auto & logger = SimSet.RunSet.InteractionLogger;
+    const auto error = logger.validate();
+    if (!error.empty()) AErrorHub::addError(error);
+    else if (logger.Enabled)
+    {
+        auto volumes = logger.Volumes;
+        for (auto & v : volumes) if (v.front() == '+') v.erase(0, 1);
+        err = Geometry.checkVolumesExist(volumes);
+        if (!err.isEmpty()) AErrorHub::addError("Interaction Logger: " + err.toStdString());
+    }
 }
 
 #include "amaterialhub.h"
@@ -216,6 +228,7 @@ bool AParticleSimManager::configureSimulation(const std::vector<AFarmNodeRecord>
     configureScintillators();
 
     HistoryFileMerger.clear();
+    InteractionFileMerger.clear();
     DepositionFileMerger.clear();
     CalorimeterLogFileMerger.clear();
     ParticlesFileMerger.clear();
@@ -275,6 +288,14 @@ bool AParticleSimManager::configureSimulation(const std::vector<AFarmNodeRecord>
                 WorkSet.RunSet.FileNameTrackingHistory = fileName.toLatin1().data();
                 Worker.OutputFiles.push_back(fileName);
                 HistoryFileMerger.add(ExchangeDir + '/' + fileName);
+            }
+
+            if (SimSet.RunSet.InteractionLogger.Enabled)
+            {
+                const QString fileName = QString("interactions-%0").arg(iProcess);
+                WorkSet.RunSet.InteractionLogger.FileName = fileName.toLatin1().data();
+                Worker.OutputFiles.push_back(fileName);
+                InteractionFileMerger.add(ExchangeDir + '/' + fileName);
             }
 
             if (SimSet.RunSet.SaveDeposition)
@@ -483,6 +504,9 @@ void AParticleSimManager::mergeOutput(bool binary)
 
     if (SimSet.RunSet.SaveTrackingHistory)
         HistoryFileMerger.mergeToFile(OutputDir + '/' + SimSet.RunSet.FileNameTrackingHistory.data(), binary);
+
+    if (SimSet.RunSet.InteractionLogger.Enabled)
+        InteractionFileMerger.mergeToFile(OutputDir + '/' + SimSet.RunSet.InteractionLogger.FileName.data(), binary);
 
     if (SimSet.RunSet.SaveDeposition)
         DepositionFileMerger.mergeToFile(OutputDir + '/' + SimSet.RunSet.FileNameDeposition.data(), binary);

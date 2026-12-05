@@ -62,6 +62,7 @@ SOURCES += \
         ../ants3/tools/avector.cpp \
         src/AcollinearGammaModel.cc \
         src/ActionInitialization.cc \
+        src/AInteractionLogger.cc \
         src/DetectorConstruction.cc \
         src/EventAction.cc \
         src/PenelopePhysList.cc \
@@ -105,6 +106,7 @@ HEADERS += \
     afastsimphyshandler.h \
     src/AcollinearGammaModel.hh \
     src/ActionInitialization.hh \
+    src/AInteractionLogger.hh \
     src/DetectorConstruction.hh \
     src/EventAction.hh \
     src/PenelopePhysList.hh \
