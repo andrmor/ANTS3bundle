@@ -61,6 +61,7 @@ public:
 
     QString checkModelReferences() const;
     QString checkCustomAssignmentSize() const;
+    QString validateConfiguration() const; // after geometry and photon simulation settings are loaded
     QString updateRuntimeProperties(); // returns error
 
     void    writeToJson(QJsonObject & json) const;

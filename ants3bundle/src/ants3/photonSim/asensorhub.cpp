@@ -4,6 +4,8 @@
 #include "ajsontools.h"
 #include "ageometryhub.h"
 #include "ageospecial.h"
+#include "aphotonsimhub.h"
+#include "aerrorhub.h"
 #include <cmath>
 #include <utility>
 
@@ -190,6 +192,49 @@ AGeoObject * ASensorHub::getGeoObject(int iSensor) const
     return SensorData[iSensor].GeoObj;
 }
 
+namespace
+{
+    QString checkGainValues(const std::vector<double> & gains)
+    {
+        for (double gain : gains)
+            if (!std::isfinite(gain) || gain < 0) return "Sensor gains must be finite and nonnegative";
+        return "";
+    }
+
+    QString checkGainCount(size_t numGains, int numSensors)
+    {
+        if (numGains != static_cast<size_t>(numSensors))
+            return QString("Sensor gain vector has invalid size: %1 gains for %2 physical sensors")
+                    .arg(qulonglong(numGains)).arg(numSensors);
+        return "";
+    }
+}
+
+QString ASensorHub::validateConfiguration() const
+{
+    const bool waveResolved = APhotonSimHub::getConstInstance().Settings.WaveSet.Enabled;
+    for (int iMod = 0; iMod < countModels(); ++iMod)
+    {
+        const ASensorModel & m = Models[iMod];
+        const QString err = m.checkPDE_spectral();
+        if (err.isEmpty()) continue;
+        const QString msg = QString("Sensor model '%1' (index %2): spectral PDE: %3").arg(m.Name).arg(iMod).arg(err);
+        if (waveResolved) return msg;
+        AErrorHub::addQWarning(msg + ". Wavelength resolution is disabled; spectral data retained.");
+    }
+
+    const QString assignmentWarning = checkCustomAssignmentSize();
+    if (!assignmentWarning.isEmpty())
+        AErrorHub::addQWarning(assignmentWarning + ". Optical simulation requires a complete assignment.");
+    if (UseSensorGains)
+    {
+        const QString gainWarning = checkGainCount(SensorGains.size(), countSensors());
+        if (!gainWarning.isEmpty())
+            AErrorHub::addQWarning(gainWarning + ". Optical simulation requires a complete gain vector.");
+    }
+    return "";
+}
+
 QString ASensorHub::updateRuntimeProperties()
 {
     for (ASensorData & sd : SensorData)
@@ -218,9 +263,10 @@ QString ASensorHub::updateRuntimeProperties()
 
     if (UseSensorGains)
     {
-        if (SensorGains.size() != SensorData.size()) return "Sensor gain vector has invalid size";
-        for (double gain : SensorGains)
-            if (!std::isfinite(gain) || gain < 0) return "Sensor gains must be finite and nonnegative";
+        const QString sizeError = checkGainCount(SensorGains.size(), countSensors());
+        if (!sizeError.isEmpty()) return sizeError;
+        const QString valueError = checkGainValues(SensorGains);
+        if (!valueError.isEmpty()) return valueError;
     }
 
     return "";
@@ -295,55 +341,96 @@ QString ASensorHub::readFromJson(const QJsonObject & json)
         }
     }
 
-    // Custom model assignment
+    // Custom model assignment. The new representation takes precedence over the old one.
     {
         const int maxModel = Models.size() - 1;
-        QJsonObject js;
-        bool ok = jstools::parseJson(mainJs, "CustomModelAssignment", js);
-        if (ok)
+        QJsonValue assignment;
+        if (mainJs.contains("CustomModelAssignment"))
         {
+            if (!mainJs["CustomModelAssignment"].isObject()) return "Custom sensor model assignment must be an object";
+            const QJsonObject js = mainJs["CustomModelAssignment"].toObject();
             if (js.contains("Enabled") && !js["Enabled"].isBool())
                 return "Custom sensor model assignment Enabled must be boolean";
             jstools::parseJson(js, "Enabled", CustomModelAssignmentEnabled);
-            if (js.contains("ModelAssignment") && !js["ModelAssignment"].isArray())
-                return "Custom sensor model assignment must be an array";
-            QJsonArray ar;
-            jstools::parseJson(js, "ModelAssignment", ar);
-            for (int i = 0; i < ar.size(); i++)
+            assignment = js.value("ModelAssignment");
+        }
+        else if (mainJs.contains("ModelAssignment"))
+        {
+            assignment = mainJs.value("ModelAssignment");
+            if (!assignment.isArray()) return "Legacy sensor model assignment must be an array";
+            CustomModelAssignmentEnabled = !assignment.toArray().isEmpty();
+        }
+        else assignment = QJsonValue(QJsonValue::Undefined);
+
+        QString err;
+        if (!assignment.isUndefined() && !assignment.isArray())
+            err = "Custom sensor model assignment must be an array";
+        else
+        {
+            const QJsonArray ar = assignment.toArray();
+            for (const QJsonValue value : ar)
             {
-                int iMod = ar[i].toInt(-1);
+                const int iMod = value.toInt(-1);
                 if (iMod < 0 || iMod > maxModel)
                 {
-                    CustomModelAssignmentEnabled = false;
-                    CustomModelAssignmentArray.clear();
-                    return "Bad model index(es) in loaded custom sensor model assignment";
+                    err = "Bad model index(es) in loaded custom sensor model assignment";
+                    break;
                 }
                 CustomModelAssignmentArray.push_back(iMod);
             }
+        }
+        if (!err.isEmpty())
+        {
+            if (CustomModelAssignmentEnabled) return err;
+            CustomModelAssignmentArray.clear();
+            AErrorHub::addQWarning(err + ". Custom assignment is disabled; array cleared.");
         }
     }
 
     // Gains
     {
+        UseSensorGains = false;
+        SensorGains.clear();
         QJsonObject js;
-        ok = jstools::parseJson(mainJs, "SensorGains", js);
-        if (ok)
+        if (mainJs.contains("SensorGains") && !mainJs["SensorGains"].isObject())
+            return "Sensor gains settings must be an object";
+        if (jstools::parseJson(mainJs, "SensorGains", js))
         {
-            jstools::parseJson(js, "Enabled", UseSensorGains);
-            QJsonArray ar;
-            jstools::parseJson(js, "Gains", ar);
             if (js.contains("Enabled") && !js["Enabled"].isBool()) return "Sensor gains Enabled must be boolean";
-            if (js.contains("Gains") && !js["Gains"].isArray()) return "Sensor gains must be an array";
+            jstools::parseJson(js, "Enabled", UseSensorGains);
+            QString err;
             std::vector<double> gains;
-            gains.reserve(ar.size());
-            for (const QJsonValue value : ar)
+            if (js.contains("Gains") && !js["Gains"].isArray()) err = "Sensor gains must be an array";
+            else
             {
-                if (!value.isDouble() || !std::isfinite(value.toDouble())) return "Sensor gains must be finite numeric values";
-                gains.push_back(value.toDouble());
+                const QJsonArray ar = js.value("Gains").toArray();
+                gains.reserve(ar.size());
+                for (const QJsonValue value : ar)
+                {
+                    if (!value.isDouble() || !std::isfinite(value.toDouble()))
+                    {
+                        err = "Sensor gains must be finite numeric values";
+                        break;
+                    }
+                    gains.push_back(value.toDouble());
+                }
             }
-            SensorGains = std::move(gains);
+            if (!err.isEmpty())
+            {
+                if (UseSensorGains) return err;
+                AErrorHub::addQWarning(err + ". Sensor gains are disabled; array cleared.");
+            }
+            else
+            {
+                const QString valueError = checkGainValues(gains);
+                if (!valueError.isEmpty())
+                {
+                    if (UseSensorGains) return valueError;
+                    AErrorHub::addQWarning(valueError + ". Sensor gains are disabled; values retained.");
+                }
+                SensorGains = std::move(gains);
+            }
         }
-        else { UseSensorGains = false; SensorGains.clear(); } // compatibility
     }
 
     return "";

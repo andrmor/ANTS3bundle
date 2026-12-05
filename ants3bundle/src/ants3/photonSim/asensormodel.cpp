@@ -183,8 +183,8 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
             jstools::parseJson(js, "Spectral", ar);
             bool ok = isNumericSensorTable(ar, 2) && jstools::readDPairVectorFromArray(ar, PDE_spectral);
             if (!ok) return errStub + "Failed to read the array with PDE data for a sensor model";
-            QString err = checkPDE_spectral();
-            if (!err.isEmpty()) return errStub + err;
+            // Physical spectral validation needs the loaded wavelength-resolution mode.
+            // ASensorHub::validateConfiguration() checks it after configuration loading.
     }
 
     {
@@ -679,8 +679,14 @@ QString ASensorModel::updateDetectionResponseRuntimeProperties(const std::vector
     if (PDE_model != 0 && PDE_model != 1) return "Unknown PDE model";
     QString err = checkEffectivePDE(PDE_effective);
     if (!err.isEmpty()) return err;
-    err = checkPDE_spectral();
-    if (!err.isEmpty()) return err;
+    const auto & waveSet = APhotonSimHub::getConstInstance().Settings.WaveSet;
+    if (waveSet.Enabled)
+    {
+        err = checkPDE_spectral();
+        if (!err.isEmpty()) return err;
+        if (!PDE_spectral.empty())
+            waveSet.toStandardBins(PDE_spectral, PDEbinned, AWaveResSettings::ExpandWithZero);
+    }
     err = checkAngularFactors();
     if (!err.isEmpty()) return err;
     if (!AreaFactors.empty())
@@ -689,9 +695,6 @@ QString ASensorModel::updateDetectionResponseRuntimeProperties(const std::vector
         if (!err.isEmpty()) return err;
     }
 
-    const auto & waveSet = APhotonSimHub::getConstInstance().Settings.WaveSet;
-    if (!PDE_spectral.empty())
-        waveSet.toStandardBins(PDE_spectral, PDEbinned, AWaveResSettings::ExpandWithZero);
     // Keep the existing raw angular binning for Simplistic mode, visualization
     // and the tracer's angular-response presence check. Corrected points are
     // binned independently, without using this interpolated table as input.

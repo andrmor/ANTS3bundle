@@ -211,11 +211,7 @@ QString AConfig::tryReadFromJson(const QJsonObject & json)
 
     if (AErrorHub::isError()) return AErrorHub::getQError();
 
-    // Editing is allowed, but an enabled incomplete custom assignment blocks optical simulation.
-    const QString sensorWarning = ASensorHub::getConstInstance().checkCustomAssignmentSize();
-    if (!sensorWarning.isEmpty())
-        AErrorHub::addQWarning(sensorWarning + ". Optical simulation requires a complete assignment.");
-    return "";
+    return ASensorHub::getConstInstance().validateConfiguration();
 }
 
  // ---- undo related ----

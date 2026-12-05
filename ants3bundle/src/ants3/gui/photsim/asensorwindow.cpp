@@ -1206,6 +1206,7 @@ void ASensorWindow::on_actionLoad_sensor_triggered()
 
     ASensorModel model;
     QString err = model.readFromJson(json);
+    if (err.isEmpty()) err = model.checkPDE_spectral();
     if (!err.isEmpty())
     {
         guitools::message(err, this);
@@ -1245,6 +1246,11 @@ void ASensorWindow::on_pbShowPDE_customContextMenuRequested(const QPoint &)
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
     if (mod->PDE_spectral.empty()) return;
+    if (!APhotonSimHub::getConstInstance().Settings.WaveSet.Enabled)
+    {
+        guitools::message("Enable wavelength resolution to show binned spectral PDE", this);
+        return;
+    }
 
     const QString err = initializeModelForResponsePlot(SensHub, iModel, *mod);
     if (!err.isEmpty())
