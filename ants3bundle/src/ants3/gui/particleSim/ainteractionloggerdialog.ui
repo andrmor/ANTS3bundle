@@ -2,29 +2,93 @@
 <ui version="4.0">
  <class>AInteractionLoggerDialog</class>
  <widget class="QDialog" name="AInteractionLoggerDialog">
-  <property name="windowTitle">
-   <string>Interaction logger</string>
-  </property>
   <property name="geometry">
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>427</width>
-    <height>480</height>
+    <width>471</width>
+    <height>460</height>
    </rect>
   </property>
-  <layout class="QVBoxLayout" name="verticalLayout" stretch="0,0,0,0,1,0,0,0,0">
+  <property name="windowTitle">
+   <string>Interaction logger</string>
+  </property>
+  <layout class="QVBoxLayout" name="verticalLayout">
+   <property name="spacing">
+    <number>3</number>
+   </property>
+   <property name="leftMargin">
+    <number>6</number>
+   </property>
+   <property name="topMargin">
+    <number>6</number>
+   </property>
+   <property name="rightMargin">
+    <number>6</number>
+   </property>
+   <property name="bottomMargin">
+    <number>6</number>
+   </property>
    <item>
-    <layout class="QHBoxLayout" name="horizontalLayoutInfo">
+    <layout class="QHBoxLayout" name="horizontalLayout">
      <item>
-      <spacer name="horizontalSpacerInfo">
+      <widget class="QLabel" name="labParticles">
+       <property name="minimumSize">
+        <size>
+         <width>75</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="font">
+        <font>
+         <fontweight>Medium</fontweight>
+        </font>
+       </property>
+       <property name="toolTip">
+        <string>Empty: all particles. Separate names with spaces or commas.</string>
+       </property>
+       <property name="text">
+        <string>Particles:  </string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLineEdit" name="leParticles">
+       <property name="toolTip">
+        <string>Empty: all particles. Separate names with spaces or commas.</string>
+       </property>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="horizontalLayoutOrigins">
+     <property name="leftMargin">
+      <number>20</number>
+     </property>
+     <item>
+      <widget class="QCheckBox" name="cbPrimary">
+       <property name="text">
+        <string>Primary</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="cbSecondary">
+       <property name="text">
+        <string>Secondary</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="horizontalSpacerOrigins">
        <property name="orientation">
-        <enum>Qt::Horizontal</enum>
+        <enum>Qt::Orientation::Horizontal</enum>
        </property>
        <property name="sizeType">
-        <enum>QSizePolicy::Expanding</enum>
+        <enum>QSizePolicy::Policy::Expanding</enum>
        </property>
-       <property name="sizeHint">
+       <property name="sizeHint" stdset="0">
         <size>
          <width>40</width>
          <height>0</height>
@@ -32,121 +96,96 @@
        </property>
       </spacer>
      </item>
-     <item>
-      <widget class="QPushButton" name="pbInfo">
-       <property name="text">
-        <string>Info</string>
-       </property>
-       <property name="autoDefault">
-        <bool>false</bool>
-       </property>
-      </widget>
-     </item>
     </layout>
    </item>
    <item>
-    <layout class="QFormLayout" name="formLayout">
-     <property name="fieldGrowthPolicy">
-      <enum>QFormLayout::AllNonFixedFieldsGrow</enum>
-     </property>
-     <item row="0" column="0">
-      <widget class="QLabel" name="labParticles">
-       <property name="text">
-        <string>Particles:</string>
-       </property>
-       <property name="toolTip">
-        <string>Empty: all particles. Separate names with spaces or commas.</string>
-       </property>
-      </widget>
-     </item>
-     <item row="0" column="1">
-      <widget class="QLineEdit" name="leParticles">
-       <property name="toolTip">
-        <string>Empty: all particles. Separate names with spaces or commas.</string>
-       </property>
-      </widget>
-     </item>
-     <item row="2" column="0">
+    <layout class="QHBoxLayout" name="horizontalLayout_2">
+     <item>
       <widget class="QLabel" name="labVolumes">
-       <property name="text">
-        <string>Volumes:</string>
+       <property name="minimumSize">
+        <size>
+         <width>75</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="font">
+        <font>
+         <fontweight>Medium</fontweight>
+        </font>
        </property>
        <property name="toolTip">
         <string>Empty: all volumes. Separate names with spaces or commas. Trailing * matches a name prefix; leading + includes physical daughters.</string>
        </property>
+       <property name="text">
+        <string>Volumes:  </string>
+       </property>
       </widget>
      </item>
-     <item row="2" column="1">
+     <item>
       <widget class="QLineEdit" name="leVolumes">
        <property name="toolTip">
         <string>Empty: all volumes. Separate names with spaces or commas. Trailing * matches a name prefix; leading + includes physical daughters.</string>
        </property>
       </widget>
      </item>
-     <item row="1" column="1">
-      <layout class="QHBoxLayout" name="horizontalLayoutOrigins">
-       <item>
-        <widget class="QCheckBox" name="cbPrimary">
-         <property name="text">
-          <string>Primary</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <widget class="QCheckBox" name="cbSecondary">
-         <property name="text">
-          <string>Secondary</string>
-         </property>
-        </widget>
-       </item>
-       <item>
-        <spacer name="horizontalSpacerOrigins">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
-         </property>
-         <property name="sizeType">
-          <enum>QSizePolicy::Expanding</enum>
-         </property>
-         <property name="sizeHint">
-          <size>
-           <width>40</width>
-           <height>0</height>
-          </size>
-         </property>
-        </spacer>
-       </item>
-      </layout>
+    </layout>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="horizontalLayout_3">
+     <item>
+      <widget class="QLabel" name="labSelected">
+       <property name="sizePolicy">
+        <sizepolicy hsizetype="Preferred" vsizetype="Preferred">
+         <horstretch>0</horstretch>
+         <verstretch>0</verstretch>
+        </sizepolicy>
+       </property>
+       <property name="minimumSize">
+        <size>
+         <width>75</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="font">
+        <font>
+         <fontweight>Medium</fontweight>
+        </font>
+       </property>
+       <property name="toolTip">
+        <string>Process names and subtypes may depend on the physics configuration. Revalidate selections after changing it.</string>
+       </property>
+       <property name="text">
+        <string>Processes:</string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QLabel" name="labProcSpacer">
+       <property name="text">
+        <string>  </string>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <spacer name="horizontalSpacer">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>20</height>
+        </size>
+       </property>
+      </spacer>
      </item>
     </layout>
    </item>
    <item>
-    <spacer name="verticalSpacer">
-     <property name="orientation">
-      <enum>Qt::Vertical</enum>
-     </property>
-     <property name="sizeType">
-      <enum>QSizePolicy::Fixed</enum>
-     </property>
-     <property name="sizeHint">
-      <size>
-       <width>0</width>
-       <height>8</height>
-      </size>
-     </property>
-    </spacer>
-   </item>
-   <item>
-    <widget class="QLabel" name="labSelected">
-     <property name="text">
-      <string>Selected processes (OR):</string>
-     </property>
-     <property name="toolTip">
-      <string>Process names and subtypes may depend on the physics configuration. Revalidate selections after changing it.</string>
-     </property>
-    </widget>
-   </item>
-   <item>
     <layout class="QHBoxLayout" name="horizontalLayoutList" stretch="1,0">
+     <property name="leftMargin">
+      <number>20</number>
+     </property>
      <item>
       <widget class="QListWidget" name="lwProcesses">
        <property name="toolTip">
@@ -154,15 +193,15 @@
        </property>
       </widget>
      </item>
-     <item alignment="Qt::AlignTop">
+     <item alignment="Qt::AlignmentFlag::AlignTop">
       <widget class="QPushButton" name="pbRemove">
+       <property name="enabled">
+        <bool>false</bool>
+       </property>
        <property name="text">
         <string>Remove</string>
        </property>
        <property name="autoDefault">
-        <bool>false</bool>
-       </property>
-       <property name="enabled">
         <bool>false</bool>
        </property>
       </widget>
@@ -171,6 +210,9 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayoutType" stretch="0,1,0">
+     <property name="leftMargin">
+      <number>20</number>
+     </property>
      <item>
       <widget class="QComboBox" name="cobCategory">
        <property name="toolTip">
@@ -195,30 +237,30 @@
      </item>
      <item>
       <widget class="QComboBox" name="cobSubtype">
-       <property name="sizeAdjustPolicy">
-        <enum>QComboBox::AdjustToMinimumContentsLengthWithIcon</enum>
-       </property>
-       <property name="minimumContentsLength">
-        <number>12</number>
-       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
          <verstretch>0</verstretch>
         </sizepolicy>
        </property>
+       <property name="sizeAdjustPolicy">
+        <enum>QComboBox::SizeAdjustPolicy::AdjustToMinimumContentsLengthWithIcon</enum>
+       </property>
+       <property name="minimumContentsLength">
+        <number>12</number>
+       </property>
       </widget>
      </item>
      <item>
       <widget class="QPushButton" name="pbAddType">
+       <property name="toolTip">
+        <string>Add selected process subtype.</string>
+       </property>
        <property name="text">
         <string>Add</string>
        </property>
        <property name="autoDefault">
         <bool>false</bool>
-       </property>
-       <property name="toolTip">
-        <string>Add selected process subtype.</string>
        </property>
       </widget>
      </item>
@@ -226,38 +268,101 @@
    </item>
    <item>
     <layout class="QHBoxLayout" name="horizontalLayoutName" stretch="1,0">
+     <property name="leftMargin">
+      <number>20</number>
+     </property>
      <item>
       <widget class="QLineEdit" name="leProcessName">
-       <property name="placeholderText">
-        <string>Exact process name</string>
-       </property>
        <property name="toolTip">
         <string>Add one exact Geant4 process name, e.g. neutronInelastic. Process names and subtypes may depend on the physics configuration. Revalidate selections after changing it.</string>
+       </property>
+       <property name="placeholderText">
+        <string>Exact process name</string>
        </property>
       </widget>
      </item>
      <item>
       <widget class="QPushButton" name="pbAddName">
+       <property name="toolTip">
+        <string>Add exact process name.</string>
+       </property>
        <property name="text">
         <string>Add</string>
        </property>
        <property name="autoDefault">
         <bool>false</bool>
        </property>
-       <property name="toolTip">
-        <string>Add exact process name.</string>
+      </widget>
+     </item>
+    </layout>
+   </item>
+   <item>
+    <spacer name="verticalSpacer_2">
+     <property name="orientation">
+      <enum>Qt::Orientation::Vertical</enum>
+     </property>
+     <property name="sizeType">
+      <enum>QSizePolicy::Policy::Fixed</enum>
+     </property>
+     <property name="sizeHint" stdset="0">
+      <size>
+       <width>20</width>
+       <height>8</height>
+      </size>
+     </property>
+    </spacer>
+   </item>
+   <item>
+    <widget class="Line" name="line">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <layout class="QHBoxLayout" name="horizontalLayoutInfo">
+     <item>
+      <spacer name="horizontalSpacerInfo">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Policy::Expanding</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>0</height>
+        </size>
+       </property>
+      </spacer>
+     </item>
+     <item>
+      <widget class="QLabel" name="labMalformed">
+       <property name="text">
+        <string>Imported logger settings contain malformed JSON. Correct the JSON configuration before simulation. Valid entries are retained.</string>
+       </property>
+       <property name="wordWrap">
+        <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QPushButton" name="pbInfo">
+       <property name="text">
+        <string>Info</string>
+       </property>
+       <property name="autoDefault">
+        <bool>false</bool>
        </property>
       </widget>
      </item>
     </layout>
    </item>
    <item>
-    <widget class="QLabel" name="labMalformed">
-     <property name="text">
-      <string>Imported logger settings contain malformed JSON. Correct the JSON configuration before simulation. Valid entries are retained.</string>
-     </property>
-     <property name="wordWrap">
-      <bool>true</bool>
+    <widget class="Line" name="line_2">
+     <property name="orientation">
+      <enum>Qt::Orientation::Horizontal</enum>
      </property>
     </widget>
    </item>
@@ -265,30 +370,30 @@
     <layout class="QHBoxLayout" name="horizontalLayoutButtons" stretch="1,1">
      <item>
       <widget class="QPushButton" name="pbCancel">
-       <property name="text">
-        <string>Cancel</string>
-       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
          <verstretch>0</verstretch>
         </sizepolicy>
+       </property>
+       <property name="text">
+        <string>Cancel</string>
        </property>
       </widget>
      </item>
      <item>
       <widget class="QPushButton" name="pbAccept">
-       <property name="text">
-        <string>Accept</string>
-       </property>
-       <property name="default">
-        <bool>true</bool>
-       </property>
        <property name="sizePolicy">
         <sizepolicy hsizetype="Expanding" vsizetype="Fixed">
          <horstretch>0</horstretch>
          <verstretch>0</verstretch>
         </sizepolicy>
+       </property>
+       <property name="text">
+        <string>Accept</string>
+       </property>
+       <property name="default">
+        <bool>true</bool>
        </property>
       </widget>
      </item>
@@ -296,6 +401,6 @@
    </item>
   </layout>
  </widget>
- <resources />
- <connections />
+ <resources/>
+ <connections/>
 </ui>

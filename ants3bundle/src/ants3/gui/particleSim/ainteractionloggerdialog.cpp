@@ -66,6 +66,8 @@ AInteractionLoggerDialog::AInteractionLoggerDialog(const AInteractionLoggerSetti
     check.Enabled = true;
     const std::string error = check.validate();
     ui->labMalformed->setVisible(error.find("Interaction Logger: invalid JSON field ") == 0);
+
+    ui->labProcSpacer->setMinimumHeight(ui->leVolumes->height());
 }
 
 AInteractionLoggerDialog::~AInteractionLoggerDialog()
