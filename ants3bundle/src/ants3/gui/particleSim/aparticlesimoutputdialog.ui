@@ -213,7 +213,13 @@
     <layout class="QHBoxLayout" name="horizontalLayoutInteractionLogger">
      <item>
       <widget class="QCheckBox" name="cbInteractionLogger">
-       <property name="text"><string>Interaction Logger</string></property>
+       <property name="minimumSize">
+        <size>
+         <width>125</width>
+         <height>0</height>
+        </size>
+       </property>
+       <property name="text"><string>Interaction log</string></property>
       </widget>
      </item>
      <item>

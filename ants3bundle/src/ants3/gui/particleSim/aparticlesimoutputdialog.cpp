@@ -4,10 +4,10 @@
 
 #include <QFileDialog>
 #include <QRegularExpression>
-#include <QGroupBox>
 #include <QFormLayout>
 #include <QListWidget>
-#include <QDialogButtonBox>
+#include <QToolTip>
+#include <QSizePolicy>
 #include <QMessageBox>
 #include <QComboBox>
 #include <QLineEdit>
@@ -198,52 +198,71 @@ void AParticleSimOutputDialog::on_pbConfigureInteractionLogger_clicked()
 {
     AInteractionLoggerSettings draft = InteractionDraft;
     QDialog dialog(this);
-    dialog.setWindowTitle("Interaction Logger - Configuration");
+    dialog.setWindowTitle("Interaction logger");
     auto * layout = new QVBoxLayout(&dialog);
-    auto * filters = new QGroupBox("Particle and volume selection", &dialog);
-    auto * form = new QFormLayout(filters);
-    auto * particles = new QLineEdit(joinNames(draft.Particles), filters);
-    auto * volumes = new QLineEdit(joinNames(draft.Volumes), filters);
-    form->addRow("Particles:", particles);
-    form->addRow(new QLabel("Empty: all particles. Separate names with spaces or commas.", filters));
-    form->addRow("Volumes:", volumes);
-    auto * volumeHint = new QLabel("Empty: all volumes. Trailing * matches a name prefix; leading + includes physical daughters.", filters);
-    volumeHint->setWordWrap(true);
-    form->addRow(volumeHint);
-    auto * primary = new QCheckBox("Primary particles", filters);
-    auto * secondary = new QCheckBox("Secondary particles", filters);
+    auto * infoRow = new QHBoxLayout;
+    auto * info = new QPushButton("Info", &dialog);
+    info->setAutoDefault(false);
+    infoRow->addStretch();
+    infoRow->addWidget(info);
+    layout->addLayout(infoRow);
+
+    auto * form = new QFormLayout;
+    form->setFieldGrowthPolicy(QFormLayout::AllNonFixedFieldsGrow);
+    auto * particles = new QLineEdit(joinNames(draft.Particles), &dialog);
+    auto * volumes = new QLineEdit(joinNames(draft.Volumes), &dialog);
+    auto * particlesLabel = new QLabel("Particles:", &dialog);
+    auto * volumesLabel = new QLabel("Volumes:", &dialog);
+    const QString particleTip = "Empty: all particles. Separate names with spaces or commas.";
+    const QString volumeTip = "Empty: all volumes. Separate names with spaces or commas. Trailing * matches a name prefix; leading + includes physical daughters.";
+    particles->setToolTip(particleTip);
+    particlesLabel->setToolTip(particleTip);
+    volumes->setToolTip(volumeTip);
+    volumesLabel->setToolTip(volumeTip);
+    form->addRow(particlesLabel, particles);
+    auto * primary = new QCheckBox("Primary", &dialog);
+    auto * secondary = new QCheckBox("Secondary", &dialog);
     primary->setChecked(draft.Primary);
     secondary->setChecked(draft.Secondary);
     auto * origins = new QHBoxLayout;
     origins->addWidget(primary);
     origins->addWidget(secondary);
     origins->addStretch();
-    form->addRow(origins);
-    layout->addWidget(filters);
+    form->addRow(QString(), origins);
+    form->addRow(volumesLabel, volumes);
+    layout->addLayout(form);
+    layout->addSpacing(8);
 
-    auto * processes = new QGroupBox("Process selection", &dialog);
-    auto * processLayout = new QVBoxLayout(processes);
-    processLayout->addWidget(new QLabel("Selected processes (OR):", processes));
+    const QString processTip = "Process names and subtypes may depend on the physics configuration. Revalidate selections after changing it.";
+    auto * selectedLabel = new QLabel("Selected processes (OR):", &dialog);
+    selectedLabel->setToolTip(processTip);
+    layout->addWidget(selectedLabel);
     auto * listRow = new QHBoxLayout;
-    auto * list = new QListWidget(processes);
+    auto * list = new QListWidget(&dialog);
+    list->setToolTip(processTip);
     for (const auto & p : draft.Processes) list->addItem(describe(p));
-    auto * remove = new QPushButton("Remove", processes);
+    auto * remove = new QPushButton("Remove", &dialog);
     remove->setAutoDefault(false);
     remove->setEnabled(false);
     listRow->addWidget(list, 1);
     listRow->addWidget(remove, 0, Qt::AlignTop);
-    processLayout->addLayout(listRow);
-    processLayout->addWidget(new QLabel("Add by subtype:", processes));
+    layout->addLayout(listRow, 1);
     auto * typeRow = new QHBoxLayout;
-    auto * category = new QComboBox(processes);
+    auto * category = new QComboBox(&dialog);
     category->addItems({"Electromagnetic", "Hadronic", "Decay"});
-    auto * subtype = new QComboBox(processes);
-    auto * addType = new QPushButton("Add subtype", processes);
+    auto * subtype = new QComboBox(&dialog);
+    // Avoid letting the longest catalogue label dictate the dialog's minimum width.
+    subtype->setSizeAdjustPolicy(QComboBox::AdjustToMinimumContentsLengthWithIcon);
+    subtype->setMinimumContentsLength(12);
+    subtype->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    category->setToolTip("Select process category. " + processTip);
+    auto * addType = new QPushButton("Add", &dialog);
+    addType->setToolTip("Add selected process subtype.");
     addType->setAutoDefault(false);
     typeRow->addWidget(category);
     typeRow->addWidget(subtype, 1);
     typeRow->addWidget(addType);
-    processLayout->addLayout(typeRow);
+    layout->addLayout(typeRow);
     auto populate = [category, subtype]() {
         subtype->clear();
         for (const auto & e : Catalogue)
@@ -253,19 +272,22 @@ void AParticleSimOutputDialog::on_pbConfigureInteractionLogger_clicked()
     connect(category, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [populate](int){ populate(); });
     populate();
 
-    processLayout->addWidget(new QLabel("Add by exact process name:", processes));
+    auto updateSubtypeTip = [subtype, processTip]() {
+        subtype->setToolTip(subtype->currentText() + "\n" + processTip);
+    };
+    connect(subtype, qOverload<int>(&QComboBox::currentIndexChanged), &dialog, [updateSubtypeTip](int){ updateSubtypeTip(); });
+    updateSubtypeTip();
+
     auto * nameRow = new QHBoxLayout;
-    auto * name = new QLineEdit(processes);
-    name->setPlaceholderText("e.g. neutronInelastic");
-    auto * addName = new QPushButton("Add", processes);
+    auto * name = new QLineEdit(&dialog);
+    name->setPlaceholderText("Exact process name");
+    name->setToolTip("Add one exact Geant4 process name, e.g. neutronInelastic. " + processTip);
+    auto * addName = new QPushButton("Add", &dialog);
+    addName->setToolTip("Add exact process name.");
     addName->setAutoDefault(false);
     nameRow->addWidget(name, 1);
     nameRow->addWidget(addName);
-    processLayout->addLayout(nameRow);
-    auto * hint = new QLabel("Process names and subtypes may depend on the physics configuration.", processes);
-    hint->setWordWrap(true);
-    processLayout->addWidget(hint);
-    layout->addWidget(processes, 1);
+    layout->addLayout(nameRow);
     // Malformed imported JSON is distinct from an editable incomplete selection.
     // Do not silently discard the existing parser error when editing typed fields.
     AInteractionLoggerSettings check = draft;
@@ -278,35 +300,35 @@ void AParticleSimOutputDialog::on_pbConfigureInteractionLogger_clicked()
         layout->addWidget(invalid);
     }
 
-    auto append = [&](const Selection & p) {
+    auto append = [&](const Selection & p, QPushButton * button) {
         for (const auto & old : draft.Processes)
             if (old.Mode == p.Mode && (p.Mode == Selection::ByType ? old.Subtype == p.Subtype : old.Name == p.Name))
             {
-                hint->setText("Selection already present.");
+                QToolTip::showText(button->mapToGlobal(button->rect().bottomLeft()), "Selection already present.", button);
                 return;
             }
         draft.Processes.push_back(p);
         list->addItem(describe(p));
         list->setCurrentRow(list->count()-1);
-        hint->setText("Process selection added.");
+        QToolTip::showText(button->mapToGlobal(button->rect().bottomLeft()), "Process selection added.", button);
     };
     connect(addType, &QPushButton::clicked, &dialog, [&]() {
         if (subtype->currentIndex() < 0) return;
         Selection p;
         p.Subtype = subtype->currentData().toInt();
-        append(p);
+        append(p, addType);
     });
     connect(addName, &QPushButton::clicked, &dialog, [&]() {
         const QString text = name->text().trimmed();
         if (text.isEmpty() || text.contains(QRegularExpression("\\s")))
         {
-            hint->setText("Enter one exact process name.");
+            QToolTip::showText(name->mapToGlobal(name->rect().bottomLeft()), "Enter one exact process name.", name);
             return;
         }
         Selection p;
         p.Mode = Selection::ByName;
         p.Name = text.toLatin1().toStdString();
-        append(p);
+        append(p, addName);
         name->clear();
     });
     connect(list, &QListWidget::currentRowChanged, &dialog, [remove](int row){ remove->setEnabled(row >= 0); });
@@ -316,12 +338,19 @@ void AParticleSimOutputDialog::on_pbConfigureInteractionLogger_clicked()
         draft.Processes.erase(draft.Processes.begin()+row);
         delete list->takeItem(row);
     });
-    auto * buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel | QDialogButtonBox::Help, &dialog);
-    layout->addWidget(buttons);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    connect(buttons, &QDialogButtonBox::helpRequested, &dialog, [&]() {
-        QMessageBox::information(&dialog, "Interaction Logger help",
+    auto * buttons = new QHBoxLayout;
+    auto * cancel = new QPushButton("Cancel", &dialog);
+    auto * accept = new QPushButton("Accept", &dialog);
+    cancel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    accept->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+    accept->setDefault(true);
+    buttons->addWidget(cancel, 1);
+    buttons->addWidget(accept, 1);
+    layout->addLayout(buttons);
+    connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    connect(accept, &QPushButton::clicked, &dialog, &QDialog::accept);
+    connect(info, &QPushButton::clicked, &dialog, [&]() {
+        QMessageBox::information(&dialog, "Interaction logger info",
             "One record per selected step; overlapping selections do not duplicate records. "
             "Volume selection uses the pre-step physical volume, case-sensitive names, trailing * for prefix matching, "
             "and leading + for recursive inclusion of physical daughters. Empty particle or volume lists accept all. "
@@ -334,7 +363,7 @@ void AParticleSimOutputDialog::on_pbConfigureInteractionLogger_clicked()
             "Empty events retain their markers. Common ASCII/binary settings apply.\n\n"
             "Process names and subtypes depend on the physics configuration. Revalidate selections after changing it.");
     });
-    dialog.resize(640, 480);
+    dialog.resize(427, 480);
     if (dialog.exec() != QDialog::Accepted) return;
     // Only reinterpret edited text; preserve untouched typed values, including inactive ones.
     if (particles->text() != joinNames(draft.Particles)) draft.Particles = splitNames(particles->text());
