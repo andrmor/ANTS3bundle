@@ -296,6 +296,7 @@ SOURCES += \
     gui/graph/atoolboxscene.cpp \
     gui/graph/graphicsruler.cpp \
     gui/graph/shapeablerectitem.cpp \
+    gui/particleSim/ainteractionloggerdialog.cpp \
     gui/particleSim/aparticlesimoutputdialog.cpp \
     gui/particleSim/aparticlesimwin.cpp \
     gui/particleSim/aparticlesourcedialog.cpp \
@@ -569,6 +570,7 @@ HEADERS += \
     gui/graph/atoolboxscene.h \
     gui/graph/graphicsruler.h \
     gui/graph/shapeablerectitem.h \
+    gui/particleSim/ainteractionloggerdialog.h \
     gui/particleSim/aparticlesimoutputdialog.h \
     gui/particleSim/aparticlesimwin.h \
     gui/particleSim/aparticlesourcedialog.h \
@@ -765,6 +767,7 @@ FORMS += \
         gui/graph/arootcolorselectordialog.ui \
         gui/graph/atemplateselectiondialog.ui \
         gui/graph/atextpavedialog.ui \
+        gui/particleSim/ainteractionloggerdialog.ui \
         gui/particleSim/aparticlesimoutputdialog.ui \
         gui/particleSim/aparticlesimwin.ui \
         gui/particleSim/aparticlesourcedialog.ui \
