@@ -28,6 +28,8 @@ private slots:
     void on_pbCancel_clicked();
 
 private:
+    AInteractionLoggerSettings currentSettings() const;
+    void updateStatus();
     void appendSelection(const AInteractionLoggerSettings::ProcessSelection & selection, QPushButton * button);
     AInteractionLoggerSettings Draft;
     Ui::AInteractionLoggerDialog * ui = nullptr;

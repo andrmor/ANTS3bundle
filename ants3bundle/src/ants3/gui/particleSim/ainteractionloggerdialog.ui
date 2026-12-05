@@ -338,14 +338,36 @@
       </spacer>
      </item>
      <item>
-      <widget class="QLabel" name="labMalformed">
+      <widget class="QLabel" name="labStatus">
        <property name="text">
-        <string>Imported logger settings contain malformed JSON. Correct the JSON configuration before simulation. Valid entries are retained.</string>
+        <string>Configuration is valid</string>
+       </property>
+       <property name="textFormat">
+        <enum>Qt::TextFormat::PlainText</enum>
+       </property>
+       <property name="alignment">
+        <set>Qt::AlignmentFlag::AlignCenter</set>
        </property>
        <property name="wordWrap">
         <bool>true</bool>
        </property>
       </widget>
+     </item>
+     <item>
+      <spacer name="horizontalSpacerStatus">
+       <property name="orientation">
+        <enum>Qt::Orientation::Horizontal</enum>
+       </property>
+       <property name="sizeType">
+        <enum>QSizePolicy::Policy::Expanding</enum>
+       </property>
+       <property name="sizeHint" stdset="0">
+        <size>
+         <width>40</width>
+         <height>0</height>
+        </size>
+       </property>
+      </spacer>
      </item>
      <item>
       <widget class="QPushButton" name="pbInfo">

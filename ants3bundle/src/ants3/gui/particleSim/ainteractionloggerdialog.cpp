@@ -1,5 +1,6 @@
 #include "ainteractionloggerdialog.h"
 #include "ui_ainteractionloggerdialog.h"
+#include "aparticlesimmanager.h"
 
 #include <QRegularExpression>
 #include <QStringList>
@@ -27,6 +28,7 @@ const ProcessEntry Catalogue[] = {
 QString describe(const Selection & p)
 {
     if (p.Mode == Selection::ByName) return "ByName: " + QString::fromLatin1(p.Name.data());
+    if (p.Mode != Selection::ByType) return "Undefined process selection";
     QString text = QString("ByType: %1").arg(p.Subtype);
     for (const auto & e : Catalogue)
         if (e.Subtype == p.Subtype) return text + " - " + e.Label;
@@ -37,6 +39,8 @@ QString joinNames(const std::vector<std::string> & names)
 {
     QStringList list;
     for (const auto & name : names) list << QString::fromLatin1(name.data());
+    // Distinguish a single invalid empty entry from the valid empty list.
+    if (list.size() == 1 && list.first().isEmpty()) return ",";
     return list.join(", ");
 }
 
@@ -62,10 +66,11 @@ AInteractionLoggerDialog::AInteractionLoggerDialog(const AInteractionLoggerSetti
     on_cobCategory_currentIndexChanged(ui->cobCategory->currentIndex());
     on_cobSubtype_currentIndexChanged(ui->cobSubtype->currentIndex());
 
-    AInteractionLoggerSettings check = Draft;
-    check.Enabled = true;
-    const std::string error = check.validate();
-    ui->labMalformed->setVisible(error.find("Interaction Logger: invalid JSON field ") == 0);
+    connect(ui->leParticles, &QLineEdit::textChanged, this, &AInteractionLoggerDialog::updateStatus);
+    connect(ui->leVolumes, &QLineEdit::textChanged, this, &AInteractionLoggerDialog::updateStatus);
+    connect(ui->cbPrimary, &QCheckBox::toggled, this, &AInteractionLoggerDialog::updateStatus);
+    connect(ui->cbSecondary, &QCheckBox::toggled, this, &AInteractionLoggerDialog::updateStatus);
+    updateStatus();
 
     ui->labProcSpacer->setMinimumHeight(ui->leVolumes->height());
 }
@@ -99,6 +104,7 @@ void AInteractionLoggerDialog::appendSelection(const Selection & p, QPushButton 
     Draft.Processes.push_back(p);
     ui->lwProcesses->addItem(describe(p));
     ui->lwProcesses->setCurrentRow(ui->lwProcesses->count()-1);
+    updateStatus();
     QToolTip::showText(button->mapToGlobal(button->rect().bottomLeft()), "Process selection added.", button);
 }
 
@@ -136,14 +142,43 @@ void AInteractionLoggerDialog::on_pbRemove_clicked()
     if (row < 0) return;
     Draft.Processes.erase(Draft.Processes.begin()+row);
     delete ui->lwProcesses->takeItem(row);
+    updateStatus();
+}
+
+AInteractionLoggerSettings AInteractionLoggerDialog::currentSettings() const
+{
+    AInteractionLoggerSettings settings = Draft;
+    if (ui->leParticles->text() != joinNames(Draft.Particles)) settings.Particles = splitNames(ui->leParticles->text());
+    if (ui->leVolumes->text() != joinNames(Draft.Volumes)) settings.Volumes = splitNames(ui->leVolumes->text());
+    settings.Primary = ui->cbPrimary->isChecked();
+    settings.Secondary = ui->cbSecondary->isChecked();
+    return settings;
+}
+
+void AInteractionLoggerDialog::updateStatus()
+{
+    const QString error = AParticleSimManager::validateInteractionLogger(currentSettings(), true);
+    ui->labStatus->setToolTip(error);
+    if (error.isEmpty())
+    {
+        ui->labStatus->setText("Configuration is valid");
+        return;
+    }
+
+    QString reason = error;
+    const QString prefix = "Interaction Logger: ";
+    if (reason.startsWith(prefix)) reason.remove(0, prefix.size());
+    if (reason == "neither primary nor secondary particles selected") reason = "both particle types disabled";
+    else if (reason == "empty process selection") reason = "processes not defined";
+    else if (reason.startsWith("The following volumes/wildcards")) reason = "volume selection not found";
+    else if (reason.startsWith("invalid volume selector:")) reason = "volume selector syntax";
+    else if (reason == "invalid process selection mode") reason = "undefined process selection";
+    ui->labStatus->setText("Invalid: " + reason);
 }
 
 void AInteractionLoggerDialog::on_pbAccept_clicked()
 {
-    if (ui->leParticles->text() != joinNames(Draft.Particles)) Draft.Particles = splitNames(ui->leParticles->text());
-    if (ui->leVolumes->text() != joinNames(Draft.Volumes)) Draft.Volumes = splitNames(ui->leVolumes->text());
-    Draft.Primary = ui->cbPrimary->isChecked();
-    Draft.Secondary = ui->cbSecondary->isChecked();
+    Draft = currentSettings();
     accept();
 }
 

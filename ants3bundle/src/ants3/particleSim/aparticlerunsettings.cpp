@@ -56,10 +56,9 @@ void AInteractionLoggerSettings::clear()
     *this = AInteractionLoggerSettings();
 }
 
-std::string AInteractionLoggerSettings::validate() const
+std::string AInteractionLoggerSettings::validate(bool ignoreEnabled) const
 {
-    if (!Enabled) return "";
-    if (!ParseError.empty()) return ParseError;
+    if (!Enabled && !ignoreEnabled) return "";
     if (FileName.empty()) return "Interaction Logger: empty output filename";
     if (!Primary && !Secondary) return "Interaction Logger: neither primary nor secondary particles selected";
     if (Processes.empty()) return "Interaction Logger: empty process selection";
@@ -94,14 +93,11 @@ void AInteractionLoggerSettings::writeToJson(QJsonObject & json) const
     {
         QJsonObject js;
         if (p.Mode == ProcessSelection::ByType) js["ByType"] = p.Subtype;
-        else js["ByName"] = QString(p.Name.data());
+        else if (p.Mode == ProcessSelection::ByName) js["ByName"] = QString(p.Name.data());
         processes.append(js);
     }
     json["Particles"] = particles;
     json["Volumes"] = volumes;
-    // Keep valid entries even if another field was malformed. A malformed record
-    // remains invalid on reload instead of silently turning into a valid selection.
-    if (!ParseError.empty()) processes.append(QJsonObject());
     json["Processes"] = processes;
 }
 #endif
@@ -143,57 +139,72 @@ void AInteractionLoggerSettings::readFromJson(const QJsonObject & json)
     auto member = [](const QJsonValue & v, const char * k) { return v.toObject().value(QString::fromLatin1(k)); };
     auto contains = [](const QJsonValue & v, const char * k) { return v.toObject().contains(QString::fromLatin1(k)); };
 #endif
-    auto bad = [this](const char * field) { if (ParseError.empty()) ParseError = std::string("Interaction Logger: invalid JSON field ") + field; };
-    auto readBool = [&](const char * k, bool & target)
+    if (has("Enabled") && isBool(get("Enabled"))) Enabled = asBool(get("Enabled"));
+
+    // An ill-defined particle-origin selection must not silently accept particles.
+    if ((has("Primary") && !isBool(get("Primary"))) ||
+        (has("Secondary") && !isBool(get("Secondary"))))
+        Primary = Secondary = false;
+    else
     {
-        if (!has(k)) return;
-        const auto v = get(k);
-        if (isBool(v)) target = asBool(v); else bad(k);
-    };
-    readBool("Enabled", Enabled);
-    readBool("Primary", Primary);
-    readBool("Secondary", Secondary);
+        if (has("Primary")) Primary = asBool(get("Primary"));
+        if (has("Secondary")) Secondary = asBool(get("Secondary"));
+    }
     if (has("FileName"))
     {
         const auto v = get("FileName");
-        if (isString(v)) FileName = asString(v); else bad("FileName");
+        FileName = isString(v) ? asString(v) : std::string();
     }
     auto readStrings = [&](const char * k, std::vector<std::string> & target)
     {
         if (!has(k)) return;
         const auto v = get(k);
-        if (!isArray(v)) { bad(k); return; }
+        // An empty entry is invalid, whereas an empty list means "all".
+        if (!isArray(v)) { target.emplace_back(); return; }
         for (const auto & e : asArray(v))
-            if (isString(e)) target.push_back(asString(e)); else bad(k);
+            target.push_back(isString(e) ? asString(e) : std::string());
     };
     readStrings("Particles", Particles);
     readStrings("Volumes", Volumes);
     if (has("Processes"))
     {
         const auto v = get("Processes");
-        if (!isArray(v)) bad("Processes");
+        // Keep undefined entries in the process list itself. They can be removed
+        // in the GUI, and serialize as empty selection objects.
+        if (!isArray(v))
+        {
+            ProcessSelection p;
+            p.Mode = ProcessSelection::Undefined;
+            Processes.push_back(p);
+        }
         else for (const auto & e : asArray(v))
         {
-            if (!isObject(e)) { bad("Processes"); continue; }
-            const bool byType = contains(e, "ByType");
-            const bool byName = contains(e, "ByName");
-            if (byType == byName) { bad("Processes"); continue; }
             ProcessSelection p;
-            if (byType)
+            p.Mode = ProcessSelection::Undefined;
+            if (isObject(e))
             {
-                const auto n = member(e, "ByType");
-                const double d = asNumber(n);
-                if (!isNumber(n) || !std::isfinite(d) || std::floor(d) != d ||
-                    d < std::numeric_limits<int>::min() || d > std::numeric_limits<int>::max())
-                { bad("Processes.ByType"); continue; }
-                p.Subtype = static_cast<int>(d);
-            }
-            else
-            {
-                const auto n = member(e, "ByName");
-                if (!isString(n)) { bad("Processes.ByName"); continue; }
-                p.Mode = ProcessSelection::ByName;
-                p.Name = asString(n);
+                const bool byType = contains(e, "ByType");
+                const bool byName = contains(e, "ByName");
+                if (byType && !byName)
+                {
+                    const auto n = member(e, "ByType");
+                    const double d = asNumber(n);
+                    if (isNumber(n) && std::isfinite(d) && std::floor(d) == d &&
+                        d >= std::numeric_limits<int>::min() && d <= std::numeric_limits<int>::max())
+                    {
+                        p.Mode = ProcessSelection::ByType;
+                        p.Subtype = static_cast<int>(d);
+                    }
+                }
+                else if (byName && !byType)
+                {
+                    const auto n = member(e, "ByName");
+                    if (isString(n))
+                    {
+                        p.Mode = ProcessSelection::ByName;
+                        p.Name = asString(n);
+                    }
+                }
             }
             Processes.push_back(p);
         }

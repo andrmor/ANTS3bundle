@@ -16,6 +16,7 @@ class AGeometryHub;
 class A3WorkDistrConfig;
 class QJsonObject;
 class AParticleRunSettings;
+class AInteractionLoggerSettings;
 class AParticleGun;
 
 class AParticleSimManager : public QObject
@@ -43,6 +44,8 @@ public:
     AParticleGun             * ParticleGun       = nullptr; // alias pointing to one of the generators above
 
     void simulate(int numLocalProc = -1);
+
+    static QString validateInteractionLogger(const AInteractionLoggerSettings & settings, bool ignoreEnabled = false);
 
     void abort();
     bool isAborted() const;

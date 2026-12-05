@@ -2,8 +2,11 @@
 #include "ui_aparticlesimoutputdialog.h"
 #include "aparticlesimhub.h"
 #include "ainteractionloggerdialog.h"
+#include "aparticlesimmanager.h"
+#include "guitools.h"
 
 #include <QFileDialog>
+#include <QPixmap>
 #include <QRegularExpression>
 #include <QStringList>
 
@@ -27,6 +30,9 @@ AParticleSimOutputDialog::AParticleSimOutputDialog(QWidget *parent) :
 
     ui->cbInteractionLogger->setChecked(InteractionDraft.Enabled);
     ui->labInteractionLog->setText(InteractionDraft.FileName.data());
+    ui->labInteractionInvalid->setPixmap(guitools::createColorCirclePixmap({15,15}, Qt::red));
+    connect(ui->cbInteractionLogger, &QCheckBox::toggled, this, &AParticleSimOutputDialog::updateInteractionLoggerStatus);
+    updateInteractionLoggerStatus();
 
     ui->cbSaveParticles->setChecked(RunSet.SaveSettings.Enabled);
     ui->labSaveParticles->setText( QString(RunSet.SaveSettings.FileName.data()) );
@@ -132,7 +138,6 @@ void AParticleSimOutputDialog::on_pbChangeDir_customContextMenuRequested(const Q
     QDesktopServices::openUrl(QUrl("file:///" + dir, QUrl::TolerantMode));
 }
 
-#include "guitools.h"
 #include "a3global.h"
 void AParticleSimOutputDialog::on_pbSetDefaultDir_clicked()
 {
@@ -141,8 +146,20 @@ void AParticleSimOutputDialog::on_pbSetDefaultDir_clicked()
 }
 
 
+void AParticleSimOutputDialog::updateInteractionLoggerStatus()
+{
+    const QString error = ui->cbInteractionLogger->isChecked() ?
+        AParticleSimManager::validateInteractionLogger(InteractionDraft, true) : QString();
+    ui->labInteractionInvalid->setToolTip(error);
+    ui->labInteractionInvalid->setVisible(!error.isEmpty());
+}
+
 void AParticleSimOutputDialog::on_pbConfigureInteractionLogger_clicked()
 {
     AInteractionLoggerDialog dialog(InteractionDraft, this);
-    if (dialog.exec() == QDialog::Accepted) InteractionDraft = dialog.getSettings();
+    if (dialog.exec() == QDialog::Accepted)
+    {
+        InteractionDraft = dialog.getSettings();
+        updateInteractionLoggerStatus();
+    }
 }

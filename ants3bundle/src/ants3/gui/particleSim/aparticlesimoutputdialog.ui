@@ -248,6 +248,16 @@
       </spacer>
      </item>
      <item>
+      <widget class="QLabel" name="labInteractionInvalid">
+       <property name="text">
+        <string/>
+       </property>
+       <property name="accessibleName">
+        <string>Invalid interaction logger configuration</string>
+       </property>
+      </widget>
+     </item>
+     <item>
       <widget class="QPushButton" name="pbConfigureInteractionLogger">
        <property name="text">
         <string>Configure</string>

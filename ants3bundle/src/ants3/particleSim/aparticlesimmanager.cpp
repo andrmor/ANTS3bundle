@@ -182,16 +182,23 @@ void AParticleSimManager::doPreSimChecks()
     err = Geometry.checkVolumesExist(SimSet.RunSet.SaveDepositionVolumes);
     if (!err.isEmpty()) AErrorHub::addError(err.toLatin1().data());
 
-    const auto & logger = SimSet.RunSet.InteractionLogger;
-    const auto error = logger.validate();
-    if (!error.empty()) AErrorHub::addError(error);
-    else if (logger.Enabled)
-    {
-        auto volumes = logger.Volumes;
-        for (auto & v : volumes) if (v.front() == '+') v.erase(0, 1);
-        err = Geometry.checkVolumesExist(volumes);
-        if (!err.isEmpty()) AErrorHub::addError("Interaction Logger: " + err.toStdString());
-    }
+    err = validateInteractionLogger(SimSet.RunSet.InteractionLogger);
+    if (!err.isEmpty()) AErrorHub::addQError(err);
+}
+
+QString AParticleSimManager::validateInteractionLogger(const AInteractionLoggerSettings & settings, bool ignoreEnabled)
+{
+    if (!settings.Enabled && !ignoreEnabled) return "";
+    const std::string error = settings.validate(ignoreEnabled);
+    if (!error.empty()) return QString::fromStdString(error);
+    if (settings.Volumes.empty()) return "";
+
+    const AGeometryHub & geometry = AGeometryHub::getConstInstance();
+    if (!geometry.GeoManager) return "Interaction Logger: geometry is not available";
+    auto volumes = settings.Volumes;
+    for (auto & v : volumes) if (v.front() == '+') v.erase(0, 1);
+    const QString err = geometry.checkVolumesExist(volumes);
+    return err.isEmpty() ? QString() : "Interaction Logger: " + err;
 }
 
 #include "amaterialhub.h"

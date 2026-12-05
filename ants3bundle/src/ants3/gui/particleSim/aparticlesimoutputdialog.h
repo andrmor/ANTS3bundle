@@ -28,6 +28,7 @@ private slots:
     void on_pbConfigureInteractionLogger_clicked();
 
 private:
+    void updateInteractionLoggerStatus();
     AParticleRunSettings & RunSet;
     AInteractionLoggerSettings InteractionDraft;
 

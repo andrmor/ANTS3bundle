@@ -41,7 +41,7 @@ class AInteractionLoggerSettings
 public:
     struct ProcessSelection
     {
-        enum EMode { ByType, ByName };
+        enum EMode { ByType, ByName, Undefined };
         EMode Mode = ByType;
         int Subtype = 0;
         std::string Name;
@@ -55,7 +55,7 @@ public:
     bool Secondary = true;
     std::vector<ProcessSelection> Processes;
 
-    std::string validate() const;
+    std::string validate(bool ignoreEnabled = false) const;
     void clear();
 #ifdef JSON11
     void readFromJson(const json11::Json::object & json);
@@ -63,8 +63,6 @@ public:
     void writeToJson(QJsonObject & json) const;
     void readFromJson(const QJsonObject & json);
 #endif
-private:
-    std::string ParseError;
 };
 
 // Material record transferred from ants3 to g4ants3; the position in AParticleRunSettings::Materials is the ants3 material index
