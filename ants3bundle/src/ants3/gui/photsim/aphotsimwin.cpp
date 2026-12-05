@@ -517,6 +517,14 @@ void APhotSimWin::on_cobSimType_activated(int index)
     case 1 : SimSet.SimType = EPhotSimType::FromEnergyDepo;    break;
     case 2 : SimSet.SimType = EPhotSimType::IndividualPhotons; break;
     }
+    if (SimSet.SimType == EPhotSimType::PhotonBombs)
+    {
+        AErrorHub::clear();
+        SimSet.BombSet.updateGeoConstRelatedSimProperties();
+        if (SimSet.BombSet.GenerationMode == EBombGen::Flood) updateFloodGui();
+        if (AErrorHub::isError()) guitools::message(AErrorHub::getQError(), this);
+    }
+    emit photonSourcesChanged();
 }
 
 void APhotSimWin::on_cobNumPhotonsMode_activated(int index)
@@ -545,11 +553,11 @@ void APhotSimWin::on_cobNodeGenerationMode_activated(int index)
     case 3 : SimSet.BombSet.GenerationMode = EBombGen::File;   break;
     }
 
-    if (SimSet.BombSet.GenerationMode == EBombGen::Flood)
+    if (SimSet.SimType == EPhotSimType::PhotonBombs)
     {
         AErrorHub::clear();
-        SimSet.BombSet.FloodSettings.updateGeoConstRelatedSimProperties();
-        updateFloodGui();
+        SimSet.BombSet.updateGeoConstRelatedSimProperties();
+        if (SimSet.BombSet.GenerationMode == EBombGen::Flood) updateFloodGui();
         if (AErrorHub::isError()) guitools::message(AErrorHub::getQError(), this);
     }
     emit photonSourcesChanged();
@@ -1640,6 +1648,7 @@ void APhotSimWin::on_pbdUpdateScanSettings_clicked()
         }
 
         APhScanRecord & r = g.ScanRecords[i];
+        if (!r.bEnabled) continue; // inactive axes retain their stored settings
 
             //r.DX = leDX->text().toDouble();
         processGeoConstAwareEditFinished(leDX, r.DXStr, r.DX, QString("Step in X [%1]").arg(tmpStr), this);

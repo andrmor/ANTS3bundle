@@ -209,6 +209,7 @@ void APhotonsPerBombSettings::clearSettings()
     UniformMax  = 12;
     NormalMean  = 100.0;
     NormalSigma = 10.0;
+    PoissonMean = 10.0;
     CustomDist.clear();
 }
 
@@ -369,7 +370,13 @@ QString ASingleSettings::readFromJson(const QJsonObject & json)
         QJsonArray ar;
         bool ok = jstools::parseJson(json, "Position", ar);
         if (ok && ar.size() == 3)
-            for (int i = 0; i < 3 ; i++) Position[i] = ar[i].toDouble();
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                if (!ar[i].isDouble() || !std::isfinite(ar[i].toDouble())) return "Error in single photon bomb position data (double)";
+                Position[i] = ar[i].toDouble();
+            }
+        }
         else return "Error in single photon bomb position data (double)";
     }
 
@@ -378,7 +385,13 @@ QString ASingleSettings::readFromJson(const QJsonObject & json)
         QJsonArray ar;
         bool ok = jstools::parseJson(json, "PositionStr", ar);
         if (ok && ar.size() == 3)
-            for (int i = 0; i < 3 ; i++) PositionStr[i] = ar[i].toString();
+        {
+            for (int i = 0; i < 3; i++)
+            {
+                if (!ar[i].isString()) return "Error in single photon bomb position data (string)";
+                PositionStr[i] = ar[i].toString();
+            }
+        }
         else return "Error in single photon bomb position data (string)";
     }
     else
@@ -1002,68 +1015,60 @@ void APhotonBombsSettings::writeToJson(QJsonObject & json) const
     }
 }
 
-QString APhotonBombsSettings::readFromJson(const QJsonObject & json)
+QString APhotonBombsSettings::readFromJson(const QJsonObject & json, bool active)
 {
-    // PhotonNumberMode
+    clear();
+
+    // GenerationMode selects which of the stored mode settings is relevant.
+    QString str;
+    jstools::parseJson(json, "GenerationMode", str);
+    if      (str == "single") GenerationMode = EBombGen::Single;
+    else if (str == "grid")   GenerationMode = EBombGen::Grid;
+    else if (str == "flood")  GenerationMode = EBombGen::Flood;
+    else if (str == "file")   GenerationMode = EBombGen::File;
+    else
     {
-        QJsonObject js;
-        jstools::parseJson(json, "PhotonsPerBomb", js);
-        QString ErrorString = PhotonsPerBomb.readFromJson(js);
-        if (!ErrorString.isEmpty()) return ErrorString;
+        const QString err = QString("Unknown GenerationMode: %1").arg(str);
+        if (active) return err;
+        if (json.contains("GenerationMode"))
+            AErrorHub::addQWarning("PhotonBombs: " + err + ". Photon bombs are inactive; generation mode reset to Single.");
     }
 
-    // GenerationMode
+    // Preserve valid inactive settings, including legacy migrations. Reset an
+    // unreadable inactive section atomically rather than retain partial data.
+    auto readMode = [&json](const QString & key, auto & settings, bool relevant) -> QString
     {
-        QString str;
-        jstools::parseJson(json, "GenerationMode",  str);
+        if (!relevant && !json.contains(key)) return "";
+        QString err;
+        if (json.contains(key) && !json.value(key).isObject()) err = "expected an object";
+        else err = settings.readFromJson(json.value(key).toObject());
+        if (err.isEmpty()) return "";
+        const QString message = "PhotonBombs->" + key + ": " + err;
+        if (relevant) return message;
+        settings.clearSettings();
+        AErrorHub::addQWarning(message + ". Settings are inactive; section reset to defaults.");
+        return "";
+    };
 
-        if      (str == "single") GenerationMode = EBombGen::Single;
-        else if (str == "grid")   GenerationMode = EBombGen::Grid;
-        else if (str == "flood")  GenerationMode = EBombGen::Flood;
-        else if (str == "file")   GenerationMode = EBombGen::File;
-        else
-        {
-            GenerationMode = EBombGen::Single;
-            return QString("Unknown GenerationMode: %1 -> replacing with 'Single'").arg(str);
-        }
-    }
+    QString err = readMode("PhotonsPerBomb", PhotonsPerBomb, active);
+    if (!err.isEmpty()) return err;
+    err = readMode("Single", SingleSettings, active && GenerationMode == EBombGen::Single);
+    if (!err.isEmpty()) return err;
+    err = readMode("Grid", GridSettings, active && GenerationMode == EBombGen::Grid);
+    if (!err.isEmpty()) return err;
+    err = readMode("Flood", FloodSettings, active && GenerationMode == EBombGen::Flood);
+    if (!err.isEmpty()) return err;
 
-    // Particular generation modes
-    // Single
+    if (json.contains("File") && !json.value("File").isObject())
     {
-        QJsonObject js;
-        jstools::parseJson(json, "Single", js);
-        QString ErrorString = SingleSettings.readFromJson(js);
-        if (!ErrorString.isEmpty()) return ErrorString;
+        const QString err = "PhotonBombs->File: expected an object";
+        if (active && GenerationMode == EBombGen::File) return err;
+        AErrorHub::addQWarning(err + ". Settings are inactive; section reset to defaults.");
     }
-    // Grid
-    {
-        QJsonObject js;
-        jstools::parseJson(json, "Grid", js);
-        QString ErrorString = GridSettings.readFromJson(js);
-        if (!ErrorString.isEmpty()) return ErrorString;
-    }
-    //Flood
-    {
-        QJsonObject js;
-        jstools::parseJson(json, "Flood", js);
-        QString ErrorString = FloodSettings.readFromJson(js);
-        if (!ErrorString.isEmpty()) return ErrorString;
-    }
-    //File
-    {
-        QJsonObject js;
-        jstools::parseJson(json, "File", js);
-        BombFileSettings.readFromJson(js);
-    }
+    else BombFileSettings.readFromJson(json.value("File").toObject());
 
-    //Advanced settings
-    {
-        QJsonObject js;
-        jstools::parseJson(json, "Advanced", js);
-        AdvancedSettings.readFromJson(js);
-    }
-
+    // Advanced settings retain their existing reader.
+    AdvancedSettings.readFromJson(json.value("Advanced").toObject());
     return "";
 }
 
@@ -1080,11 +1085,16 @@ void APhotonBombsSettings::clear()
     AdvancedSettings.clear();
 }
 
-void APhotonBombsSettings::updateGeoConstRelatedSimProperties(bool updateFlood)
+void APhotonBombsSettings::updateGeoConstRelatedSimProperties(bool active)
 {
-    SingleSettings.updateGeoConstRelatedSimProperties();
-    GridSettings.  updateGeoConstRelatedSimProperties();
-    if (updateFlood && GenerationMode == EBombGen::Flood) FloodSettings.updateGeoConstRelatedSimProperties();
+    if (!active) return;
+    switch (GenerationMode)
+    {
+    case EBombGen::Single: SingleSettings.updateGeoConstRelatedSimProperties(); break;
+    case EBombGen::Grid:   GridSettings.updateGeoConstRelatedSimProperties();   break;
+    case EBombGen::Flood:  FloodSettings.updateGeoConstRelatedSimProperties();  break;
+    case EBombGen::File:   break;
+    }
 }
 
 QString APhotonBombsSettings::isGeoConstInUse(const QRegularExpression & nameRegExp) const
@@ -1392,15 +1402,23 @@ QString APhotonSimSettings::readFromJson(const QJsonObject & json)
 
     // Particular modes
     {
-        QJsonObject js;
-        if (jsSim.contains("PhotonBombs") && !jsSim.value("PhotonBombs").isObject()) return "PhotonBombs: expected an object";
-        jstools::parseJson(jsSim, "PhotonBombs", js);
-        if (!js.isEmpty())
+        const bool active = (SimType == EPhotSimType::PhotonBombs);
+        if (jsSim.contains("PhotonBombs") && !jsSim.value("PhotonBombs").isObject())
         {
-            const QString err = BombSet.readFromJson(js);
-            if (!err.isEmpty()) return err;
+            if (active) return "PhotonBombs: expected an object";
+            BombSet.clear();
+            AErrorHub::addQWarning("PhotonBombs: expected an object. Photon bombs are inactive; section reset to defaults.");
         }
-        else if (SimType == EPhotSimType::PhotonBombs) return "Missing PhotonBombs settings";
+        else
+        {
+            const QJsonObject js = jsSim.value("PhotonBombs").toObject();
+            if (!js.isEmpty())
+            {
+                const QString err = BombSet.readFromJson(js, active);
+                if (!err.isEmpty()) return err;
+            }
+            else if (active) return "Missing PhotonBombs settings";
+        }
     }
     {
         QJsonObject js;
@@ -1522,6 +1540,7 @@ QString AGridSettings::readFromJson(const QJsonObject & json)
 
     for (size_t i = 0; i < 3; i++)
     {
+        if (!ar[i].isObject()) return "Bad format in photon sim grid settings: expected an axis object";
         QJsonObject js = ar[i].toObject();
         APhScanRecord & r = ScanRecords[i];
         jstools::parseJson(js, "Enabled",  r.bEnabled);
@@ -1545,6 +1564,7 @@ void AGridSettings::updateGeoConstRelatedSimProperties()
     for (size_t i = 0; i < 3; i++)
     {
         APhScanRecord & sr = ScanRecords[i];
+        if (!sr.bEnabled) continue;
         updateParameter(sr.DXStr, sr.DX, QString("X step [%1]").arg(i));
         updateParameter(sr.DYStr, sr.DY, QString("Y step [%1]").arg(i));
         updateParameter(sr.DZStr, sr.DZ, QString("Z step [%1]").arg(i));

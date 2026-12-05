@@ -262,11 +262,11 @@ public:
     APhotonBombAdvancedSettings AdvancedSettings;
 
     void    writeToJson(QJsonObject & json) const;
-    QString readFromJson(const QJsonObject & json);
+    QString readFromJson(const QJsonObject & json, bool active = true);
 
     void    clear();
 
-    void    updateGeoConstRelatedSimProperties(bool updateFlood = true);
+    void    updateGeoConstRelatedSimProperties(bool active = true);
     QString isGeoConstInUse(const QRegularExpression & nameRegExp) const;
     void    replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName);
 };

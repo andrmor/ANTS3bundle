@@ -52,6 +52,10 @@ bool APhotonSimManager::simulate(int numLocalProc)
     qDebug() << "Photon sim triggered";
     AErrorHub::clear();
 
+    // Mode switches and GeoConst edits can make the cached numeric values stale.
+    SimSet.BombSet.updateGeoConstRelatedSimProperties(SimSet.SimType == EPhotSimType::PhotonBombs);
+    if (AErrorHub::isError()) return false;
+
     QString sensorError = ASensorHub::getConstInstance().checkModelReferences();
     if (sensorError.isEmpty()) sensorError = ASensorHub::getConstInstance().checkCustomAssignmentSize();
     if (!sensorError.isEmpty())
@@ -88,8 +92,6 @@ bool APhotonSimManager::simulate(int numLocalProc)
             break;
         case EBombGen::Flood :
             {
-                SimSet.BombSet.FloodSettings.updateGeoConstRelatedSimProperties();
-                if (AErrorHub::isError()) return false;
                 AFloodSettings tmp = SimSet.BombSet.FloodSettings; // copy: the hub keeps no runtime state
                 const QString err = tmp.updateRuntimeProperties();
                 if (!err.isEmpty())
