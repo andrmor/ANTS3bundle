@@ -152,6 +152,7 @@ void addNames(const AParticleRunSettings & settings)
     fileNames.push_back(OutputDir + '/' + settings.FileNameDeposition.data());
     fileNames.push_back(OutputDir + '/' + settings.SaveSettings.FileName.data());
     fileNames.push_back(OutputDir + '/' + settings.MonitorSettings.FileName.data());
+    fileNames.push_back(OutputDir + '/' + settings.AnalyzerSettings.FileName.data());
     fileNames.push_back(OutputDir + '/' + settings.CalorimeterSettings.FileName.data());
     fileNames.push_back(OutputDir + '/' + settings.CalorimeterSettings.LogFileName.data());
     fileNames.push_back(OutputDir + '/' + settings.Receipt.data());
