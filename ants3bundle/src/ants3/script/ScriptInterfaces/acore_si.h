@@ -58,6 +58,7 @@ public slots:
 
     // Basic io
     void         createDir(QString path);
+    bool         isDirExist(QString path);
     void         createFile(QString fileName, bool abortIfExists = true);
     void         deleteFile(QString fileName);
     bool         isFileExist(QString fileName);

@@ -1712,6 +1712,11 @@ void ACore_SI::createDir(QString path)
         abort("Cannot create directory: " + path);
 }
 
+bool ACore_SI::isDirExist(QString path)
+{
+    return QFileInfo(path).exists();
+}
+
 QString ACore_SI::getCurrentDir()
 {
     return QDir::currentPath();
