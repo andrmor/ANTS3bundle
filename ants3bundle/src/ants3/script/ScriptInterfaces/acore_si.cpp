@@ -1714,7 +1714,7 @@ void ACore_SI::createDir(QString path)
 
 bool ACore_SI::isDirExist(QString path)
 {
-    return QFileInfo(path).exists();
+    return QFileInfo(path).isDir();
 }
 
 QString ACore_SI::getCurrentDir()
