@@ -700,7 +700,7 @@ void AHist_SI::fillArr(QString histName, QVariantList array)
             for (int i = 0; i < numPoints; i++)
             {
                 const QVariantList element = array[i].toList();
-                if (element.size() != 3)
+                if (element.size() != 4)
                 {
                     abort("Format error in 4D array for 3D histogram");
                     return;
