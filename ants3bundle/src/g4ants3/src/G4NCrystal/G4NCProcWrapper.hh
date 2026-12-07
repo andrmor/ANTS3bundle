@@ -4,7 +4,7 @@
 #include "G4VDiscreteProcess.hh"
 #include "G4ParticleChange.hh"
 
-class G4HadronElasticProcess;
+class G4HadronicProcess;
 class G4Material;
 
 namespace G4NCrystal {
@@ -17,7 +17,7 @@ namespace G4NCrystal {
     // physics with any physics model.
 
   public:
-    ProcWrapper(G4HadronElasticProcess * procToWrap,
+    ProcWrapper(G4HadronicProcess * procToWrap,
                 const G4String& processName = "");
     virtual ~ProcWrapper();
 
@@ -31,7 +31,7 @@ namespace G4NCrystal {
 
   private:
     G4ParticleChange m_particleChange;
-    G4HadronElasticProcess * m_wrappedProc;
+    G4HadronicProcess * m_wrappedProc;
     Manager * m_mgr;
   };
 

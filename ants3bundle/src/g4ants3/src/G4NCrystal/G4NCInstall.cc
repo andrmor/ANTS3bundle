@@ -7,10 +7,14 @@
 #include "G4Neutron.hh"
 #include "G4NistManager.hh"
 #include "G4SystemOfUnits.hh"
-#include "G4HadronElasticProcess.hh"
+#include "G4HadronicProcess.hh"
+#include "G4HadronicProcessType.hh"
+#include "G4NeutronKiller.hh"
 #include "G4RegionStore.hh"
 #include "G4Region.hh"
 #include "globals.hh"
+#include <atomic>
+#include <cfloat>
 
 #ifdef G4MULTITHREADED
 #  include "G4MTRunManager.hh"
@@ -20,6 +24,34 @@ namespace G4NCrystal {
   class ProcWrapper;
 
   static ProcWrapper * s_proc = 0;
+  static std::atomic<bool> s_removeNeutronTimeLimit( true );
+  static std::atomic<bool> s_neutronTimeLimitMessagePrinted( false );
+
+  void enableNeutronTimeLimitRemoval( bool flag )
+  {
+    s_removeNeutronTimeLimit = flag;
+  }
+
+  void removeNeutronTimeLimitIfEnabled()
+  {
+    if ( !s_removeNeutronTimeLimit )
+      return;
+    G4ProcessManager* pmanager = G4Neutron::Neutron()->GetProcessManager();
+    if ( !pmanager )
+      return;
+    const G4ProcessVector* pl = pmanager->GetProcessList();
+    for ( std::size_t i = 0; i < pl->size(); ++i ) {
+      auto killer = dynamic_cast<G4NeutronKiller*>( (*pl)[i] );
+      if ( !killer )
+        continue;
+      killer->SetTimeLimit( DBL_MAX );
+      if ( !s_neutronTimeLimitMessagePrinted.exchange( true ) )
+        G4cout << "G4NCrystal :: Removing the time limit of the \"" << killer->GetProcessName()
+               << "\" process for neutrons, since thermal neutrons need much more time. To keep"
+               << " it, call G4NCrystal::enableNeutronTimeLimitRemoval(false) before"
+               << " G4NCrystal::install() or the start of the run." << G4endl;
+    }
+  }
   void doInstall(bool onDemand) {
     if (s_proc)
       return;
@@ -53,18 +85,20 @@ namespace G4NCrystal {
       }
     }
 
-
 #ifdef G4MULTITHREADED
+    //The process is only added on the master thread, so the worker threads
+    //would end up with different processes (which Geant4 refuses):
     if (dynamic_cast<G4MTRunManager*>(G4RunManager::GetRunManager())) {
-      G4cout<<G4endl;
-      G4cout<<G4endl;
-      G4cout<<G4endl;
-      G4cout<<"G4NCrystal WARNING :: Detected usage of G4MTRunManager - but NCrystal code is not currently supporting multi-threaded mode!!"<<G4endl;
-      G4cout<<G4endl;
-      G4cout<<G4endl;
-      G4cout<<G4endl;
+      G4Exception("G4NCrystal::install","NCMultiThreaded",FatalException,
+                  "G4NCrystal::install() and G4NCrystal::installOnDemand() do not support"
+                  " multi-threaded runs (G4MTRunManager, G4TaskRunManager, or derived"
+                  " classes). Use G4NCrystal::NCrystalBiasingOperator instead, as shown in"
+                  " example_bias/ of ncrystal-geant4.");
+      return;
     }
 #endif
+
+    removeNeutronTimeLimitIfEnabled();
 
     G4ProcessManager* pmanager = G4Neutron::Neutron()->GetProcessManager();
     if (!pmanager) {
@@ -74,17 +108,19 @@ namespace G4NCrystal {
     }
 
     const G4ProcessVector* pl = pmanager->GetProcessList();
-    G4HadronElasticProcess* pHadElastic(0);
+    //The hadron elastic process, found like Geant4 does it (since Geant4 11.3,
+    //all reference physics lists create it with this subtype):
+    G4HadronicProcess* pHadElastic(nullptr);
 
     auto nprocs = pl->size();
     for ( decltype(nprocs) i = 0; i < nprocs; ++i ) {
       if (!pmanager->GetProcessActivation(i))
         continue;
-      G4HadronElasticProcess* pHadElasticTest = dynamic_cast<G4HadronElasticProcess*>((*pl)[i]);
-      if (pHadElasticTest) {
+      G4HadronicProcess* pHadElasticTest = dynamic_cast<G4HadronicProcess*>((*pl)[i]);
+      if (pHadElasticTest && pHadElasticTest->GetProcessSubType() == fHadronElastic) {
         if (pHadElastic) {
           G4Exception("G4NCrystal::doInstall","Error",FatalException,
-                      "More than one process derived from G4HadronElasticProcess"
+                      "More than one hadronic process with subtype fHadronElastic"
                       " found in active process list for Neutrons");
         } else {
           pHadElastic = pHadElasticTest;
@@ -93,7 +129,7 @@ namespace G4NCrystal {
     }
     if (!pHadElastic) {
       G4Exception("G4NCrystal::doInstall","Error",FatalException,
-                  "No process derived from G4HadronElasticProcess found in active process list for Neutrons");
+                  "No hadronic process with subtype fHadronElastic found in active process list for Neutrons");
     } else {
       G4cout<<"G4NCrystal :: Wrapping and replacing existing "<<
         pHadElastic->GetProcessName()<<" process for neutrons"<<G4endl;

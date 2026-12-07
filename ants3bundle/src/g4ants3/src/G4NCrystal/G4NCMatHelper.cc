@@ -7,6 +7,9 @@
 #include "G4NistManager.hh"
 #include "G4ios.hh"
 #include <atomic>
+#include <mutex>
+#include <cmath>
+#include <sstream>
 
 namespace NC = NCrystal;
 namespace NCCU = NCrystal::CompositionUtils;
@@ -73,7 +76,6 @@ namespace G4NCrystal {
           return isotope;//was created and still alive
       }
       //Must create:
-      auto name = NC::AtomData::elementZToName(key.first);
       std::stringstream isoname;
       isoname << NC::AtomData::elementZToName(key.first) << key.second;
       auto isotope = new G4Isotope(isoname.str(), key.first, key.second );
@@ -246,10 +248,20 @@ namespace G4NCrystal {
         ? info->getTemperature().get()*CLHEP::kelvin
         : 293.15*CLHEP::kelvin;
 
+      //State of matter as in NCrystal (when not known there, G4Material picks
+      //solid or gas based on the density):
+      G4State state = kStateUndefined;
+      switch ( info->stateOfMatter() ) {
+      case NC::Info::StateOfMatter::Solid: state = kStateSolid; break;
+      case NC::Info::StateOfMatter::Liquid: state = kStateLiquid; break;
+      case NC::Info::StateOfMatter::Gas: state = kStateGas; break;
+      case NC::Info::StateOfMatter::Unknown: break;
+      }
+
       constexpr double clhep_gpercm3 = CLHEP::gram/CLHEP::cm3;
       G4Material * mat = new G4Material( matname,
                                          info->getDensity().dbl() * clhep_gpercm3,
-                                         matBase, kStateSolid, temp, 1.0 * CLHEP::atmosphere );
+                                         matBase, state, temp, 1.0 * CLHEP::atmosphere );
 
       G4NCrystal::Manager::getInstance()->addScatterProperty(mat,std::move(scatter));
 
@@ -283,15 +295,15 @@ namespace G4NCrystal {
     db.db = G4ObjectProvider();
   }
   void ensureCacheClearFctRegistered() {
-    static bool first = false;
-    if (first)//todo: not MT-safe
-      return;
-    first = true;
-    //Most client code will call this function, this is a good place to detect
-    //mis-paired libNCrystal.so/libG4NCrystal.so:
-    NC::libClashDetect();//Detect broken installation
-    //Register:
-    NC::registerCacheCleanupFunction(clearG4ObjCache);
+    static std::once_flag s_once;
+    std::call_once( s_once, []()
+    {
+      //Most client code will call this function, this is a good place to detect
+      //mis-paired libNCrystal.so/libG4NCrystal.so:
+      NC::libClashDetect();//Detect broken installation
+      //Register:
+      NC::registerCacheCleanupFunction(clearG4ObjCache);
+    } );
   }
 }
 
@@ -333,12 +345,35 @@ bool G4NCrystal::hasNCrystalScatterProperty( const G4Material* mat )
 
 void G4NCrystal::addNCrystalScatterProperty( G4Material* mat, const char* cfgstr )
 {
-  Manager::getInstance()->addScatterProperty( mat,
-                                              NC::FactImpl::createScatter(cfgstr) );
+  try {
+    auto scatter = NC::FactImpl::createScatter(cfgstr);
+    //The cross sections of NCrystal are per atom, so with a different number
+    //density of atoms in the Geant4 material, the scattering rates are scaled
+    //accordingly (most likely a mistake, so warn about it):
+    if ( mat ) {
+      const double nd_ncrystal = NC::FactImpl::createInfo(cfgstr)->getNumberDensity().dbl();//per Aa^3
+      const double nd_geant4 = mat->GetTotNbOfAtomsPerVolume() * ( CLHEP::angstrom * CLHEP::angstrom * CLHEP::angstrom );
+      if ( std::fabs( nd_geant4 - nd_ncrystal ) > 0.01 * nd_ncrystal ) {
+        std::ostringstream ss;
+        ss << "The number density of atoms of the Geant4 material \"" << mat->GetName()
+           << "\" (" << nd_geant4 << " per Aa^3) differs from the one of the NCrystal material \""
+           << cfgstr << "\" (" << nd_ncrystal << " per Aa^3). Since NCrystal cross sections are"
+           << " per atom, the scattering rates follow the density of the Geant4 material.";
+        G4Exception( "G4NCrystal::addNCrystalScatterProperty", "NCDensityMismatch",
+                     JustWarning, ss.str().c_str() );
+      }
+    }
+    //(same lock as createMaterial, which also adds scatter properties):
+    auto& db = objDB();
+    NCRYSTAL_LOCK_GUARD(db.mtx);
+    Manager::getInstance()->addScatterProperty( mat, std::move(scatter) );
+  } catch ( NC::Error::Exception& e ) {
+    Manager::handleError("G4NCrystal::addNCrystalScatterProperty",102,e);
+  }
 }
 
 void G4NCrystal::addNCrystalScatterProperty( G4Material* mat, const G4String& cfgstr )
 {
-  Manager::getInstance()->addScatterProperty( mat,
-                                              NC::FactImpl::createScatter(cfgstr) );
+  //Just delegate to const char * version:
+  addNCrystalScatterProperty(mat,cfgstr.c_str());
 }
