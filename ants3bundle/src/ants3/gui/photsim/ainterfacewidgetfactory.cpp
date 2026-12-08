@@ -297,9 +297,13 @@ void AWaveshifterInterfaceWidget::showBinnedReemissionProbability()
         guitools::message("Invalid or missing re-emission probability table", Parent);
         return;
     }
-    std::vector<double> waveIndexes = WaveSet.getVectorOfIndexes();
-    TGraph * gr = AGraphBuilder::graph(waveIndexes, Rule->ReemissionProbabilityBinned);
-    AGraphBuilder::configure(gr, "BinnedReemissionProbability", "Wave index", "Reemission probability, a.u.",
+
+    std::vector<double> wavelengths;
+    WaveSet.getWavelengthBins(wavelengths);
+    TGraph * gr = AGraphBuilder::graph(wavelengths, Rule->ReemissionProbabilityBinned);
+    //std::vector<double> waveIndexes = WaveSet.getVectorOfIndexes();
+    //TGraph * gr = AGraphBuilder::graph(waveIndexes, Rule->ReemissionProbabilityBinned);
+    AGraphBuilder::configure(gr, "BinnedReemissionProbability", "Wavelength, nm", "Reemission probability",
                                               2, 20, 1,
                                               2, 2);
     gr->SetMinimum(0);
