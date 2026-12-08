@@ -119,8 +119,8 @@ void ABasketTreeWidget::fill(ABasketManager * basket)
             groupPaths[i] = basket->joinPath(basket->getParentGroup(i), basket->getName(i));
             groupIndexes << i;
 
-            treeItem->setToolTip(0, basket->getName(i));
         }
+        treeItem->setToolTip(0, basket->getName(i));
         treeItems[i] = treeItem;
     }
 
