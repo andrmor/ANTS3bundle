@@ -17,6 +17,7 @@
 class G4ParticleDefinition;
 class G4StepPoint;
 class G4Step;
+class G4Track;
 class AInteractionLogger;
 class MonitorSensitiveDetectorWrapper;
 class CalorimeterSensitiveDetectorWrapper;
@@ -84,6 +85,7 @@ class SessionManager
 
         void writeNewEventMarker();
         void logInteraction(const G4Step * step);
+        void logCreation(const G4Track * track);
 
         void saveDepoRecord(const std::string & pName, int iMat, double edep, double * pos, double time, int copyNumber);
 

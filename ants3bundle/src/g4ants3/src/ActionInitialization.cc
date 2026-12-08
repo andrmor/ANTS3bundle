@@ -25,6 +25,6 @@ void ActionInitialization::Build() const
     if (SM.Settings.RunSet.SaveTrackingHistory || SM.bMonitorsRequireSteppingAction || SM.Settings.RunSet.SaveSettings.Enabled || SM.Settings.RunSet.InteractionLogger.Enabled)
         SetUserAction(new SteppingAction);
 
-    if (SM.Settings.RunSet.SaveTrackingHistory)
+    if (SM.Settings.RunSet.SaveTrackingHistory || SM.Settings.RunSet.InteractionLogger.selectsCreation())
         SetUserAction(new TrackingAction);
 }

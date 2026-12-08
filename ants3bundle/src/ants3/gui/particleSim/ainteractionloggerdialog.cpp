@@ -22,7 +22,8 @@ const ProcessEntry Catalogue[] = {
     {1, 131, "Capture"}, {1, 132, "Muon atomic capture"},
     {1, 141, "Fission"}, {1, 151, "Hadron at rest"},
     {1, 152, "Lepton at rest"}, {1, 161, "Charge exchange"},
-    {2, 201, "Decay"}, {2, 210, "Radioactive decay"}
+    {2, 201, "Decay"}, {2, 210, "Radioactive decay"},
+    {3, AInteractionLoggerSettings::CreationSubtype, "Particle creation"}
 };
 
 QString describe(const Selection & p)
@@ -190,15 +191,18 @@ void AInteractionLoggerDialog::on_pbCancel_clicked()
 void AInteractionLoggerDialog::on_pbInfo_clicked()
 {
     QMessageBox::information(this, "Interaction logger info",
-        "One record per selected step; overlapping selections do not duplicate records. "
-        "Volume selection uses the pre-step physical volume, case-sensitive names, trailing * for prefix matching, "
+        "One record per selected step or particle creation; overlapping selections do not duplicate records. "
+        "Volume selection uses the pre-step volume (initial volume for creation), case-sensitive names, trailing * for prefix matching, "
         "and leading + for recursive inclusion of physical daughters. Empty particle or volume lists accept all. "
         "Select at least one process before simulation.\n\n"
         "ASCII: #EventIndex, then records with fields:\n"
         "Particle TrackID ParentID Process Subtype X Y Z Time Energy Vx Vy Vz\n"
-        "Position (mm) and global time (ns) are post-step; kinetic energy (keV) and direction are pre-step. "
+        "For ordinary interactions, position (mm) and global time (ns) are post-step; kinetic energy (keV) and direction are pre-step. "
         "For charged particles the pre-step state can differ from the state immediately before the discrete interaction.\n\n"
+        "Creation (subtype -1, name Creation) is an artificial process. It records the initial state of a primary or secondary "
+        "particle when it starts tracking, subject to the same particle, origin and volume filters. "
+        "It does not identify the Geant4 creator process. Particles that never start tracking are not recorded.\n\n"
         "Binary: 0xEE + event int; 0xFF + record (two null-terminated strings, three ints, eight doubles in the same field order). "
         "Empty events retain their markers. Common ASCII/binary settings apply.\n\n"
-        "Process names and subtypes depend on the physics configuration. Revalidate selections after changing it.");
+        "Native process names and subtypes depend on the physics configuration. Revalidate selections after changing it.");
 }

@@ -540,6 +540,11 @@ void SessionManager::logInteraction(const G4Step * step)
     if (InteractionLogger) InteractionLogger->record(step);
 }
 
+void SessionManager::logCreation(const G4Track * track)
+{
+    if (InteractionLogger) InteractionLogger->recordCreation(track);
+}
+
 void SessionManager::writeNewEventMarker()
 {
     bStoppedOnMonitor = false;

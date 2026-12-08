@@ -19,8 +19,10 @@ std::string AInteractionLogger::initialize(const AInteractionLoggerSettings & se
     Primary = settings.Primary;
     Secondary = settings.Secondary;
     Particles.insert(settings.Particles.begin(), settings.Particles.end());
+    Creation = settings.selectsCreation();
     for (const auto & p : settings.Processes)
-        if (p.Mode == AInteractionLoggerSettings::ProcessSelection::ByType) Subtypes.insert(p.Subtype);
+        if (p.isCreation()) continue;
+        else if (p.Mode == AInteractionLoggerSettings::ProcessSelection::ByType) Subtypes.insert(p.Subtype);
         else ProcessNames.insert(p.Name);
     for (const auto & selector : settings.Volumes)
     {
@@ -66,30 +68,49 @@ void AInteractionLogger::record(const G4Step * step)
     const std::string & process = proc->GetProcessName();
     if (!Subtypes.count(subtype) && !ProcessNames.count(process)) return;
     const auto * track = step->GetTrack();
-    const int parent = track->GetParentID();
-    if (parent == 0 ? !Primary : !Secondary) return;
-    const std::string & particle = track->GetParticleDefinition()->GetParticleName();
-    if (!Particles.empty() && !Particles.count(particle)) return;
     const auto * pre = step->GetPreStepPoint();
-    if (!SelectedVolumes.empty())
-    {
-        const auto * pv = pre->GetPhysicalVolume();
-        if (!pv) return;
-        if (!SelectedVolumes.count(pv->GetLogicalVolume()))
-        {
-            if (SelectedSubtreeRoots.empty()) return;
-            const auto & touch = pre->GetTouchableHandle();
-            bool found = false;
-            for (int d = 1; d <= touch->GetHistoryDepth(); ++d)
-                if (SelectedSubtreeRoots.count(touch->GetVolume(d)->GetLogicalVolume())) { found = true; break; }
-            if (!found) return;
-        }
-    }
-    const int id = track->GetTrackID();
+    if (!passesFilters(track, pre->GetPhysicalVolume(), pre->GetTouchableHandle())) return;
     const auto & pos = post->GetPosition();
     const auto & dir = pre->GetMomentumDirection();
     const double values[] = {pos.x()/mm, pos.y()/mm, pos.z()/mm, post->GetGlobalTime()/ns,
                              pre->GetKineticEnergy()/keV, dir.x(), dir.y(), dir.z()};
+    writeRecord(track, process, subtype, values);
+}
+
+void AInteractionLogger::recordCreation(const G4Track * track)
+{
+    // A resumed track may enter PreUserTrackingAction again.
+    if (!Creation || track->GetCurrentStepNumber() != 0) return;
+    if (!passesFilters(track, track->GetVolume(), track->GetTouchableHandle())) return;
+    const auto & pos = track->GetPosition();
+    const auto & dir = track->GetMomentumDirection();
+    const double values[] = {pos.x()/mm, pos.y()/mm, pos.z()/mm, track->GetGlobalTime()/ns,
+                             track->GetKineticEnergy()/keV, dir.x(), dir.y(), dir.z()};
+    writeRecord(track, AInteractionLoggerSettings::CreationName, AInteractionLoggerSettings::CreationSubtype, values);
+}
+
+bool AInteractionLogger::passesFilters(const G4Track * track, const G4VPhysicalVolume * pv,
+                                       const G4TouchableHandle & touch) const
+{
+    const int parent = track->GetParentID();
+    if (parent == 0 ? !Primary : !Secondary) return false;
+    const std::string & particle = track->GetParticleDefinition()->GetParticleName();
+    if (!Particles.empty() && !Particles.count(particle)) return false;
+    if (SelectedVolumes.empty()) return true;
+    if (!pv) return false;
+    if (SelectedVolumes.count(pv->GetLogicalVolume())) return true;
+    if (SelectedSubtreeRoots.empty()) return false;
+    for (int d = 1; d <= touch->GetHistoryDepth(); ++d)
+        if (SelectedSubtreeRoots.count(touch->GetVolume(d)->GetLogicalVolume())) return true;
+    return false;
+}
+
+void AInteractionLogger::writeRecord(const G4Track * track, const std::string & process, int subtype,
+                                     const double (&values)[8])
+{
+    const int id = track->GetTrackID();
+    const int parent = track->GetParentID();
+    const std::string & particle = track->GetParticleDefinition()->GetParticleName();
     if (Binary)
     {
         Stream.put(char(0xFF));

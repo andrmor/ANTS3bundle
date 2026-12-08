@@ -233,6 +233,11 @@
          <string>Decay</string>
         </property>
        </item>
+       <item>
+        <property name="text">
+         <string>Creation</string>
+        </property>
+       </item>
       </widget>
      </item>
      <item>
@@ -274,7 +279,7 @@
      <item>
       <widget class="QLineEdit" name="leProcessName">
        <property name="toolTip">
-        <string>Add one exact Geant4 process name, e.g. neutronInelastic. Process names and subtypes may depend on the physics configuration. Revalidate selections after changing it.</string>
+        <string>Add one exact process name, e.g. neutronInelastic, or Creation for initial particle states. Process names and subtypes may depend on the physics configuration. Revalidate selections after changing it.</string>
        </property>
        <property name="placeholderText">
         <string>Exact process name</string>

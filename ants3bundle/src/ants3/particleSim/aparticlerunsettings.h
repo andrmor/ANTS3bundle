@@ -39,12 +39,16 @@ public:
 class AInteractionLoggerSettings
 {
 public:
+    static constexpr int CreationSubtype = -1;
+    static constexpr const char * CreationName = "Creation";
+
     struct ProcessSelection
     {
         enum EMode { ByType, ByName, Undefined };
         EMode Mode = ByType;
         int Subtype = 0;
         std::string Name;
+        bool isCreation() const;
     };
 
     bool Enabled = false;
@@ -55,6 +59,7 @@ public:
     bool Secondary = true;
     std::vector<ProcessSelection> Processes;
 
+    bool selectsCreation() const;
     std::string validate(bool ignoreEnabled = false) const;
     void clear();
 #ifdef JSON11

@@ -22,6 +22,9 @@ void TrackingAction::PreUserTrackingAction(const G4Track *track)
 {
     SessionManager & SM = SessionManager::getInstance();
 
+    SM.logCreation(track);
+    if (!SM.Settings.RunSet.SaveTrackingHistory) return;
+
     const int iMat = SM.findMaterial( track->GetVolume()->GetLogicalVolume()->GetMaterial() ); //will terminate session if not found!
     SM.saveTrackStart(track->GetTrackID(), track->GetParentID(),
                       track->GetParticleDefinition()->GetParticleName(),

@@ -51,6 +51,20 @@ void ASaveParticlesSettings::readFromJson(const QJsonObject & json)
 #include <cmath>
 #include <limits>
 
+bool AInteractionLoggerSettings::ProcessSelection::isCreation() const
+{
+    return (Mode == ByType && Subtype == CreationSubtype) ||
+           (Mode == ByName && Name == CreationName);
+}
+
+bool AInteractionLoggerSettings::selectsCreation() const
+{
+    if (!Enabled) return false;
+    for (const auto & p : Processes)
+        if (p.isCreation()) return true;
+    return false;
+}
+
 void AInteractionLoggerSettings::clear()
 {
     *this = AInteractionLoggerSettings();
