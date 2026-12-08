@@ -137,6 +137,7 @@ SOURCES += \
         ../ants3/photonSim/asensorhub.cpp \
         ../ants3/materials/amaterialhub.cpp \
         ../ants3/materials/amaterial.cpp \
+        ../ants3/materials/aspectralreemissionsampler.cpp \
         ../ants3/materials/amatcomposition.cpp \
         ../ants3/photonSim/aphotonsimhub.cpp \
         ../ants3/photonSim/aphotonsimsettings.cpp \
@@ -211,6 +212,7 @@ HEADERS += \
     ../ants3/photonSim/asensorhub.h \
     ../ants3/materials/amaterialhub.h \
     ../ants3/materials/amaterial.h \
+    ../ants3/materials/aspectralreemissionsampler.h \
     ../ants3/materials/amatcomposition.h \
     ../ants3/photonSim/aphotonsimhub.h \
     ../ants3/photonSim/aphotonsimsettings.h \

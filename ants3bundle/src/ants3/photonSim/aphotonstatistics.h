@@ -33,9 +33,9 @@ public:
     //statistics for optical processes
     long FresnelTransmitted, FresnelReflected, BulkAbsorption, Rayleigh, Reemission, CustomScatter;
     long InterfaceRuleBack, InterfaceRuleForward;
+    long SurfaceReemission = 0;
 
     //only for optical override tester!
-    long WaveChanged = 0;  // !!!*** to optical processes group?
     long TimeChanged = 0;  // kill?
 
     TH1D * WaveDistr       = nullptr;

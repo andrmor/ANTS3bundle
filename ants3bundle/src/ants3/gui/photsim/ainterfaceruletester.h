@@ -34,7 +34,7 @@ struct AReportForOverride
     double Blobe = 0;
     double Blamb = 0;
 
-    double waveChanged = 0;
+    double surfaceReemission = 0;
     double timeChanged = 0;
 };
 

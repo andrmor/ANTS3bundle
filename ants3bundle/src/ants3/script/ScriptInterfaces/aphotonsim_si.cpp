@@ -567,6 +567,7 @@ QVariantMap APhotonSim_SI::getStatistics()
     vm["Rayleigh"]             = (double)Stat.Rayleigh;
     vm["CustomScatter"]        = (double)Stat.CustomScatter;
     vm["Reemission"]           = (double)Stat.Reemission;
+    vm["SurfaceReemission"]    = (double)Stat.SurfaceReemission;
     vm["InterfaceRuleBack"]    = (double)Stat.InterfaceRuleBack;
     vm["InterfaceRuleForward"] = (double)Stat.InterfaceRuleForward;
 

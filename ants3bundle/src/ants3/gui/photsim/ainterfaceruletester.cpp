@@ -128,7 +128,7 @@ void AInterfaceRuleTester::on_pbProcessesVsAngle_clicked()
 
     int numPhotons = ui->sbST_number->value();
     std::vector<double> Reflected(100, 0), Transmitted(100, 0), Absorbed(100, 0), Undefined(100, 0);
-    std::vector<double> Spike(100, 0), BackSpike(100, 0), BackLobe(100, 0), BackLambert(100, 0), WaveShifted(100, 0);
+    std::vector<double> Spike(100, 0), BackSpike(100, 0), BackLobe(100, 0), BackLambert(100, 0), Reemitted(100, 0);
     std::vector<double> Angle;
     double N[3], K[3];
     N[0] = 0;
@@ -196,8 +196,8 @@ void AInterfaceRuleTester::on_pbProcessesVsAngle_clicked()
         BackLobe[iAngle] /= numPhotons;
         BackLambert[iAngle] /= numPhotons;
 
-        WaveShifted[iAngle] = Stats.WaveChanged / numPhotons;
-        Stats.WaveChanged = 0; // !!!*** ?
+        Reemitted[iAngle] = static_cast<double>(Stats.SurfaceReemission) / numPhotons;
+        Stats.SurfaceReemission = 0;
     }
 
     int what = ui->cobPrVsAngle_WhatToCollect->currentIndex();
@@ -247,12 +247,12 @@ void AInterfaceRuleTester::on_pbProcessesVsAngle_clicked()
     }
     case 2:
     {
-        TGraph * gW = AGraphBuilder::graph(Angle, WaveShifted);
-        AGraphBuilder::configure(gW, "Wavelength shifted", "Angle of incidence, deg", "Fraction", 4, 0, 1, 4, 1, 2);
+        TGraph * gW = AGraphBuilder::graph(Angle, Reemitted);
+        AGraphBuilder::configure(gW, "Re-emission", "Angle of incidence, deg", "Fraction", 4, 0, 1, 4, 1, 2);
         gW->SetMaximum(1.05);
         gW->SetMinimum(0);
         emit requestDraw(gW, "AL", true, true);
-        //emit requestDrawLegend(0.1,0.1, 0.5,0.5, "Waveshifted");
+        //emit requestDrawLegend(0.1,0.1, 0.5,0.5, "Re-emission");
         break;
     }
     }
@@ -478,7 +478,7 @@ void AInterfaceRuleTester::on_pbTracePhotons_clicked()
 
     on_pbST_showTracks_clicked();
 
-    rep.waveChanged = Stats.WaveChanged;
+    rep.surfaceReemission = Stats.SurfaceReemission;
     rep.timeChanged = Stats.TimeChanged;
     reportStatistics(rep, numPhot);
 
@@ -690,7 +690,7 @@ void AInterfaceRuleTester::on_pbDiffuseIrradiation_clicked()
     emit requestDraw(histForw, "histsame", true, true);
     emit requestDrawLegend(0.7,0.8, 0.95,0.95, "");
 
-    rep.waveChanged = Stats.WaveChanged;
+    rep.surfaceReemission = Stats.SurfaceReemission;
     rep.timeChanged = Stats.TimeChanged;
     reportStatistics(rep, numPhot);
 
@@ -753,8 +753,8 @@ void AInterfaceRuleTester::reportStatistics(const AReportForOverride &rep, int n
         if (rep.Blamb > 0)      t += QString("  Lambertian: %1%  (%2,   %3% of total)\n").arg(rep.Blamb/rep.back*100.0).arg(rep.Blamb).arg(100.0*rep.Blamb/numPhot);
     }
 
-    if (rep.waveChanged > 0)
-        t += QString("\nWavelength changed: %1  (%2)\n").arg(rep.waveChanged/numPhot*100.0).arg(rep.waveChanged);
+    if (rep.surfaceReemission > 0)
+        t += QString("\nRe-emission: %1%  (%2)\n").arg(rep.surfaceReemission/numPhot*100.0).arg(rep.surfaceReemission);
 
     if (rep.timeChanged > 0)
         t += QString("\nTime changed: %1  (%2)\n").arg(rep.timeChanged/numPhot*100.0).arg(rep.timeChanged);

@@ -19,7 +19,7 @@ void APhotonStatistics::clear()
     Absorbed = InterfaceRuleLoss = HitSensor = Escaped = LossOnGrid = TracingSkipped = MaxTransitions = GeneratedOutside = MonitorKill = FunctionalKill = 0;
 
     FresnelTransmitted = FresnelReflected = BulkAbsorption = Rayleigh = Reemission = CustomScatter = 0;
-    InterfaceRuleForward = InterfaceRuleBack = 0;
+    InterfaceRuleForward = InterfaceRuleBack = SurfaceReemission = 0;
 
     delete WaveDistr;       WaveDistr       = nullptr;
     delete TimeDistr;       TimeDistr       = nullptr;
@@ -98,6 +98,7 @@ void APhotonStatistics::append(const APhotonStatistics & from)
     Rayleigh             += from.Rayleigh;
     CustomScatter        += from.CustomScatter;
     Reemission           += from.Reemission;
+    SurfaceReemission    += from.SurfaceReemission;
 
     InterfaceRuleBack    += from.InterfaceRuleBack;
     InterfaceRuleForward += from.InterfaceRuleForward;
@@ -122,6 +123,7 @@ void APhotonStatistics::writeToJson(QJsonObject & json) const
     json["Rayleigh"]             = (double)Rayleigh;
     json["CustomScatter"]        = (double)CustomScatter;
     json["Reemission"]           = (double)Reemission;
+    json["SurfaceReemission"]    = (double)SurfaceReemission;
 
     json["InterfaceRuleBack"]    = (double)InterfaceRuleBack;
     json["InterfaceRuleForward"] = (double)InterfaceRuleForward;
@@ -139,7 +141,7 @@ QString APhotonStatistics::readFromJson(const QJsonObject & json, bool strict, c
         const char * counters[] = {"Absorbed", "InterfaceRuleLoss", "HitSensor", "Escaped", "LossOnGrid",
             "TracingSkipped", "MaxTransitions", "GeneratedOutside", "MonitorKill", "FunctionalKill",
             "FresnelTransmitted", "FresnelReflected", "BulkAbsorption", "Rayleigh", "CustomScatter", "Reemission",
-            "InterfaceRuleBack", "InterfaceRuleForward"};
+            "InterfaceRuleBack", "InterfaceRuleForward", "SurfaceReemission"};
         for (const char * name : counters)
             if (!OpticalWorkerJson::validCounter(json.value(name))) return QString("Missing or invalid counter: %1").arg(name);
 
@@ -174,6 +176,8 @@ QString APhotonStatistics::readFromJson(const QJsonObject & json, bool strict, c
     jstools::parseJson(json, "Rayleigh"            , Rayleigh);
     jstools::parseJson(json, "CustomScatter"       , CustomScatter);
     jstools::parseJson(json, "Reemission"          , Reemission);
+    SurfaceReemission = 0; // historical user-loaded statistics did not contain this field
+    jstools::parseJson(json, "SurfaceReemission"   , SurfaceReemission);
 
     jstools::parseJson(json, "InterfaceRuleBack"   , InterfaceRuleBack);
     jstools::parseJson(json, "InterfaceRuleForward", InterfaceRuleForward);

@@ -425,6 +425,7 @@ SOURCES += \
     gui/raster/acameracontroldialog.cpp \
     main.cpp \
     materials/amaterial.cpp \
+    materials/aspectralreemissionsampler.cpp \
     config/a3global.cpp \
     dispatch/a3workdistrconfig.cpp \
     photonSim/aphoton.cpp \
@@ -704,6 +705,7 @@ HEADERS += \
     gui/raster/acameracontroldialog.h \
     materials/amaterialhub.h \
     materials/amaterial.h \
+    materials/aspectralreemissionsampler.h \
     config/a3global.h \
     dispatch/a3workdistrconfig.h \
     tools/aerrorhub.h \

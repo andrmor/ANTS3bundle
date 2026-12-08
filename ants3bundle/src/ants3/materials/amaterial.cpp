@@ -1,4 +1,5 @@
 #include "amaterial.h"
+#include "aspectralreemissionsampler.h"
 #include "ajsontools.h"
 #include "afiletools.h"
 #include "aerrorhub.h"
@@ -104,20 +105,8 @@ bool AMaterial::generateReemissionWaveIndex(int & waveIndex, ARandomHub & Random
         return true;
     }
 
-    const int numNodes = static_cast<int>(_PrimarySpectrumCumulativeReverse.size());
-    if (waveIndex < 0 || waveIndex >= numNodes) return false;
-
-    const int numAllowed = IgnoreEnergyConservationInReemission ? numNodes : numNodes - waveIndex;
-    const auto begin = _PrimarySpectrumCumulativeReverse.cbegin();
-    const auto end = begin + numAllowed;
-    const double total = *(end - 1);
-    if (total <= 0) return false;
-
-    double target = Random.uniform() * total;
-    if (target >= total) target = std::nextafter(total, 0.0);
-    const auto it = std::upper_bound(begin, end, target);
-    waveIndex = numNodes - 1 - static_cast<int>(it - begin);
-    return true;
+    return SpectralReemission::sampleWaveIndex(_PrimarySpectrumCumulativeReverse, waveIndex,
+                                               IgnoreEnergyConservationInReemission, Random);
 }
 
 double AMaterial::getSpeedOfLight(int iWave) const
@@ -280,20 +269,7 @@ void AMaterial::updateRuntimeOpticalProperties()
             for (int j = 1; j < WaveNodes + 1; j++)  _PrimarySpectrumHist->SetBinContent(j, y[j-1]);
             _PrimarySpectrumHist->GetIntegral(); //to make thread safe
 
-            // Accumulate from long to short wavelengths, avoiding cancellation
-            // when the energetically allowed emission spectrum is a small tail.
-            _PrimarySpectrumCumulativeReverse.reserve(y.size());
-            double sum = 0;
-            for (auto it = y.rbegin(); it != y.rend(); ++it)
-            {
-                sum += *it;
-                if (*it < 0 || !std::isfinite(sum))
-                {
-                    _PrimarySpectrumCumulativeReverse.clear();
-                    break;
-                }
-                _PrimarySpectrumCumulativeReverse.push_back(sum);
-            }
+            SpectralReemission::buildReverseCumulative(y, _PrimarySpectrumCumulativeReverse);
         }
 
         if (!SecondarySpectrum.empty())

@@ -1,4 +1,6 @@
 #include "awaveshifterinterfacerule.h"
+#include "aspectralreemissionsampler.h"
+#include "aerrorhub.h"
 #include "aphoton.h"
 #include "amaterial.h"
 #include "arandomhub.h"
@@ -8,42 +10,71 @@
 #include "afiletools.h"
 
 #include <QJsonObject>
+#include <QJsonArray>
 #include <QDebug>
 
 #include "TMath.h"
-#include "TH1D.h"
+#include <cmath>
+#include <utility>
 
 AWaveshifterInterfaceRule::AWaveshifterInterfaceRule(int MatFrom, int MatTo)
     : AInterfaceRule(MatFrom, MatTo), WaveSet(APhotonSimHub::getConstInstance().Settings.WaveSet) {}
 
-AWaveshifterInterfaceRule::~AWaveshifterInterfaceRule()
+namespace
 {
-    delete Spectrum;
+    using SpectralTable = std::vector<std::pair<double, double>>;
+
+    QString checkTable(const SpectralTable & table, bool probability)
+    {
+        const QString name = probability ? "Reemission probability" : "Emission spectrum";
+        if (table.empty()) return name + " not loaded";
+        bool positive = false;
+        for (size_t i = 0; i < table.size(); ++i)
+        {
+            const auto & rec = table[i];
+            if (!std::isfinite(rec.first) || rec.first <= 0 ||
+                (i != 0 && rec.first <= table[i-1].first))
+                return name + ": wavelengths must be finite, positive and strictly increasing";
+            if (!std::isfinite(rec.second) || rec.second < 0 || (probability && rec.second > 1))
+                return name + (probability ? ": probabilities must be finite and in [0,1]" :
+                                              ": intensities must be finite and nonnegative");
+            positive |= rec.second > 0;
+        }
+        if (!probability && !positive) return name + ": at least one intensity must be positive";
+        return {};
+    }
+
+    bool readTable(const QJsonValue & value, SpectralTable & table)
+    {
+        if (!value.isArray()) return false;
+        SpectralTable candidate;
+        for (const QJsonValue & row : value.toArray())
+        {
+            if (!row.isArray()) return false;
+            const QJsonArray pair = row.toArray();
+            if (pair.size() < 2 || !pair[0].isDouble() || !pair[1].isDouble()) return false;
+            candidate.emplace_back(pair[0].toDouble(), pair[1].toDouble());
+        }
+        if (candidate.empty()) return false;
+        table = std::move(candidate);
+        return true;
+    }
 }
 
 void AWaveshifterInterfaceRule::initializeWaveResolved()
 {
-    if (WaveSet.Enabled)
-    {
-        const int WaveNodes = WaveSet.countNodes();
+    ReemissionProbabilityBinned.clear();
+    EmissionSpectrumBinned.clear();
+    EmissionCumulativeReverse.clear();
+    if (!WaveSet.Enabled) return;
 
+    // Each table can be previewed independently in the editor.
+    if (checkTable(ReemissionProbability, true).isEmpty())
         WaveSet.toStandardBins(ReemissionProbability, ReemissionProbabilityBinned, AWaveResSettings::ExpandWithZero);
-
-        std::vector<double> emisSpecBinned;
-        WaveSet.toStandardBins(EmissionSpectrum, emisSpecBinned, AWaveResSettings::ExpandWithZero);
-
-        TString name = "WLSEmSpec";
-        name += MatFrom;
-        name += "to";
-        name += MatTo;
-        delete Spectrum; Spectrum = new TH1D(name, "", WaveSet.countNodes(), WaveSet.From, WaveSet.From + WaveSet.Step * WaveNodes);
-        for (int j = 1; j < WaveSet.countNodes(); j++)  Spectrum->SetBinContent(j, emisSpecBinned[j-1]);
-        Spectrum->GetIntegral(); //to make thread safe
-    }
-    else
+    if (checkTable(EmissionSpectrum, false).isEmpty())
     {
-        ReemissionProbabilityBinned.clear();
-        delete Spectrum; Spectrum = nullptr;
+        WaveSet.toStandardBins(EmissionSpectrum, EmissionSpectrumBinned, AWaveResSettings::ExpandWithZero);
+        SpectralReemission::buildReverseCumulative(EmissionSpectrumBinned, EmissionCumulativeReverse);
     }
 }
 
@@ -52,39 +83,24 @@ AInterfaceRule::EInterfaceRuleResult AWaveshifterInterfaceRule::calculate(APhoto
 {
     //currently assuming there is no scattering on original wavelength - only reemission or absorption
 
-    if ( !Spectrum ||                             // emission spectrum not defined
-         Photon->waveIndex == -1 ||               // or photon without wavelength
-         ReemissionProbabilityBinned.empty() )    // or probability not defined
+    if (Photon->waveIndex < 0 ||
+        static_cast<size_t>(Photon->waveIndex) >= ReemissionProbabilityBinned.size() ||
+        EmissionCumulativeReverse.empty())
     {
         Status = Absorption;
         return Absorbed;
     }
 
-    double prob = ReemissionProbabilityBinned[Photon->waveIndex]; // probability of reemission
+    const double prob = ReemissionProbabilityBinned[Photon->waveIndex];
     if (RandomHub.uniform() < prob)
     {
-        //triggered!
-
-        //generating new wavelength and waveindex
-        double wavelength;
-        int waveIndex;
-        int attempts = -1;
-        do
+        if (!SpectralReemission::sampleWaveIndex(EmissionCumulativeReverse, Photon->waveIndex,
+                                                !ConserveEnergy, RandomHub))
         {
-            attempts++;
-            if (attempts > 9)
-            {
-                Status = Absorption;
-                return Absorbed;
-            }
-            wavelength = Spectrum->GetRandom(); // !!!*** can be faster if sample from waveIndex histogram
-            waveIndex = WaveSet.toIndexFast(wavelength);
-            if (!ConserveEnergy) break;
+            Status = Absorption;
+            return Absorbed;
         }
-        while (waveIndex < Photon->waveIndex); //conserving energy
-
-        AStatisticsHub::getInstance().SimStat.WaveChanged++;
-        Photon->waveIndex = waveIndex;
+        AStatisticsHub::getInstance().SimStat.SurfaceReemission++;
 
         if (ReemissionModel == 0)
         {
@@ -184,37 +200,32 @@ QString AWaveshifterInterfaceRule::getLongReportLine() const
 
 QString AWaveshifterInterfaceRule::getDescription() const
 {
-    QString txt = "This rule is active only for wavelength-resolved simulations!\n\n"
-        "Each incoming photon is first absorped.\n"
-        "Then a check is made vs loaded reemision probability (wavelength-resolved).\n"
-        "If reemitted, the photon wavelength is sampled from the provided emission spectrum.\n"
-        "If ConserveEnergy is checked, the photon generation is attempted up to 10 times\n"
-        "checking that the wavelength is longer than that for the absorped photon.\n"
-        "If unseccessful, the photon is absorpbed.\n\n"
-        "The direcion of the reemitted photon can be configured to be generated according to the\n"
-        "isotropic (4Pi) or Lambertian distribution (back-scattering or forward).";
+    QString txt = "Each incoming photon is absorbed. A photon without a defined wavelength "
+        "(including wavelength-unresolved simulation) is not re-emitted.\n\n"
+        "For a wavelength-resolved photon, the re-emission probability is evaluated at its wavelength. "
+        "If re-emission is triggered, a wavelength node is sampled from the emission spectrum.\n"
+        "Unless Ignore energy conservation is checked, only the same or longer wavelengths are allowed. "
+        "If no allowed emission intensity exists, the photon is absorbed.\n\n"
+        "The re-emission direction is isotropic (4Pi) or Lambertian (backward or forward). "
+        "No emission delay is added.";
     return txt;
 }
 
 QString AWaveshifterInterfaceRule::loadReemissionProbability(const QString & fileName)
 {
-    QString err = ftools::loadPairs(fileName, ReemissionProbability, true);
-    if (!err.isEmpty()) return err;
-
-    for (const auto & pair : ReemissionProbability)
-    {
-        if (pair.second < 0 || pair.second > 1.0)
-        {
-            ReemissionProbability.clear();
-            return "Reemission probability should be in the range from 0 to 1.0";
-        }
-    }
-    return "";
+    SpectralTable candidate;
+    QString err = ftools::loadPairs(fileName, candidate, true);
+    if (err.isEmpty()) err = checkTable(candidate, true);
+    if (err.isEmpty()) ReemissionProbability = std::move(candidate);
+    return err;
 }
 
 QString AWaveshifterInterfaceRule::loadEmissionSpectrum(const QString & fileName)
 {
-    QString err = ftools::loadPairs(fileName, EmissionSpectrum, true);
+    SpectralTable candidate;
+    QString err = ftools::loadPairs(fileName, candidate, true);
+    if (err.isEmpty()) err = checkTable(candidate, false);
+    if (err.isEmpty()) EmissionSpectrum = std::move(candidate);
     return err;
 }
 
@@ -234,24 +245,40 @@ void AWaveshifterInterfaceRule::doWriteToJson(QJsonObject & json) const
 
 bool AWaveshifterInterfaceRule::doReadFromJson(const QJsonObject & json)
 {
-    if ( !jstools::parseJson(json, "ReemissionModel", ReemissionModel) )
+    const QJsonValue model = json.value("ReemissionModel");
+    if (model.isUndefined())
     {
         ReemissionModel = 1;
         qWarning() << "Load WLS optical override: ReemissionModel not given, assuming Lambert back";
     }
+    else
+    {
+        if (!model.isDouble() || model.toDouble() != model.toInt(-1))
+        {
+            AErrorHub::addQError("SurfaceWLS ReemissionModel must be an integer");
+            return false;
+        }
+        ReemissionModel = model.toInt();
+    }
 
-    QJsonArray arRP;
-    if ( !jstools::parseJson(json, "ReemissionProbability", arRP) ) return false;
-    if (arRP.isEmpty()) return false;
-    if ( !jstools::readDPairVectorFromArray(arRP, ReemissionProbability) ) return false;
+    if (!readTable(json.value("ReemissionProbability"), ReemissionProbability))
+    {
+        AErrorHub::addQError("SurfaceWLS ReemissionProbability must contain numeric wavelength/probability pairs");
+        return false;
+    }
+    if (!readTable(json.value("EmissionSpectrum"), EmissionSpectrum))
+    {
+        AErrorHub::addQError("SurfaceWLS EmissionSpectrum must contain numeric wavelength/intensity pairs");
+        return false;
+    }
 
-    QJsonArray arES;
-    if ( !jstools::parseJson(json, "EmissionSpectrum", arES) ) return false;
-    if (arES.isEmpty()) return false;
-    if ( !jstools::readDPairVectorFromArray(arES, EmissionSpectrum) ) return false;
-
-    jstools::parseJson(json, "ConserveEnergy", ConserveEnergy);
-
+    const QJsonValue conserve = json.value("ConserveEnergy");
+    if (!conserve.isUndefined() && !conserve.isBool())
+    {
+        AErrorHub::addQError("SurfaceWLS ConserveEnergy must be a Boolean");
+        return false;
+    }
+    ConserveEnergy = conserve.toBool(false); // legacy default: ignore energy conservation
     return true;
 }
 
@@ -259,12 +286,23 @@ QString AWaveshifterInterfaceRule::doCheckOverrideData()
 {
     if (ReemissionModel < 0 || ReemissionModel > 2) return "Invalid reemission model";
 
+    // The spectra are unused when wavelength resolution is off. Retain the
+    // historical requirement for both tables, but defer their physical validation.
     if (ReemissionProbability.empty()) return "Reemission probability not loaded";
     if (EmissionSpectrum.empty()) return "Emission spectrum not loaded";
+    if (!WaveSet.Enabled)
+    {
+        initializeWaveResolved();
+        return {};
+    }
+
+    QString err = checkTable(ReemissionProbability, true);
+    if (!err.isEmpty()) return err;
+    err = checkTable(EmissionSpectrum, false);
+    if (!err.isEmpty()) return err;
 
     initializeWaveResolved();
-
-    if (WaveSet.Enabled && Spectrum->ComputeIntegral() <= 0)
-            return "Binned emission spectrum: integral should be > 0";
+    if (WaveSet.Enabled && (EmissionCumulativeReverse.empty() || EmissionCumulativeReverse.back() <= 0))
+        return "Binned emission spectrum: finite positive integral required";
     return "";
 }

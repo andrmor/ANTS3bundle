@@ -412,7 +412,7 @@ the incoming photon direction is positive.</string>
         </item>
         <item>
          <property name="text">
-          <string>Wavelength shift</string>
+          <string>Re-emission</string>
          </property>
         </item>
        </widget>

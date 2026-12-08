@@ -1150,7 +1150,8 @@ void APhotSimWin::loadStatistics(bool suppressMessage)
         "InterfaceRule, forward: " + QString::number(Stat.InterfaceRuleForward) + "\n" +
         "Rayleigh: "               + QString::number(Stat.Rayleigh)             + "\n" +
         "Custom scatter: "         + QString::number(Stat.CustomScatter)        + "\n" +
-        "Reemission: "             + QString::number(Stat.Reemission)           + "\n";
+        "Reemission (bulk): "      + QString::number(Stat.Reemission)           + "\n" +
+        "Reemission (surface): "   + QString::number(Stat.SurfaceReemission)    + "\n";
 
     ui->ptePhotonProcesses->clear();
     ui->ptePhotonProcesses->appendPlainText(s);

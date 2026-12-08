@@ -8,13 +8,11 @@
 #include <vector>
 
 class AWaveResSettings;
-class TH1D;
 
 class AWaveshifterInterfaceRule : public AInterfaceRule
 {
 public:
     AWaveshifterInterfaceRule(int MatFrom, int MatTo);
-    ~AWaveshifterInterfaceRule();
 
     void initializeWaveResolved() override;
     EInterfaceRuleResult calculate(APhoton* Photon, const double* NormalVector) override; //unitary vectors! iWave = -1 if not wavelength-resolved
@@ -32,7 +30,7 @@ public:
     std::vector<std::pair<double,double>> ReemissionProbability;
     std::vector<double> ReemissionProbabilityBinned;
     std::vector<std::pair<double,double>> EmissionSpectrum;
-    TH1D * Spectrum = nullptr;
+    std::vector<double> EmissionSpectrumBinned;
     bool ConserveEnergy = false;
 
 protected:
@@ -43,6 +41,7 @@ protected:
 
 private:
     const AWaveResSettings & WaveSet;
+    std::vector<double> EmissionCumulativeReverse;
 };
 
 #endif // AWAVESHIFTEROVERRIDE_H

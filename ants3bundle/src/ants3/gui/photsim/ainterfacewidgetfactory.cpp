@@ -221,11 +221,11 @@ AWaveshifterInterfaceWidget::AWaveshifterInterfaceWidget(AWaveshifterInterfaceRu
             vv->addWidget(pbShowESbinned);
         l->addLayout(vv);
     vl->addLayout(l);
-        QCheckBox * cbConserveEnergy = new QCheckBox("Conserve energy");
-        cbConserveEnergy->setChecked(rule->ConserveEnergy);
-        QObject::connect(cbConserveEnergy, &QCheckBox::clicked, [rule](bool checked) { rule->ConserveEnergy = checked; } );
-    vl->addWidget(cbConserveEnergy);
-        lab = new QLabel("If simulation is NOT wavelength-resolved, this rule does nothing!");
+        QCheckBox * cbIgnoreEnergyConservation = new QCheckBox("Ignore energy conservation");
+        cbIgnoreEnergyConservation->setChecked(!rule->ConserveEnergy);
+        QObject::connect(cbIgnoreEnergyConservation, &QCheckBox::clicked, [rule](bool checked) { rule->ConserveEnergy = !checked; } );
+    vl->addWidget(cbIgnoreEnergyConservation);
+        lab = new QLabel("Photons without a defined wavelength are absorbed.");
         lab->setAlignment(Qt::AlignCenter);
     vl->addWidget(lab);
     updateButtons();
@@ -288,10 +288,15 @@ void AWaveshifterInterfaceWidget::showBinnedReemissionProbability()
     const AWaveResSettings & WaveSet = APhotonSimHub::getConstInstance().Settings.WaveSet;
     if (!WaveSet.Enabled)
     {
-        guitools::message("Simulation is NOT wavelength resolved, override is inactive!", Parent);
+        guitools::message("Simulation is not wavelength resolved. Photons are absorbed.", Parent);
         return;
     }
 
+    if (Rule->ReemissionProbabilityBinned.empty())
+    {
+        guitools::message("Invalid or missing re-emission probability table", Parent);
+        return;
+    }
     std::vector<double> waveIndexes = WaveSet.getVectorOfIndexes();
     TGraph * gr = AGraphBuilder::graph(waveIndexes, Rule->ReemissionProbabilityBinned);
     AGraphBuilder::configure(gr, "BinnedReemissionProbability", "Wave index", "Reemission probability, a.u.",
@@ -308,25 +313,20 @@ void AWaveshifterInterfaceWidget::showBinnedEmissionSpectrum()
     const AWaveResSettings & WaveSet = APhotonSimHub::getConstInstance().Settings.WaveSet;
     if (!WaveSet.Enabled)
     {
-        guitools::message("Simulation is NOT wavelength resolved, override is inactive!", Parent);
+        guitools::message("Simulation is not wavelength resolved. Photons are absorbed.", Parent);
         return;
     }
 
-    if ( !Rule->Spectrum ) //paranoic
+    const auto & weights = Rule->EmissionSpectrumBinned;
+    if (weights.empty())
     {
-        guitools::message("Reemission spectrum is not defined!", Parent);
+        guitools::message("Invalid or missing emission spectrum", Parent);
         return;
     }
-
-    double integral = Rule->Spectrum->ComputeIntegral();
-    if (integral <= 0)
-    {
-        guitools::message("Binned emission spectrum: integral <= 0, override will report an error!", Parent);
-        return;
-    }
-
-    TH1D * SpectrumCopy = new TH1D(*Rule->Spectrum);
-    SpectrumCopy->SetTitle("Binned emission spectrum");
+    const double from = WaveSet.From - 0.5 * WaveSet.Step;
+    TH1D * SpectrumCopy = new TH1D("", "Binned emission spectrum", WaveSet.countNodes(),
+                                   from, from + WaveSet.Step * WaveSet.countNodes());
+    for (int j = 0; j < WaveSet.countNodes(); ++j) SpectrumCopy->SetBinContent(j+1, weights[j]);
     SpectrumCopy->GetXaxis()->SetTitle("Wavelength, nm");
     SpectrumCopy->GetYaxis()->SetTitle("Relative intensity, a.u.");
     emit requestDraw(SpectrumCopy, "hist", true, true);
