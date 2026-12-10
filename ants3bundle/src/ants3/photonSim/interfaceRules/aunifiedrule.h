@@ -23,9 +23,8 @@ public:
     double Cdiflobe  = 0;   // diffuse lobe (Lambertian)
     double Cback     = 0;   // backscatter spike
 
-    bool   SkipFresnel = false;
-    double AbsorptionOverride = 0.05;
-    double ReflectionOverride = 0.5;
+    bool   OpaqueReflector = false;
+    double Reflectivity = 0.5;
 
 protected:
     void doWriteToJson(QJsonObject & json) const override;
@@ -33,7 +32,8 @@ protected:
 
     QString doCheckOverrideData() override;
 
-    double computeReflectionProbability(const APhoton *Photon, const double * NormalVector) const; // !!!*** code duplication! Not easy to remove...
+private:
+    EInterfaceRuleResult reflect(APhoton * photon, const double * globalNormal);
 };
 
 #endif // AUNIFIEDRULE_H

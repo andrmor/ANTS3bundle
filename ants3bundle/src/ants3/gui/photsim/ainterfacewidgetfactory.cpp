@@ -540,24 +540,20 @@ AUnifiedInterfaceWidget::AUnifiedInterfaceWidget(AUnifiedRule * rule, QWidget * 
 
     QHBoxLayout * hLay = new QHBoxLayout();
         hLay->setContentsMargins(0,0,0,0);
-        QCheckBox * cbSkip = new QCheckBox("Override Fresnel:"); cbSkip->setChecked(rule->SkipFresnel);
-        QObject::connect(cbSkip, &QCheckBox::clicked, [rule](bool checked) { rule->SkipFresnel = checked; } );
-        hLay->addWidget(cbSkip);
-        hLay->addWidget(new QLabel("reflection:"));
-        QLineEdit * leRef = new QLineEdit(QString::number(rule->ReflectionOverride)); leRef->setValidator(val);
+        QCheckBox * cbOpaque = new QCheckBox("Opaque reflector");
+        cbOpaque->setChecked(rule->OpaqueReflector);
+        cbOpaque->setToolTip("Unchecked: Fresnel reflection and Snell refraction. Checked: no transmission.");
+        QObject::connect(cbOpaque, &QCheckBox::toggled, [rule](bool checked) { rule->OpaqueReflector = checked; } );
+        hLay->addWidget(cbOpaque);
+        QLabel * labRef = new QLabel("Reflectivity:");
+        hLay->addWidget(labRef);
+        QLineEdit * leRef = new QLineEdit(QString::number(rule->Reflectivity)); leRef->setValidator(val);
         hLay->addWidget(leRef);
-        hLay->addWidget(new QLabel("absorption:"));
-        QLineEdit * leAbs = new QLineEdit(QString::number(rule->AbsorptionOverride)); leAbs->setValidator(val);
-        hLay->addWidget(leAbs);
-        QObject::connect(leRef, &QLineEdit::editingFinished, [leRef, rule]() { rule->ReflectionOverride = leRef->text().toDouble(); } );
-        QObject::connect(leAbs, &QLineEdit::editingFinished, [leAbs, rule]() { rule->AbsorptionOverride = leAbs->text().toDouble(); } );
-        QObject::connect(cbSkip, &QCheckBox::toggled, leRef, &QLineEdit::setEnabled);
-        QObject::connect(cbSkip, &QCheckBox::toggled, leAbs, &QLineEdit::setEnabled);
-        if (!cbSkip->isChecked())
-        {
-            leRef->setEnabled(false);
-            leAbs->setEnabled(false);
-        }
+        QObject::connect(leRef, &QLineEdit::editingFinished, [leRef, rule]() { rule->Reflectivity = leRef->text().toDouble(); } );
+        QObject::connect(cbOpaque, &QCheckBox::toggled, leRef, &QLineEdit::setEnabled);
+        QObject::connect(cbOpaque, &QCheckBox::toggled, labRef, &QLabel::setEnabled);
+        leRef->setEnabled(rule->OpaqueReflector);
+        labRef->setEnabled(rule->OpaqueReflector);
     mainLay->addLayout(hLay);
 }
 
