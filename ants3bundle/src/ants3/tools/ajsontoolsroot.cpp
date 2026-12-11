@@ -29,10 +29,16 @@ bool jstools::parseJson(const QJsonObject & json, const QString & name, TH2D* & 
     return true;
 }
 
-QJsonObject jstools::regularTh1dToJson(TH1D * hist)
+QJsonObject jstools::regularTh1dToJson(TH1D * hist, bool allowEmptyAutoRange)
 {
     QJsonObject json;
     if (!hist) return json;
+
+    // Automatic ranging can change both axis limits and the number of bins.
+    // Finalize buffered fills before serializing either the axis or its contents.
+    hist->BufferEmpty(1);
+    if (allowEmptyAutoRange && hist->GetEntries() == 0 && hist->GetXaxis()->GetXmin() >= hist->GetXaxis()->GetXmax())
+        hist->SetBins(hist->GetNbinsX(), 0.0, 1.0); // no data from which to determine a range
 
     const int numBins = hist->GetNbinsX();
     json["Bins"] = numBins;

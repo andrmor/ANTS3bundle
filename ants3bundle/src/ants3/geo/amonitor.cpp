@@ -76,19 +76,19 @@ void AMonitor::writeDataToJson(QJsonObject & json) const
     // time
     {
         QJsonObject js;
-            js["Data"]  = jstools::regularTh1dToJson(time);
+            js["Data"]  = jstools::regularTh1dToJson(time, config.timeFrom >= config.timeTo);
             js["Units"] = config.timeUnits;
         json["Time"] = js;
     }
 
-    json["Wave"] = jstools::regularTh1dToJson(wave);
+    json["Wave"] = jstools::regularTh1dToJson(wave, config.waveFrom >= config.waveTo);
 
-    json["Angle"] = jstools::regularTh1dToJson(angle);
+    json["Angle"] = jstools::regularTh1dToJson(angle, config.angleFrom >= config.angleTo);
 
     // Energy
     {
         QJsonObject js;
-            js["Data"]  = jstools::regularTh1dToJson(energy);
+            js["Data"]  = jstools::regularTh1dToJson(energy, config.energyFrom >= config.energyTo);
             js["Units"] = config.energyUnits;
         json["Energy"] = js;
     }
@@ -106,11 +106,27 @@ QString AMonitor::readDataFromJson(const QJsonObject &json, bool strict, const A
         const QJsonValue units = timeJson.value("Units");
         if (!units.isString() || (reference && units.toString() != reference->config.timeUnits))
             return "Missing or incompatible time units";
-        QString err = OpticalWorkerJson::histogram(timeJson.value("Data"), false, reference ? reference->time : nullptr);
+        // The configuration, not the previously merged histogram, determines
+        // whether worker axes must agree. ROOT can also change the bin count
+        // when determining an automatic range.
+        const AMonitorConfig & cfg = reference ? reference->config : config;
+        auto validate1D = [reference](const QJsonValue & value, int bins, double from, double to) -> QString
+        {
+            const QString error = OpticalWorkerJson::histogram(value, false);
+            if (!error.isEmpty()) return error;
+            if (reference && from < to)
+            {
+                const QJsonObject data = value.toObject();
+                if (data.value("Bins").toInt() != bins || data.value("From").toDouble() != from || data.value("To").toDouble() != to)
+                    return "Incompatible worker histogram binning";
+            }
+            return {};
+        };
+        QString err = validate1D(timeJson.value("Data"), cfg.timeBins, cfg.timeFrom, cfg.timeTo);
         if (!err.isEmpty()) return "Time: " + err;
-        err = OpticalWorkerJson::histogram(json.value("Wave"), false, reference ? reference->wave : nullptr);
+        err = validate1D(json.value("Wave"), cfg.waveBins, cfg.waveFrom, cfg.waveTo);
         if (!err.isEmpty()) return "Wave: " + err;
-        err = OpticalWorkerJson::histogram(json.value("Angle"), false, reference ? reference->angle : nullptr);
+        err = validate1D(json.value("Angle"), cfg.angleBins, cfg.angleFrom, cfg.angleTo);
         if (!err.isEmpty()) return "Angle: " + err;
         err = OpticalWorkerJson::histogram(json.value("XY"), true, reference ? reference->xy : nullptr);
         if (!err.isEmpty()) return "XY: " + err;

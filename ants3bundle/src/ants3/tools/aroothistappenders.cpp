@@ -18,6 +18,8 @@ void appendTH1D(TH1D* & toHist, const TH1D * fromHist)
     const double numEntries = toHist->GetEntries();
     if (numEntries < 1)
     {
+        // An empty worker must not determine the range of populated data.
+        delete toHist;
         toHist = static_cast<TH1D*>(fromHist->Clone());
         return;
     }
