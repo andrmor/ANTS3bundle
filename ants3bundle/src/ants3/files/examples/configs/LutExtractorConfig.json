@@ -1,6 +1,6 @@
 {
     "ConfigDescription": "Load this configuration and run the ComputeLUT JavaScript example. The three aligned monitors record incident, reflected and transmitted photon directions; missing exits are effective losses.",
-    "ConfigName": "--",
+    "ConfigName": "LUT extractor",
     "Geometry": {
         "GeoConsts": [
             [
@@ -89,8 +89,8 @@
                     "waveBins": 150,
                     "waveFrom": -1,
                     "waveTo": 148,
-                    "xbins": 1000,
-                    "ybins": 1000
+                    "xbins": 200,
+                    "ybins": 200
                 },
                 "X": 0,
                 "Y": 0,
@@ -140,8 +140,8 @@
                     "waveBins": 150,
                     "waveFrom": -1,
                     "waveTo": 148,
-                    "xbins": 1000,
-                    "ybins": 1000
+                    "xbins": 200,
+                    "ybins": 200
                 },
                 "X": 0,
                 "Y": 0,
@@ -243,7 +243,10 @@
                 "SurfaceProperties": {
                     "KillPhotonsRefractedBackward": false,
                     "Model": "Unified",
+                    "NormalDeviation": [
+                    ],
                     "OrientationProbabilityCorrection": true,
+                    "Polish": 0.85,
                     "SigmaAlpha": 0.6
                 },
                 "Symmetric": false
@@ -451,6 +454,18 @@
             "FileNameDeposition": "Deposition.dat",
             "FileNameSaveConfig": "Config_ParticleSim.json",
             "FileNameTrackingHistory": "TrackingData.dat",
+            "InteractionLogger": {
+                "Enabled": false,
+                "FileName": "InteractionLog.dat",
+                "Particles": [
+                ],
+                "Primary": true,
+                "Processes": [
+                ],
+                "Secondary": true,
+                "Volumes": [
+                ]
+            },
             "MonitorSettings": {
                 "Enabled": false,
                 "FileName": "ParticleMonitors.json"
@@ -531,31 +546,121 @@
                 "NumEvents": 0
             },
             "Flood": {
+                "Axis": "Z",
                 "CenterX": 0,
                 "CenterXStr": "",
                 "CenterY": 0,
                 "CenterYStr": "",
+                "CenterZ": 0,
+                "CenterZStr": "",
                 "InnerDiameter": 0,
                 "InnerDiameterStr": "",
+                "Length": 0,
+                "LengthStr": "",
                 "Number": 254040,
                 "OuterDiameter": 300,
                 "OuterDiameterStr": "",
-                "Shape": "rectangle",
-                "Xfrom": -1,
-                "XfromStr": "",
-                "Xto": 1,
-                "XtoStr": "",
-                "Yfrom": -1,
-                "YfromStr": "",
-                "Yto": 1,
-                "YtoStr": "",
-                "Zfixed": 0,
-                "ZfixedStr": "",
-                "Zfrom": 0,
-                "ZfromStr": "",
-                "Zmode": "fixed",
-                "Zto": 0,
-                "ZtoStr": ""
+                "ProfileAxial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileSphereRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileX": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileY": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileZ": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "Shape": "box",
+                "SizeX": 2,
+                "SizeXStr": "",
+                "SizeY": 2,
+                "SizeYStr": "",
+                "SizeZ": 0,
+                "SizeZStr": "",
+                "SphereInnerDiameter": 0,
+                "SphereInnerDiameterStr": "",
+                "SphereOuterDiameter": 300,
+                "SphereOuterDiameterStr": ""
             },
             "GenerationMode": "flood",
             "Grid": {
@@ -664,7 +769,7 @@
             "SaveSensorLog": false,
             "SaveSensorSignals": false,
             "SaveStatistics": true,
-            "SaveTracks": false,
+            "SaveTracks": true,
             "Seed": 0,
             "SensorLogAngle": false,
             "SensorLogTime": true,
@@ -685,8 +790,11 @@
         }
     },
     "Sensors": {
-        "ModelAssignment": [
-        ],
+        "CustomModelAssignment": {
+            "Enabled": false,
+            "ModelAssignment": [
+            ]
+        },
         "Models": [
             {
                 "AngularResponse": {
@@ -912,6 +1020,8 @@
         },
         "PhotonSimWindow": {
             "AutoLoadAllResults": true,
+            "FloodTester": {
+            },
             "PhotonTrackAttributes": {
                 "HitSensorPhotonTracks": {
                     "color": 2,
