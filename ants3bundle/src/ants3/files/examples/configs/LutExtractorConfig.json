@@ -219,8 +219,8 @@
                     "waveBins": 150,
                     "waveFrom": -1,
                     "waveTo": 148,
-                    "xbins": 1000,
-                    "ybins": 1000
+                    "xbins": 200,
+                    "ybins": 200
                 },
                 "X": 0,
                 "Y": 0,
