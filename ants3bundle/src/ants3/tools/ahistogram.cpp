@@ -161,8 +161,11 @@ void AHistogram1D::processBuffer()
 
     if (From == To)
     {
-        From *= 0.995;
-        To   *= 1.005;
+        //From *= 0.995;
+        //To   *= 1.005;
+        const double delta = (From == 0.0 ? 0.5 : 0.005 * std::abs(From));
+        From -= delta;
+        To   += delta;
     }
 
     DeltaBin = (To - From) / Bins + std::numeric_limits<double>::epsilon();
