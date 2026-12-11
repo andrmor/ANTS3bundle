@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Replace the Vacuum -> Scint optical interface rule with a LUT imported from ComputeLUT. Rotate BoxToRotate and/or CollimatingSphere to test the response in different orientations.",
+    "ConfigDescription": "1. Run simulation and save spatial distributions of three monitors to the basket;\n2. Replace the Vacuum->Scint optical interface rule with a LUT imported from ComputeLUT;\n3. Re-run simulation, save the spatial distribution, compare with the results obtained with the rough surface interface;\n4. Rotate BoxToRotate and/or CollimatingSphere to test the response in different orientations",
     "ConfigName": "LUT interface rule tester",
     "Geometry": {
         "GeoConsts": [
