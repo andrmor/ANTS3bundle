@@ -246,3 +246,13 @@ AGeoMeshHandler::EdgeStats AGeoMeshHandler::edgeLengthStats()
 
     return { mean, std::sqrt(variance), *minIt, *maxIt };
 }
+
+std::array<double,4> AGeoMeshHandler::triangleCenter(size_t index) const
+{
+    const auto & tri = triangles.at(index);
+    const auto & a = vertices[tri[0]], & b = vertices[tri[1]], & c = vertices[tri[2]];
+    const auto center = vNormalize(vAdd(a,vAdd(b,c)));
+    const double area = 2.0 * std::atan2(std::fabs(vDot(a,vCross(b,c))),
+                                         1.0 + vDot(a,b) + vDot(b,c) + vDot(c,a));
+    return {center[0],center[1],center[2],area};
+}

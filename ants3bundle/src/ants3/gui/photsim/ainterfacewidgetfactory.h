@@ -134,11 +134,16 @@ private:
     QComboBox         * cobAngles   = nullptr;
     QFrame            * frShow      = nullptr;
     QPushButton       * pbShowRef   = nullptr;
-    QPushButton       * pbShowTrans = nullptr;;
+    QPushButton       * pbShowTrans = nullptr;
+    QPushButton       * pbShowBoth  = nullptr;
+    QPushButton       * pbSaveLut   = nullptr;
+    QPushButton       * pbSaveMesh  = nullptr;
+    QLabel            * labProbabilities = nullptr;
     QPushButton       * pbShowAbs   = nullptr;
 
     void updateLutGui();
-    //void showMesh(bool reflection);
+    void updateProbabilities();
+    bool getSelectedAngle(double & angle) const;
     void showMeshNiceAndFast(bool reflection, bool showTransitionInUpperHemisphere = false);
     void drawDirectionLine(double angle, int flagRef0Trans1Both2);
     void drawSurfaceCircle(int nPoints, double radius);
@@ -146,6 +151,8 @@ private:
 
 private slots:
     void onLoadLutPressed();
+    void onSaveLutPressed();
+    void onSaveMeshPressed();
     void onShowReflectionPressed();
     void onShowTransmittedPressed();
     void onShowProbabilitiesPressed();

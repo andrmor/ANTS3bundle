@@ -13,6 +13,9 @@
 class AGeoMeshHandler
 {
 public:
+    // Schema 1: retain geometry and triangle ordering for LUT interoperability.
+    static constexpr int Schema = 1;
+
     // --- Types ---
     using Vec3 = std::array<double, 3>;
     using Mat3 = std::array<std::array<double, 3>, 3>;
@@ -111,6 +114,8 @@ public:
 
     static Vec3 pointFromLatLon(double latRad, double lonRad);
     EdgeStats edgeLengthStats();
+    // Unit centroid direction and spherical triangle solid angle (sr), in triangle order.
+    std::array<double,4> triangleCenter(size_t index) const;
 
 
     std::vector<Vec3> vertices;

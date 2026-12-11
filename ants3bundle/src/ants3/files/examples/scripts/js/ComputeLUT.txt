@@ -1,113 +1,101 @@
-// Script to build LUT, requires loading example config "LutExtractorConfig.json"
-// -- user config --
-var dir                = "/home/andr/.config/ants3/TmpOutput"
-var outputLUTfile      = "LUT_test.json"
-var approximateLUTbins = 10000 
-var deltaThetaBin      = 2 // degrees
-var thetaMax           = 85     // degrees
-var numPhotons         = 4e5
-// ----
+// Build a statistical optical interface LUT from the official LutExtractorConfig.json.
+// Load that configuration first; its three monitors have aligned local axes.
+// Set an existing writable directory, or use the directory already configured in ANTS3.
+var OutputDir = ""
+var OutputLUTfile = "LUT_test.json"
+var ApproximateMeshSize = 10000
+var NumPhotons = 400000
+var DeltaTheta = 2 // degrees
+var ThetaMax = 86  // degrees; covers all generated cones
 
-var conesAndNumbers = [[4, 0.0514*numPhotons], [17, 0.0800*numPhotons], [34, 0.0975*numPhotons], [51, 0.0801*numPhotons], [68, 0.0559*numPhotons], [86, 0.6351*numPhotons]]
-var logFile = "PhotonMonitorLog.dat"
+if (!OutputDir) OutputDir = config.getKeyValue("PhotonSim.Run.OutputDirectory")
+if (!OutputDir || !core.isDirExist(OutputDir)) core.abort("Set OutputDir to an existing writable directory")
+if (!(DeltaTheta > 0) || ThetaMax > 90 || ThetaMax < 86 || Math.abs(ThetaMax/DeltaTheta - Math.round(ThetaMax/DeltaTheta)) > 1e-9)
+    core.abort("ThetaMax must cover the cones (86 deg), be <=90 and be a multiple of DeltaTheta")
+if (!(NumPhotons > 0) || NumPhotons !== Math.floor(NumPhotons)) core.abort("NumPhotons must be a positive integer")
 
-var thetaBins = Math.floor(thetaMax / deltaThetaBin) + 1
-core.print("With theta step of", deltaThetaBin, "and max theta of", thetaMax, "-->", thetaBins, "bins")    
-
-var AbsPerTheta = []; AbsPerTheta.length = thetaBins; for (var i = 0; i < thetaBins; i++) AbsPerTheta[i] = 0
-var numBins = lsim.mesh_build(approximateLUTbins)
-
-hist.new1D("thetas", 360, -180, 180)
-hist.new1D("thetaBins", thetaBins, 0, thetaBins)
-for (var iTh = 0; iTh < thetaBins; iTh++)
+// A mixture of cones gives usable statistics over the incidence-angle range.
+var cones = [[4,0.0514], [17,0.0800], [34,0.0975], [51,0.0801], [68,0.0559], [86,0.6351]]
+var numNodes = Math.round(ThetaMax/DeltaTheta) + 1
+var numCells = lsim.mesh_build(ApproximateMeshSize)
+var absorption = [], reflection = [], transmission = [], incoming = []
+for (var i = 0; i < numNodes; ++i)
 {
-    hist.new1D("refBins"   + iTh, numBins, 0, numBins)
-    hist.new1D("transBins" + iTh, numBins, 0, numBins)
+    var angle = i*DeltaTheta
+    absorption.push([angle,0])
+    reflection.push({Value:angle,Array:new Array(numCells).fill(0)})
+    transmission.push({Value:angle,Array:new Array(numCells).fill(0)})
+    incoming.push(0)
 }
 
-for (var iCone = 0; iCone < conesAndNumbers.length; iCone++)
+// One photon per event permits unambiguous entry/exit association.
+config.replace("PhotonSim.PhotonBombs.GenerationMode","flood")
+config.replace("PhotonSim.PhotonBombs.PhotonsPerBomb.Mode","constant")
+config.replace("PhotonSim.PhotonBombs.PhotonsPerBomb.FixedNumber",1)
+config.replace("PhotonSim.PhGenOverrides.Direction.DirectionMode","Cone")
+config.replace("PhotonSim.PhGenOverrides.Direction.DirectionVector",[0,0,-1])
+config.replace("PhotonSim.Run.OutputDirectory",OutputDir)
+config.replace("PhotonSim.Run.SaveMonitorLog",true)
+config.replace("PhotonSim.Run.FileNameMonitorLog","PhotonMonitorLog.dat")
+config.replace("PhotonSim.Run.SaveTracks",false)
+config.replace("PhotonSim.Run.PhotonLog.Enabled",false)
+config.replace("PhotonSim.Run.SaveStatistics",true)
+config.updateConfig()
+
+var rejected = 0, accepted = 0, lost = 0
+for (var iCone = 0; iCone < cones.length; ++iCone)
 {
-    core.print("Running simulation with photon cone half-angle of", conesAndNumbers[iCone][0],"and number of photons of", conesAndNumbers[iCone][1])
-    config.replace("PhotonSim.PhGenOverrides.Direction.ConeAngle", conesAndNumbers[iCone][0])
-    config.replace("PhotonSim.PhotonBombs.Flood.Number", conesAndNumbers[iCone][1])
+    var count = Math.round(cones[iCone][1]*NumPhotons)
+    core.print("Cone half-angle:",cones[iCone][0],"deg; photons:",count)
+    config.replace("PhotonSim.PhGenOverrides.Direction.ConeAngle",cones[iCone][0])
+    config.replace("PhotonSim.PhotonBombs.Flood.Number",count)
     config.updateConfig()
-    
     lsim.simulate()
-    var data = core.load3DArray(dir + "/" + logFile, "#", ['i',  'd','d','d',  'd','d','d']) // index x y z dx dy dz
-    core.print("  data loaded")
-    
-    for (var iEv = 0; iEv < data.length; iEv++)
+    // Native monitor log: index, local position, local direction, time, wavelength index.
+    var events = core.load3DArray(OutputDir+"/PhotonMonitorLog.dat","#",['i','d','d','d','d','d','d','d','i'],false,false)
+    if (events.length !== count) core.abort("Unexpected number of monitor-log events")
+    for (var iEvent = 0; iEvent < events.length; ++iEvent)
     {
-        var event = data[iEv]
-        if (iEv % 10000 == 0) core.print("   ..processing event #",iEv)
-        if (event.length == 0) core.abort("Found empty monitor log record")
-        if (event.length  > 2) core.abort("Found event with more than 2 monitor hit, unexpected!")
-        
-        if (event[0][0] != 0) continue  // photon generated in a direction not suited for analysis (not towards the interface or potentially too close to periphery)
-        
-        var dxIn = event[0][4]
-        var dyIn = event[0][5]
-        var dzIn = Math.abs(event[0][6])
-        var theta = Math.acos(dzIn) * 180.0 / 3.1415926535
-        hist.fill("thetas", theta, 1)
-        var thetaBin = math.round( theta / deltaThetaBin )
-        hist.fill("thetaBins", thetaBin, 1)
-        
-        if (event.length == 1)
+        var event = events[iEvent]
+        if (event.length === 0 || event[0][0] !== 0) {++rejected; continue}
+        if (event.length > 2) core.abort("More than two monitor hits for an accepted photon")
+        var inDir = event[0]
+        if (!(inDir[6] < 0)) core.abort("Unexpected incident hemisphere")
+        var theta = Math.acos(Math.min(1,-inDir[6]))*180/Math.PI
+        var iNode = Math.round(theta/DeltaTheta)
+        if (iNode < 0 || iNode >= numNodes) core.abort("Incident angle outside LUT grid: "+theta)
+        ++incoming[iNode]
+        ++accepted
+        if (event.length === 1)
         {
-            // absorption
-            AbsPerTheta[thetaBin]++
-            //core.print(iEv)
+            // Effective loss: no recorded reflected/transmitted photon. This represents
+            // absorption only if the extraction geometry captures the entire response.
+            ++absorption[iNode][1]
+            ++lost
             continue
         }
-        
-        var phiIn = Math.atan2(dyIn, dxIn);
-        
-        var rec = event[1]
-        var bReflection = (rec[0] == 1) // else transmission
-        var dx = rec[4]
-        var dy = rec[5]
-        var dzOut = Math.abs(rec[6])
-        
-        var cos = Math.cos(-phiIn)
-        var sin = Math.sin(-phiIn)
-        var dxOut = dx * cos - dy * sin
-        var dyOut = dx * sin + dy * cos
-        
-        // transmission data are stored in a similar mesh (upper hemisphere) -> rotate around x axis!
-        var ibin = lsim.mesh_findIndex(dxOut, bReflection ? dyOut : -dyOut, dzOut) // Z is already "rotated" for transmission (abs)
-        hist.fill( bReflection ? "refBins"+thetaBin : "transBins"+thetaBin, ibin+0.01, 1)
+        var outDir = event[1]
+        if (outDir[0] !== 1 && outDir[0] !== 2) core.abort("Unexpected outgoing monitor index")
+        var isReflection = outDir[0] === 1
+        var phi = Math.atan2(inDir[5],inDir[4])
+        var cos = Math.cos(phi), sin = Math.sin(phi)
+        var x = outDir[4]*cos + outDir[5]*sin
+        var y = -outDir[4]*sin + outDir[5]*cos
+        var z = outDir[6]
+        // Both components are stored in the upper hemisphere. Transmission rotates about X by pi.
+        if (!isReflection) {y = -y; z = -z}
+        if (z < -1e-8) core.abort("Outgoing direction is in the wrong hemisphere")
+        var cell = lsim.mesh_findIndex(x,y,z)
+        if (cell < 0 || cell >= numCells) core.abort("Outgoing direction could not be mapped to mesh")
+        ++(isReflection ? reflection : transmission)[iNode].Array[cell]
     }
 }
-    
-hist.draw("thetas"); grwin.addToBasket("Thetas")
-hist.draw("thetaBins"); grwin.addToBasket("ThetaBins")
-core.print("Absorption vs theta bin:", AbsPerTheta)
-    
-core.print("Computing LUT...")    
-var arRef   = []; arRef.length   = thetaBins    
-var arTrans = []; arTrans.length = thetaBins
-var arAbs   = []; arAbs.length   = thetaBins
-for (var iTh = 0; iTh < thetaBins; iTh++)
-{
-    core.print("  >processing theta bin", iTh+1, "out of", thetaBins)
-    var Theta = deltaThetaBin * iTh
-    
-    var refData = hist.getData("refBins"+iTh)
-    var refData1D = []; refData1D.length = refData.length
-    for (var ii = 0; ii < refData.length; ii++)
-        refData1D[ii] = refData[ii][1]
-    arRef[iTh] = {"Value":Theta, "Array":refData1D}
-    
-    var transmData = hist.getData("transBins"+iTh)
-    var transmData1D = []; transmData1D.length = transmData.length
-    for (var ii = 0; ii < transmData.length; ii++)
-        transmData1D[ii] = transmData[ii][1]
-    arTrans[iTh] = {"Value":Theta, "Array":transmData1D} 
-    
-    arAbs[iTh] = [Theta, AbsPerTheta[iTh]]
-}
+for (var i = 0; i < numNodes; ++i)
+    if (incoming[i] === 0) core.abort("No accepted incident photons at angle node "+i*DeltaTheta+" deg")
 
-var ob = { "Absorption":arAbs, "Reflection":arRef, "Transmission":arTrans}
-core.saveObject(ob, dir + "/" + outputLUTfile)
-core.print("Done! LUT saved in:" + dir + "/" + outputLUTfile)
+var lut = {FileSchema:1,MeshSchema:1,Absorption:absorption,Reflection:reflection,Transmission:transmission}
+core.saveObject(lut,OutputDir+"/"+OutputLUTfile)
+core.print("Accepted counts per angular node:",incoming)
+core.print("Accepted:",accepted,"rejected:",rejected,"effective losses:",lost)
+core.print("LUT saved:",OutputDir+"/"+OutputLUTfile)
+// Optional independent export: core.saveObject({MeshSchema:1,Columns:["X","Y","Z","SolidAngle_sr"],Centers:lsim.mesh_getCenters()},OutputDir+"/MeshCenters.json")

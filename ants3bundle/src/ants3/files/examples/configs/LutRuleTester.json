@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Replace Vacuum->Scint optical interface rule with the LUT rule to be tested",
+    "ConfigDescription": "Replace the Vacuum -> Scint optical interface rule with a LUT imported from ComputeLUT. Rotate BoxToRotate and/or CollimatingSphere to test the response in different orientations.",
     "ConfigName": "LUT interface rule tester",
     "Geometry": {
         "GeoConsts": [
@@ -853,7 +853,7 @@
             "SaveSensorLog": false,
             "SaveSensorSignals": false,
             "SaveStatistics": true,
-            "SaveTracks": true,
+            "SaveTracks": false,
             "Seed": 0,
             "SensorLogAngle": false,
             "SensorLogTime": true,

@@ -13,6 +13,8 @@
 #include "agraphbuilder.h"
 //#include "agraphwindow.h"
 #include "alutinterfacerule.h"
+#include "ageomeshhandler.h"
+#include "ajsontools.h"
 
 #include <QObject>
 #include <QDebug>
@@ -24,6 +26,10 @@
 #include <QDoubleValidator>
 #include <QComboBox>
 #include <QPushButton>
+#include <QInputDialog>
+#include <QLocale>
+#include <QJsonObject>
+#include <QJsonArray>
 
 #include <cmath>
 #include <limits>
@@ -563,181 +569,212 @@ ALUTInterfaceWidget::ALUTInterfaceWidget(ALutInterfaceRule * rule, QWidget * par
     AInterfaceRuleWidget(parent), Rule(rule)
 {
     QVBoxLayout * mainLay = new QVBoxLayout(this);
-        QHBoxLayout * lay = new QHBoxLayout();
-            QPushButton * pb = new QPushButton("Load LUT");
-        lay->addWidget(pb);
-            labInfo = new QLabel("");
-            labInfo->setAlignment(Qt::AlignHCenter);
-        lay->addWidget(labInfo);
-    mainLay->addLayout(lay);
-        frShow = new QFrame();
-        QVBoxLayout * layV = new QVBoxLayout(frShow);
-            QHBoxLayout * lay2 = new QHBoxLayout();
-            lay2->setContentsMargins(0,0,0,0);
-            lay2->addWidget(new QLabel("Show:"));
-            pbShowRef = new QPushButton("Reflection");
-            lay2->addWidget(pbShowRef);
-            lay2->addWidget(new QLabel("or"));
-            pbShowTrans = new QPushButton("Transmission");
-            lay2->addWidget(pbShowTrans);
-            lay2->addWidget(new QLabel("or"));
-            QPushButton * pbBoth = new QPushButton("Both");
-            lay2->addWidget(pbBoth);
-            lay2->addWidget(new QLabel("for"));
-            cobAngles = new QComboBox();
-            lay2->addWidget(cobAngles);
-            lay2->addWidget(new QLabel("deg"));
-        layV->addLayout(lay2);
-            pbShowAbs = new QPushButton("Show fractions vs incidence angle");
-        layV->addWidget(pbShowAbs, 0, Qt::AlignHCenter);
+    QHBoxLayout * files = new QHBoxLayout();
+    QPushButton * pbLoad = new QPushButton("Load LUT");
+    pbLoad->setToolTip("Load an ANTS3 LUT JSON file. See Info for the format and angular conventions.");
+    pbSaveLut = new QPushButton("Save LUT");
+    pbSaveLut->setToolTip("Export the LUT JSON, including raw weights and both schema identifiers.");
+    pbSaveMesh = new QPushButton("Save mesh centres");
+    pbSaveMesh->setToolTip("Export indexed unit directions and solid angles (sr) in LUT order, with MeshSchema.");
+    files->addWidget(pbLoad);
+    files->addWidget(pbSaveLut);
+    files->addWidget(pbSaveMesh);
+    mainLay->addLayout(files);
+    labInfo = new QLabel();
+    mainLay->addWidget(labInfo);
 
+    frShow = new QFrame();
+    QVBoxLayout * layV = new QVBoxLayout(frShow);
+    layV->setContentsMargins(0,0,0,0);
+    QHBoxLayout * angles = new QHBoxLayout();
+    angles->addWidget(new QLabel("Incident angle (deg):"));
+    cobAngles = new QComboBox();
+    cobAngles->setEditable(true);
+    cobAngles->setInsertPolicy(QComboBox::NoInsert);
+    auto * validator = new QDoubleValidator(0.0,90.0,17,cobAngles);
+    validator->setLocale(QLocale::c());
+    cobAngles->setValidator(validator);
+    cobAngles->setToolTip("Select a tabulated angle or type any angle from 0 to 90 degrees. "
+                          "Between nodes the normalized distributions are mixed linearly in angle; "
+                          "outside the grid the nearest endpoint is used. See Info for details.");
+    angles->addWidget(cobAngles);
+    angles->addStretch();
+    layV->addLayout(angles);
+    labProbabilities = new QLabel();
+    layV->addWidget(labProbabilities);
+    QHBoxLayout * show = new QHBoxLayout();
+    show->addWidget(new QLabel("Show:"));
+    pbShowRef = new QPushButton("Reflection");
+    pbShowTrans = new QPushButton("Transmission");
+    pbShowBoth = new QPushButton("Both");
+    const QString colors = "Colours are scaled separately for each distribution and do not show absolute outcome probabilities.";
+    for (auto * button : {pbShowRef,pbShowTrans,pbShowBoth})
+    {
+        show->addWidget(button);
+        button->setToolTip(colors);
+    }
+    layV->addLayout(show);
+    pbShowAbs = new QPushButton("Show probabilities vs incidence angle");
+    layV->addWidget(pbShowAbs,0,Qt::AlignHCenter);
     mainLay->addWidget(frShow);
 
-    QObject::connect(pb,          &QPushButton::clicked, this, &ALUTInterfaceWidget::onLoadLutPressed);
-    QObject::connect(pbShowRef  , &QPushButton::clicked, this, &ALUTInterfaceWidget::onShowReflectionPressed);
-    QObject::connect(pbShowTrans, &QPushButton::clicked, this, &ALUTInterfaceWidget::onShowTransmittedPressed);
-    QObject::connect(pbShowAbs,   &QPushButton::clicked, this, &ALUTInterfaceWidget::onShowProbabilitiesPressed);
-    QObject::connect(pbBoth,      &QPushButton::clicked, this, &ALUTInterfaceWidget::onShowBothPressed);
-
+    connect(pbLoad, &QPushButton::clicked, this, &ALUTInterfaceWidget::onLoadLutPressed);
+    connect(pbSaveLut, &QPushButton::clicked, this, &ALUTInterfaceWidget::onSaveLutPressed);
+    connect(pbSaveMesh, &QPushButton::clicked, this, &ALUTInterfaceWidget::onSaveMeshPressed);
+    connect(pbShowRef, &QPushButton::clicked, this, &ALUTInterfaceWidget::onShowReflectionPressed);
+    connect(pbShowTrans, &QPushButton::clicked, this, &ALUTInterfaceWidget::onShowTransmittedPressed);
+    connect(pbShowBoth, &QPushButton::clicked, this, &ALUTInterfaceWidget::onShowBothPressed);
+    connect(pbShowAbs, &QPushButton::clicked, this, &ALUTInterfaceWidget::onShowProbabilitiesPressed);
+    connect(cobAngles, &QComboBox::currentTextChanged, this, &ALUTInterfaceWidget::updateProbabilities);
     updateLutGui();
+}
+
+bool ALUTInterfaceWidget::getSelectedAngle(double & angle) const
+{
+    bool ok = false;
+    angle = cobAngles->currentText().toDouble(&ok);
+    return ok && std::isfinite(angle) && angle >= 0 && angle <= 90;
+}
+
+void ALUTInterfaceWidget::updateProbabilities()
+{
+    double angle;
+    const bool valid = !Rule->getIncidentAngles().empty() && getSelectedAngle(angle);
+    const bool ref = Rule->getMesh(true) != nullptr, trans = Rule->getMesh(false) != nullptr;
+    pbShowRef->setEnabled(valid && ref);
+    pbShowTrans->setEnabled(valid && trans);
+    pbShowBoth->setEnabled(valid && ref && trans);
+    if (!valid) {labProbabilities->setText("Enter an angle from 0 to 90 degrees"); return;}
+    const auto p = Rule->getProbabilities(angle);
+    labProbabilities->setText(QString("Absorption: %1%    Reflection: %2%    Transmission: %3%")
+        .arg(100*p[0],0,'g',5).arg(100*p[1],0,'g',5).arg(100*p[2],0,'g',5));
 }
 
 void ALUTInterfaceWidget::updateLutGui()
 {
-    bool bHaveData = false;
-
-    if (Rule->DataReflection.empty() && Rule->DataTransmission.empty())
-        labInfo->setText("LUT not loaded");
-    else
+    const auto & angles = Rule->getIncidentAngles();
+    const bool valid = !angles.empty();
+    auto meshSize = [&](bool reflection) -> qulonglong
     {
-        bHaveData = true;
-        int size = Rule->DataReflection.size();
-        if (size == 0) size = Rule->DataTransmission.size();
-        QString txt = QString("Angle of inceidence bins: %0").arg(size);
-        labInfo->setText(txt);
-
-        pbShowRef->  setEnabled(!Rule->DataReflection.empty());
-        pbShowTrans->setEnabled(!Rule->DataTransmission.empty());
-        pbShowAbs->  setEnabled(!Rule->DataAbsorption.empty());
-
-        cobAngles->clear();
-        for (const auto & pair : (Rule->DataReflection.empty() ? Rule->DataTransmission : Rule->DataReflection))
-            cobAngles->addItem(QString::number(pair.first));
-    }
-
-    frShow->setEnabled(bHaveData);
+        const auto * mesh = Rule->getMesh(reflection);
+        return mesh ? mesh->triangles.size() : 0;
+    };
+    labInfo->setText(valid ? QString("Incident-angle nodes: %1   |   Mesh cells (R / T): %2 / %3")
+                             .arg(static_cast<qulonglong>(angles.size())).arg(meshSize(true)).arg(meshSize(false))
+                           : QString("LUT not loaded"));
+    pbSaveLut->setEnabled(valid);
+    pbSaveMesh->setEnabled(valid && (meshSize(true) || meshSize(false)));
+    frShow->setEnabled(valid);
+    cobAngles->clear();
+    for (double angle : angles) cobAngles->addItem(QString::number(angle,'g',17));
+    updateProbabilities();
 }
 
-#include "ajsontools.h"
 void ALUTInterfaceWidget::onLoadLutPressed()
 {
-    QString fileName = guitools::dialogLoadFile(this, "Load LUT json file", "Json files (*.json);;All files (*.*)");
+    const QString fileName = guitools::dialogLoadFile(this, "Load LUT JSON file", "JSON files (*.json);;All files (*.*)");
     if (fileName.isEmpty()) return;
-
     QJsonObject json;
-    bool ok = jstools::loadJsonFromFile(json, fileName);
-    if (!ok) guitools::message("Failed to read json from file!", this);
-    else
-    {
-        QString err = Rule->loadLUT(json);
-        if (!err.isEmpty()) guitools::message(err, this);
-    }
+    if (!jstools::loadJsonFromFile(json,fileName)) {guitools::message("Failed to read LUT JSON file",this); return;}
+    QString warning;
+    const QString err = Rule->loadLUT(json,&warning);
+    if (!err.isEmpty()) {guitools::message(err + "\nPrevious LUT retained.",this); return;}
     updateLutGui();
+    if (!warning.isEmpty()) guitools::message(warning,this);
+}
+
+void ALUTInterfaceWidget::onSaveLutPressed()
+{
+    const QString fileName = guitools::dialogSaveFile(this,"Save LUT JSON file","JSON files (*.json)");
+    if (fileName.isEmpty()) return;
+    QJsonObject json;
+    Rule->writeLUT(json);
+    if (!jstools::saveJsonToFile(json,fileName)) guitools::message("Failed to save LUT",this);
+}
+
+void ALUTInterfaceWidget::onSaveMeshPressed()
+{
+    const auto * mesh = Rule->getMesh(true);
+    const auto * trans = Rule->getMesh(false);
+    if (!mesh) mesh = trans;
+    else if (trans && trans->triangles.size() != mesh->triangles.size())
+    {
+        bool ok = false;
+        const QString choice = QInputDialog::getItem(this,"Save mesh centres","Mesh:",
+            QStringList() << "Reflection" << "Transmission",0,false,&ok);
+        if (!ok) return;
+        if (choice == "Transmission") mesh = trans;
+    }
+    if (!mesh) return;
+    const QString fileName = guitools::dialogSaveFile(this,"Save mesh centres","JSON files (*.json)");
+    if (fileName.isEmpty()) return;
+    QJsonArray rows;
+    for (size_t i = 0; i < mesh->triangles.size(); ++i)
+    {
+        const auto c = mesh->triangleCenter(i);
+        rows.append(QJsonArray{static_cast<double>(i),c[0],c[1],c[2],c[3]});
+    }
+    QJsonObject json;
+    json["MeshSchema"] = AGeoMeshHandler::Schema;
+    json["Columns"] = QJsonArray{"Index","X","Y","Z","SolidAngle_sr"};
+    json["Centers"] = rows;
+    if (!jstools::saveJsonToFile(json,fileName)) guitools::message("Failed to save mesh centres",this);
 }
 
 void ALUTInterfaceWidget::onShowReflectionPressed()
 {
-    drawBaseGraph(0, 1.0);
-
-    //showMesh(true);
+    double angle;
+    if (!getSelectedAngle(angle)) return;
+    drawBaseGraph(0,1.0);
     showMeshNiceAndFast(true);
-
-    drawDirectionLine(cobAngles->currentText().toDouble(), 0);
-    drawSurfaceCircle(100, 0.1);
+    drawDirectionLine(angle,0);
+    drawSurfaceCircle(100,0.1);
 }
 
 void ALUTInterfaceWidget::onShowTransmittedPressed()
 {
-    drawBaseGraph(0, 1.0);
-
-    //showMesh(false);
-    showMeshNiceAndFast(false, true);
-
-    drawDirectionLine(cobAngles->currentText().toDouble(), 2);
-    drawSurfaceCircle(100, 0.1);
+    double angle;
+    if (!getSelectedAngle(angle)) return;
+    drawBaseGraph(0,1.0);
+    showMeshNiceAndFast(false,true);
+    drawDirectionLine(angle,2);
+    drawSurfaceCircle(100,0.1);
 }
 
 void ALUTInterfaceWidget::onShowBothPressed()
 {
-    drawBaseGraph(-1.0, 1.0);
-
-    showMeshNiceAndFast(false, false);
+    double angle;
+    if (!getSelectedAngle(angle)) return;
+    drawBaseGraph(-1.0,1.0);
+    showMeshNiceAndFast(false,false);
     showMeshNiceAndFast(true);
-
-    drawDirectionLine(cobAngles->currentText().toDouble(), 1);
-    drawSurfaceCircle(100, 0.1);
+    drawDirectionLine(angle,1);
+    drawSurfaceCircle(100,0.1);
 }
 
-#include "TGraph.h"
 void ALUTInterfaceWidget::onShowProbabilitiesPressed()
 {
-    std::vector<double> angles;
-
-    std::vector<double> reflected;
-    for (const std::pair<double,std::vector<double>> & pair : Rule->DataReflection)
+    auto angles = Rule->getIncidentAngles();
+    if (angles.empty()) return;
+    if (angles.front() > 0) angles.insert(angles.begin(),0);
+    if (angles.back() < 90) angles.push_back(90);
+    std::vector<double> reflected, transmitted, absorbed;
+    for (double angle : angles)
     {
-        angles.push_back(pair.first);
-        double sum = std::reduce(pair.second.begin(), pair.second.end(), 0.0);
-        reflected.push_back(sum);
+        const auto p = Rule->getProbabilities(angle);
+        absorbed.push_back(p[0]); reflected.push_back(p[1]); transmitted.push_back(p[2]);
     }
-    bool bHaveRef = !reflected.empty();
-
-    std::vector<double> transmitted;
-    for (const std::pair<double,std::vector<double>> & pair : Rule->DataTransmission)
-    {
-        if (!bHaveRef) angles.push_back(pair.first);
-        double sum = std::reduce(pair.second.begin(), pair.second.end(), 0.0);
-        transmitted.push_back(sum);
-    }
-    bool bHaveTrans = !transmitted.empty();
-
-    std::vector<double> absorbed;
-    for (const std::pair<double,double> & pair : Rule->DataAbsorption)
-        absorbed.push_back(pair.second);
-    bool bHaveAbs = !absorbed.empty();
-
-    for (size_t i = 0; i < angles.size(); i++)
-    {
-        double sum = 0;
-        if (bHaveAbs)   sum += absorbed[i];
-        if (bHaveRef)   sum += reflected[i];
-        if (bHaveTrans) sum += transmitted[i];
-        if (sum == 0) continue;
-
-        if (bHaveAbs)   absorbed[i]    /= sum;
-        if (bHaveRef)   reflected[i]   /= sum;
-        if (bHaveTrans) transmitted[i] /= sum;
-    }
-
-    if (!bHaveRef)   reflected   = std::vector<double>(angles.size(), 0);
-    if (!bHaveTrans) transmitted = std::vector<double>(angles.size(), 0);
-    if (!bHaveAbs)   absorbed    = std::vector<double>(angles.size(), 0);
-
     TGraph * gR = AGraphBuilder::graph(angles, reflected);   AGraphBuilder::configure(gR, "Reflection",   "Angle of incidence, deg", "Fraction",   3, 0, 1,   3, 1, 2);
     TGraph * gT = AGraphBuilder::graph(angles, transmitted); AGraphBuilder::configure(gT, "Transmission", "Angle of incidence, deg", "Fraction",   4, 0, 1,   4, 1, 2);
     TGraph * gA = AGraphBuilder::graph(angles, absorbed);    AGraphBuilder::configure(gA, "Absorption",   "Angle of incidence, deg", "Fraction",   1, 0, 1,   1, 1, 2);
-
     gR->SetMinimum(0);
     gR->SetMaximum(1.05);
-
-    emit requestDraw(gR, "AL",    true, false);
+    emit requestDraw(gR, "AL", true, false);
     emit requestDraw(gT, "Lsame", true, false);
     emit requestDraw(gA, "Lsame", true, true);
-
-    emit requestDrawLegend(0.12,0.12, 0.4,0.25, "");
+    emit requestDrawLegend(0.12,0.12,0.4,0.25, "");
 }
 
-#include "ageomeshhandler.h"
 #include "TView.h"
 #include "TPolyLine3D.h"
 #include "TPolyMarker3D.h"
@@ -745,97 +782,17 @@ void ALUTInterfaceWidget::onShowProbabilitiesPressed()
 #include "TColor.h"
 #include "TMath.h"
 #include "TList.h"
-/*
-void ALUTInterfaceWidget::showMesh(bool reflection)
-{
-    QString err = Rule->check();
-    if (!err.isEmpty()) return;
-
-    AGeoMeshHandler * mesh = Rule->getTransMesh();
-
-    std::vector<AGeoMeshHandler::Vec3> & vertices = mesh->vertices;
-    std::vector<AGeoMeshHandler::Triangle> triangles = mesh->triangles;
-
-    std::vector<double> & Data = reflection
-        ? Rule->DataReflection  [cobAngles->currentIndex()].second
-        : Rule->DataTransmission[cobAngles->currentIndex()].second;
-
-    TGraph2D * baseGraph = new TGraph2D();
-    baseGraph->AddPoint(0,0,1);
-    baseGraph->AddPoint(1,0,0);
-    baseGraph->AddPoint(0,1,0);
-    baseGraph->AddPoint(-1,0,0);
-    baseGraph->AddPoint(0,-1,0);
-    baseGraph->SetMarkerStyle(1);
-    //baseGraph->SetMarkerColor(kWhite);
-    baseGraph->SetMinimum(0);
-    baseGraph->SetMaximum(1);
-    baseGraph->GetXaxis()->SetLimits(-1,1);
-    baseGraph->GetYaxis()->SetLimits(-1,1);
-    baseGraph->GetXaxis()->SetLabelSize(0);
-    baseGraph->GetYaxis()->SetLabelSize(0);
-    baseGraph->GetZaxis()->SetLabelSize(0);
-    baseGraph->GetXaxis()->SetTitleSize(0);
-    baseGraph->GetYaxis()->SetTitleSize(0);
-    baseGraph->GetZaxis()->SetTitleSize(0);
-    baseGraph->GetXaxis()->SetTickLength(0);
-    baseGraph->GetYaxis()->SetTickLength(0);
-    baseGraph->GetZaxis()->SetTickLength(0);
-    emit requestDraw(baseGraph, "P", true, true);
-
-    TPolyLine3D *line3d = new TPolyLine3D(2);
-    line3d->SetPoint(0, -1.0, 0.0, 1); // Start coordinates (x, y, z)
-    line3d->SetPoint(1, 0, 0, 0); // End coordinates (x, y, z)
-    line3d->SetLineColor(kBlue);
-    line3d->SetLineWidth(4);
-    emit requestDraw(line3d, "same", true, false);
-
-    TList * meshList = new TList();
-
-    int numColors = TColor::GetNumberOfColors();
-    auto minMax = std::minmax_element(Data.begin(), Data.end());
-    double valMin = *minMax.first;
-    double valMax = *minMax.second;
-    double valRange = (valMax == valMin) ? 1.0 : (valMax - valMin);
-
-    for (size_t i = 0; i < triangles.size(); ++i)
-    {
-        double normVal = (Data[i] - valMin) / valRange;
-        int colorIdx = TColor::GetColorPalette(normVal * (numColors - 1));
-
-        const auto& v0 = vertices[triangles[i][0]];
-        const auto& v1 = vertices[triangles[i][1]];
-        const auto& v2 = vertices[triangles[i][2]];
-
-        double x[4] = {v0[0], v1[0], v2[0], v0[0]};
-        double y[4] = {v0[1], v1[1], v2[1], v0[1]};
-        double z[4] = {v0[2], v1[2], v2[2], v0[2]};
-
-        TPolyLine3D *poly = new TPolyLine3D(4, x, y, z);
-        poly->SetLineColor(colorIdx); // When filled, LineColor acts as the brush color for some 3D viewers
-        poly->SetLineWidth(1);
-
-        meshList->Add(poly);
-    }
-
-    emit requestDraw(meshList, "fsame", true, true);
-}
-*/
-
 #include "apersistentutils3d.h"
 void ALUTInterfaceWidget::showMeshNiceAndFast(bool reflection, bool showTransitionInUpperHemisphere)
 {
-    QString err = Rule->check();
-    if (!err.isEmpty()) return;
-
-    AGeoMeshHandler * mesh = Rule->getTransMesh();
-
-    std::vector<double> & data = reflection
-                                            ? Rule->DataReflection  [cobAngles->currentIndex()].second
-                                            : Rule->DataTransmission[cobAngles->currentIndex()].second;
-
-    TList * meshList = ALUTInterfaceWidget::prepareMeshDataToDraw(mesh, data, reflection, showTransitionInUpperHemisphere);
-    emit requestDraw(meshList, "same", true, false);
+    double angle;
+    if (!getSelectedAngle(angle)) return;
+    auto * mesh = Rule->getMesh(reflection);
+    if (!mesh) return;
+    auto data = Rule->getAngularWeights(angle,reflection);
+    if (data.empty() || *std::max_element(data.begin(),data.end()) == 0) return;
+    TList * meshList = prepareMeshDataToDraw(mesh,data,reflection,showTransitionInUpperHemisphere);
+    emit requestDraw(meshList,"same",true,false);
 }
 
 TList * ALUTInterfaceWidget::prepareMeshDataToDraw(AGeoMeshHandler * mesh, std::vector<double> & data, bool reflection, bool showTransitionInUpperHemisphere)

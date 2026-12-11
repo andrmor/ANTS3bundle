@@ -46,6 +46,7 @@ public slots:
     int          mesh_build(int num);
     QVariantList mesh_getVertices();
     QVariantList mesh_getTriangles();
+    QVariantList mesh_getCenters();
     int          mesh_findIndex(double x, double y, double z);
     //int          findIndexSlow(double x, double y, double z);
 

@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Description is empty",
+    "ConfigDescription": "Load this configuration and run the ComputeLUT JavaScript example. The three aligned monitors record incident, reflected and transmitted photon directions; missing exits are effective losses.",
     "ConfigName": "--",
     "Geometry": {
         "GeoConsts": [
@@ -664,7 +664,7 @@
             "SaveSensorLog": false,
             "SaveSensorSignals": false,
             "SaveStatistics": true,
-            "SaveTracks": true,
+            "SaveTracks": false,
             "Seed": 0,
             "SensorLogAngle": false,
             "SensorLogTime": true,

@@ -104,6 +104,12 @@ APhotonSim_SI::APhotonSim_SI() :
         "Returns array of [bin center, counts].\n"
         "Bin centers are not necessarily integer numbers.\n"
         "Underflow and overflow are excluded";
+
+    Help["mesh_build"] = "Builds MeshSchema 1 hemisphere with approximately num triangles; returns actual count (10*v*v, even v >= 2).";
+    Help["mesh_getVertices"] = "Returns [x,y,z] unit vertices of the most recently built hemisphere.";
+    Help["mesh_getTriangles"] = "Returns zero-based vertex-index triplets in LUT cell order.";
+    Help["mesh_getCenters"] = "Returns [x,y,z,solidAngle_sr] for each cell in LUT order (MeshSchema 1). The centre is the normalized vertex sum.";
+    Help["mesh_findIndex"] = "Returns the zero-based hemisphere cell index for a direction, or -1 outside the mesh. Build the mesh first.";
 }
 
 APhotonSim_SI::~APhotonSim_SI()
@@ -575,85 +581,17 @@ QVariantMap APhotonSim_SI::getStatistics()
 }
 
 #include "ageomeshhandler.h"
-#include <chrono>
-#include <random>
 static AGeoMeshHandler handler;
 int APhotonSim_SI::mesh_build(int N_target)
 {
+    if (N_target <= 0) {abort("mesh_build: target triangle count must be positive"); return 0;}
     handler.buildHemisphereMesh(N_target);
-    AGeoMeshHandler::EdgeStats es = handler.edgeLengthStats();
-
-    qDebug() << "Requested N        : " << N_target;
-    qDebug() << "Subdivision freq v : " << handler.v;
-    qDebug() << "Actual triangles   : " << handler.triangles.size() << "  (= 10*v^2)";
-    qDebug() << "Edge spread std/mean: " << (100.0 * es.std / es.mean) << "%\n";
-
-/*
-    // --- correctness: fast lookup vs brute force, on random hemisphere points ---
-    std::mt19937 rng(42);
-    std::uniform_real_distribution<double> unif(-1.0, 1.0);
-    std::uniform_real_distribution<double> unifPos(0.0, 1.0);
-
-    auto randomHemispherePoint = [&]() -> TVector3
-    {
-        TVector3 p;
-        do {
-            p = TVector3(unif(rng), unif(rng), unifPos(rng));
-        } while (p.Mag() < 1e-6);
-        return p.Unit();
-    };
-
-    const int NTEST = 2000;
-    int mismatches = 0;
-    std::vector<TVector3> testPts;
-    testPts.reserve(NTEST);
-    for (int i = 0; i < NTEST; ++i) testPts.push_back(randomHemispherePoint());
-    for (const auto& p : testPts) {
-        int a = handler.mesh.FindTriangleIndex(p);
-        int b = handler.mesh.FindTriangleIndexBruteForce(p);
-        if (a != b) ++mismatches;
-    }
-    qDebug() << "Correctness check (fast vs brute force), " << NTEST << " random points: "
-              << (NTEST - mismatches) << "/" << NTEST << " match\n";
-
-    // centroid round-trip using the FAST lookup
-    int ok = 0;
-    for (size_t i = 0; i < handler.mesh.triangles.size(); ++i) {
-        const auto& t = handler.mesh.triangles[i];
-        TVector3 c = (handler.mesh.vertices[t[0]] + handler.mesh.vertices[t[1]] + handler.mesh.vertices[t[2]]) * (1.0 / 3.0);
-        if (handler.mesh.FindTriangleIndex(c) == static_cast<int>(i)) ++ok;
-    }
-    qDebug() << "Centroid round-trip (fast lookup): " << ok << "/" << handler.mesh.triangles.size()
-              << " correct\n\n";
-
-    // --- benchmark: millions of points ---
-    const long NQ = 3'000'000;
-    std::vector<TVector3> bigBatch;
-    bigBatch.reserve(NQ);
-    for (long k = 0; k < NQ; ++k) bigBatch.push_back(randomHemispherePoint());
-
-    auto t0 = std::chrono::high_resolution_clock::now();
-    long long sum = 0;
-    for (long k = 0; k < NQ; ++k) sum += handler.mesh.FindTriangleIndex(bigBatch[k]);
-    auto t1 = std::chrono::high_resolution_clock::now();
-    double ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
-    qDebug() << "Fast lookup:        " << NQ << " points in " << ms << " ms  ("
-              << (ms * 1000.0 / NQ) << " us/point)  [checksum " << sum << "]\n";
-
-    const long NQ_BF = 20000;  // brute force is O(T); keep small
-    t0 = std::chrono::high_resolution_clock::now();
-    sum = 0;
-    for (long k = 0; k < NQ_BF; ++k) sum += handler.mesh.FindTriangleIndexBruteForce(bigBatch[k]);
-    t1 = std::chrono::high_resolution_clock::now();
-    ms = std::chrono::duration<double, std::milli>(t1 - t0).count();
-    qDebug() << "Brute force lookup: " << NQ_BF << " points in " << ms << " ms  ("
-              << (ms * 1000.0 / NQ_BF) << " us/point)  [checksum " << sum << "]\n";
-*/
     return handler.triangles.size();
 }
 
 QVariantList APhotonSim_SI::mesh_getVertices()
 {
+    if (handler.triangles.empty()) {abort("mesh_getVertices: build the mesh first"); return {};}
     QVariantList vertsVL;
     for (const AGeoMeshHandler::Vec3 & vert : handler.vertices)
     {
@@ -666,6 +604,7 @@ QVariantList APhotonSim_SI::mesh_getVertices()
 
 QVariantList APhotonSim_SI::mesh_getTriangles()
 {
+    if (handler.triangles.empty()) {abort("mesh_getTriangles: build the mesh first"); return {};}
     QVariantList triangsVL;
     for (const AGeoMeshHandler::Triangle & tri : handler.triangles)
     {
@@ -676,14 +615,28 @@ QVariantList APhotonSim_SI::mesh_getTriangles()
     return triangsVL;
 }
 
-int APhotonSim_SI::mesh_findIndex(double x, double y, double z)
+QVariantList APhotonSim_SI::mesh_getCenters()
 {
-    return handler.findTriangleIndex({x, y, z});
+    if (handler.triangles.empty()) {abort("mesh_getCenters: build the mesh first"); return {};}
+    QVariantList result;
+    for (size_t i = 0; i < handler.triangles.size(); ++i)
+    {
+        const auto c = handler.triangleCenter(i);
+        QVariantList row;
+        row << c[0] << c[1] << c[2] << c[3];
+        result.push_back(row);
+    }
+    return result;
 }
 
-/*
-int APhotonSim_SI::findIndexSlow(double x, double y, double z)
+int APhotonSim_SI::mesh_findIndex(double x, double y, double z)
 {
-    return handler.findTriangleIndexBruteForce({x, y, z});
+    if (handler.triangles.empty()) {abort("mesh_findIndex: build the mesh first"); return -1;}
+    if (!std::isfinite(x) || !std::isfinite(y) || !std::isfinite(z)) return -1;
+    const double scale = std::max({std::fabs(x),std::fabs(y),std::fabs(z)});
+    if (scale == 0) return -1;
+    const AGeoMeshHandler::Vec3 p = {x/scale,y/scale,z/scale};
+    const int i = handler.findTriangleIndex(p);
+    // At exact cell/hemisphere edges the fast lookup can select an excluded cell.
+    return (i < 0 && p[2] >= -1e-9) ? handler.findTriangleIndexBruteForce(p) : i;
 }
-*/

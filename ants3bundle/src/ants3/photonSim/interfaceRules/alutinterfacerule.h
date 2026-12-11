@@ -5,8 +5,9 @@
 
 #include <vector>
 #include <array>
+#include <memory>
+#include <utility>
 
-class AHistogram1D;
 class AGeoMeshHandler;
 class TVector3;
 
@@ -14,54 +15,52 @@ class ALutInterfaceRule : public AInterfaceRule
 {
 public:
     ALutInterfaceRule(int MatFrom, int MatTo);
+    ~ALutInterfaceRule() override;
 
-    EInterfaceRuleResult calculate(APhoton * Photon, const double * NormalVector) override; //unitary vectors! iWave = -1 if not wavelength-resolved
-
+    EInterfaceRuleResult calculate(APhoton * Photon, const double * NormalVector) override;
     QString getType() const override {return "LUT";}
     QString getAbbreviation() const override {return "LUT";}
     QString getReportLine() const override;
-    QString getLongReportLine() const override;
+    QString getLongReportLine() const override {return getReportLine();}
     QString getDescription() const override;
+    bool canHaveRoughSurface() const override {return false;}
 
-    bool    canHaveRoughSurface() const override {return false;}
-
-    // at least DataReflection or DataTransmission should be non-empty
-    // pair: [incidentTheta, ProbabilityMeshData]
-    // if only one element in top array, all incident angles have the same behavior
-    // non-empty top vectors should have the same size
-    // inner vectors can be empty (there is zero reflection or transmission probability for a given incidence angle)
-    std::vector<std::pair<double,std::vector<double>>> DataReflection;      // can be empty
-    std::vector<std::pair<double,std::vector<double>>> DataTransmission;    // can be empty
-    std::vector<std::pair<double,double>> DataAbsorption;                   // can be empty
-
-    QString loadLUT(const QJsonObject & json);
-    QString check();
-    AGeoMeshHandler * getTransMesh() {return _MeshTransmission;}
+    static constexpr int FileSchema = 1;
+    QString loadLUT(const QJsonObject & json, QString * warning = nullptr);
+    void writeLUT(QJsonObject & json) const;
+    const std::vector<double> & getIncidentAngles() const {return Angles;}
+    AGeoMeshHandler * getMesh(bool reflection) const;
+    std::array<double,3> getProbabilities(double theta) const;
+    std::vector<double> getAngularWeights(double theta, bool reflection) const;
 
 protected:
-    void doWriteToJson(QJsonObject & json) const override;
-    bool doReadFromJson(const QJsonObject & json) override; // !!!*** error reporting
+    void doWriteToJson(QJsonObject & json) const override {writeLUT(json);}
+    bool doReadFromJson(const QJsonObject & json) override;
+    QString doCheckOverrideData() override;
 
-    QString doCheckOverrideData() override; // !!!*** check increasing order in angle
+private:
+    using DirectionTable = std::vector<std::pair<double,std::vector<double>>>;
+    DirectionTable DataReflection;
+    DirectionTable DataTransmission;
+    std::vector<std::pair<double,double>> DataAbsorption;
 
-    // runtime
-    // vs incident angle bin
-    std::vector<std::array<double,3>> _AbsRefTransVsTheta; // relative probabilities
-    std::vector<AHistogram1D*> _HistReflections;
-    std::vector<AHistogram1D*> _HistTransmissions;
+    struct Row
+    {
+        std::array<double,3> Probabilities{};
+        double Scale = 0;
+        double Total = 0;
+        std::vector<double> ReflectionCdf;
+        std::vector<double> TransmissionCdf;
+    };
+    std::vector<Row> Rows;
+    std::vector<double> Angles;
+    std::unique_ptr<AGeoMeshHandler> MeshReflection;
+    std::unique_ptr<AGeoMeshHandler> MeshTransmission;
 
-    AGeoMeshHandler * _MeshReflections = nullptr;
-    AGeoMeshHandler * _MeshTransmission = nullptr;
-
-    bool _GloballyNoReflection  = false;
-    bool _GloballyNoTransmission = false;
-    bool _GloballyNoAbsorption  = false;
-    size_t _NumberIncidentAngleBins = 0;
-    std::vector<double> _DefinedIncidentThetaValues;
-
-    void generateRandomPointInTriangle(const std::array<double, 3> & A, const std::array<double, 3> & B, const std::array<double, 3> & C, std::array<double, 3> & result);
-    void reflectedLocalToGlobal(const TVector3 & nHat, const TVector3 & aHat, const TVector3 & B_local, TVector3 & photOutGlobal);
-    size_t getClosestInboundThetaIndex(double theta_deg);
+    struct Bracket {size_t Lower; size_t Upper; double Fraction;};
+    Bracket getBracket(double theta) const;
+    QString parseLUT(const QJsonObject & json, QString & warning);
+    static void reflectedLocalToGlobal(const TVector3 & nHat, const TVector3 & aHat, const TVector3 & local, TVector3 & global);
 };
 
 #endif // ALUTINTERFACERULE_H

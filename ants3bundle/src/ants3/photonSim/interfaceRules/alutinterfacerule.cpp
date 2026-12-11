@@ -1,367 +1,336 @@
 #include "alutinterfacerule.h"
 #include "ageomeshhandler.h"
-#include "ahistogram.h"
 #include "arandomhub.h"
 #include "aphoton.h"
+#include "ajsontools.h"
+#include "aerrorhub.h"
 
 #include "TVector3.h"
+#include <QJsonObject>
+#include <QJsonArray>
+#include <algorithm>
+#include <cmath>
+#include <limits>
 
-#include <QDebug>
+namespace
+{
+constexpr double Pi = 3.14159265358979323846;
 
-ALutInterfaceRule::ALutInterfaceRule(int MatFrom, int MatTo) :
-    AInterfaceRule(MatFrom, MatTo)
+bool validWeight(double w) {return std::isfinite(w) && w >= 0;}
+
+// The array length determines the schema-1 mesh exactly (not an approximate target).
+bool validMeshSize(size_t n)
+{
+    if (n > static_cast<size_t>(std::numeric_limits<int>::max())) return false;
+    const size_t v = static_cast<size_t>(std::round(std::sqrt(n / 10.0)));
+    return v >= 2 && v % 2 == 0 && n == 10 * v * v;
+}
+}
+
+ALutInterfaceRule::ALutInterfaceRule(int MatFrom, int MatTo) : AInterfaceRule(MatFrom, MatTo)
 {
     SurfaceSettings.Model = ASurfaceSettings::Polished;
 }
+ALutInterfaceRule::~ALutInterfaceRule() = default;
+
 AInterfaceRule::EInterfaceRuleResult ALutInterfaceRule::calculate(APhoton * Photon, const double * NormalVector)
 {
-    double cosTheta = Photon->v[0] * NormalVector[0] + Photon->v[1] * NormalVector[1] + Photon->v[2] * NormalVector[2];
-    double theta = std::acos(cosTheta);
-    size_t iInciThetaBin = getClosestInboundThetaIndex(theta * 180.0 / 3.1415926535);
-    /*
-    qDebug() << "ph:" << Photon->v[0] << Photon->v[1] << Photon->v[2];
-    qDebug() << "norm:" << NormalVector[0] << NormalVector[1] << NormalVector[2];
-    qDebug() << theta * 180.0 / 3.1415926535 << "--> bin" << iInciThetaBin;
-    */
-
-    // get process
-    const std::array<double,3> & relAbsRefTr = _AbsRefTransVsTheta[iInciThetaBin];
-    double sum = relAbsRefTr[0] + relAbsRefTr[1] + relAbsRefTr[2];
-    double val = ARandomHub::getInstance().uniform() * sum;
-
-    if (val < relAbsRefTr[0])
+    const double cosTheta = Photon->v[0]*NormalVector[0] + Photon->v[1]*NormalVector[1] + Photon->v[2]*NormalVector[2];
+    const double theta = std::acos(std::clamp(cosTheta, 0.0, 1.0)) * 180.0 / Pi;
+    const Bracket b = getBracket(theta);
+    const size_t i = (b.Lower != b.Upper && RandomHub.uniform() < b.Fraction) ? b.Upper : b.Lower;
+    const Row & row = Rows[i];
+    const double val = RandomHub.uniform();
+    if (val < row.Probabilities[0])
     {
-        // absorption triggered
         Status = Absorption;
         return Absorbed;
     }
 
-    if (val < relAbsRefTr[0] + relAbsRefTr[1])
-    {
-        // reflection triggered
-        int iTriangle = _HistReflections[iInciThetaBin]->getRandomBin();
-        const AGeoMeshHandler::Triangle & tri = _MeshReflections->triangles[iTriangle];
+    // Explicitly exclude zero-weight branches, including at a rounded CDF endpoint.
+    const bool reflection = row.TransmissionCdf.empty() ||
+                            (!row.ReflectionCdf.empty() && val < row.Probabilities[0] + row.Probabilities[1]);
+    const auto & cdf = reflection ? row.ReflectionCdf : row.TransmissionCdf;
+    const auto & mesh = reflection ? *MeshReflection : *MeshTransmission;
+    const double target = std::min(RandomHub.uniform() * cdf.back(), std::nextafter(cdf.back(), 0.0));
+    const size_t cell = std::upper_bound(cdf.begin(), cdf.end(), target) - cdf.begin();
+    const auto & tri = mesh.triangles[cell];
+    const auto & A = mesh.vertices[tri[0]];
+    const auto & B = mesh.vertices[tri[1]];
+    const auto & C = mesh.vertices[tri[2]];
+    double u = RandomHub.uniform(), v = RandomHub.uniform();
+    if (u + v > 1.0) {u = 1.0 - u; v = 1.0 - v;}
+    const auto direction = AGeoMeshHandler::vNormalize(AGeoMeshHandler::vAdd(A, AGeoMeshHandler::vAdd(
+        AGeoMeshHandler::vScale(AGeoMeshHandler::vSub(B,A),u),
+        AGeoMeshHandler::vScale(AGeoMeshHandler::vSub(C,A),v))));
 
-        std::array<double, 3> pointOnSphereInTriangle;
-        generateRandomPointInTriangle(_MeshReflections->vertices[tri[0]],
-                                      _MeshReflections->vertices[tri[1]],
-                                      _MeshReflections->vertices[tri[2]],
-                                      pointOnSphereInTriangle);
-
-        TVector3 normalGlobal  (-NormalVector[0], -NormalVector[1], -NormalVector[2]);
-        TVector3 photInciGlobal(Photon->v[0],    Photon->v[1],    Photon->v[2]);
-        TVector3 photOutLocal  (pointOnSphereInTriangle[0], pointOnSphereInTriangle[1], pointOnSphereInTriangle[2]);
-        TVector3 photOutGlobal;
-        reflectedLocalToGlobal(normalGlobal, photInciGlobal, photOutLocal, photOutGlobal);
-
-        Photon->v[0] = photOutGlobal[0];
-        Photon->v[1] = photOutGlobal[1];
-        Photon->v[2] = photOutGlobal[2];
-
-        Status = LobeReflection;
-        return Back;
-    }
-
-    // else transmission
-    int iTriangle = _HistTransmissions[iInciThetaBin]->getRandomBin();
-    //qDebug() << "Random triang #" << iTriangle;
-    const AGeoMeshHandler::Triangle & tri = _MeshTransmission->triangles[iTriangle];
-    //qDebug() << "Triangle vertice indeces:" << tri;
-    //qDebug() << "Vertices:" << _MeshTransmission->vertices[tri[0]] << _MeshTransmission->vertices[tri[1]]<< _MeshTransmission->vertices[tri[2]];
-
-    std::array<double, 3> pointOnSphereInTriangle;
-    generateRandomPointInTriangle(_MeshTransmission->vertices[tri[0]],
-                                  _MeshTransmission->vertices[tri[1]],
-                                  _MeshTransmission->vertices[tri[2]],
-                                  pointOnSphereInTriangle);
-    //qDebug() << "  random point in triang-->" << pointOnSphereInTriangle;
-
-    TVector3 normalGlobal  (-NormalVector[0], -NormalVector[1], -NormalVector[2]);
-    TVector3 photInciGlobal(Photon->v[0],    Photon->v[1],    Photon->v[2]);
-    TVector3 photOutLocal  (pointOnSphereInTriangle[0], -pointOnSphereInTriangle[1], -pointOnSphereInTriangle[2]); // minus! rotated around X axis
-
-    //qDebug() << "N:" << normalGlobal[0] << normalGlobal[1] << normalGlobal[2];
-    //qDebug() << "A:" << photInciGlobal[0] << photInciGlobal[1] << photInciGlobal[2];
-    //qDebug() << "B_local:" << photOutLocal[0] << photOutLocal[1] << photOutLocal[2];
-
-    TVector3 photOutGlobal;
-    reflectedLocalToGlobal(normalGlobal, photInciGlobal, photOutLocal, photOutGlobal);
-    //qDebug() << "result:" << photOutGlobal[0] << photOutGlobal[1] << photOutGlobal[2];
-
-    Photon->v[0] = photOutGlobal[0];
-    Photon->v[1] = photOutGlobal[1];
-    Photon->v[2] = photOutGlobal[2];
-    Status = Transmission;
-    return Forward;
+    const TVector3 normal(-NormalVector[0], -NormalVector[1], -NormalVector[2]);
+    const TVector3 incident(Photon->v[0], Photon->v[1], Photon->v[2]);
+    // Transmission is stored on the upper hemisphere: undo the pi rotation about local X.
+    const double sign = reflection ? 1.0 : -1.0;
+    const TVector3 local(direction[0], sign*direction[1], sign*direction[2]);
+    TVector3 global;
+    reflectedLocalToGlobal(normal, incident, local, global);
+    global = global.Unit();
+    for (int k = 0; k < 3; ++k) Photon->v[k] = global[k];
+    Status = reflection ? LobeReflection : Transmission;
+    return reflection ? Back : Forward;
 }
 
 QString ALutInterfaceRule::getReportLine() const
 {
-    int size = DataReflection.size();
-    if (size == 0) size = DataTransmission.size();
-    QString txt = "--> LUT <--\n";
-    txt += QString("Angle of inceidence bins: %0").arg(size);
-    return txt;
-}
-
-QString ALutInterfaceRule::getLongReportLine() const
-{
-    int size = DataReflection.size();
-    if (size == 0) size = DataTransmission.size();
-    QString txt = "--> LUT <--\n";
-    txt += QString("Angle of inceidence bins: %0").arg(size);
-    return txt;
+    return QString("LUT\nIncident-angle nodes: %1").arg(static_cast<qulonglong>(Angles.size()));
 }
 
 QString ALutInterfaceRule::getDescription() const
 {
-    return ""; // !!!***
+    return "LUT: tabulated statistical response of a complete optical boundary (no additional Fresnel/Snell calculation). "
+           "The response is wavelength-independent and assumes rotational symmetry of the interface about its normal.\n\n"
+           "JSON file example (pure absorption):\n"
+           "{\"FileSchema\":1, \"MeshSchema\":1, \"Absorption\":[[0,1]]}\n\n"
+           "Absorption rows are [angle_deg, weight]. Reflection and Transmission rows are objects "
+           "{\"Value\":angle_deg, \"Array\":[cell weights in mesh order]}. Missing components and empty directional rows have zero weight. "
+           "All supplied components must use the same strictly increasing angles in [0,90]. "
+           "Each directional component must use a consistent mesh size in its nonempty rows; reflection and transmission sizes may differ. "
+           "All weights must be finite and nonnegative. At each angle all weights are normalized together; the sum must be positive. "
+           "Use photon counts or integrated cell probabilities, not density per steradian (multiply density by cell solid angle). "
+           "Omission does not infer absorption or another unmeasured outcome.\n\n"
+           "In the physical local frame +Z points into the incident medium, +X along the incident tangential direction, +Y = Z cross X. "
+           "Reflected directions are stored directly; transmitted physical directions (x,y,z) are stored as (x,-y,-z). "
+           "At normal incidence the tangent azimuth is randomized. Both meshes are positive hemispheres. "
+           "MeshSchema 1 uses the ANTS3 subdivided icosahedral hemisphere in fixed triangle order, with 10*v*v cells (even v >= 2). "
+           "Use lsim.mesh_build and mesh_findIndex, or export mesh centres and solid angles.\n\n"
+           "Between nodes the complete normalized distributions are mixed linearly in incident polar angle; "
+           "outside the grid the nearest endpoint is used. A single node applies to all angles. "
+           "Use denser angular nodes where the response changes rapidly. Inside each chosen cell the planar triangle is sampled uniformly "
+           "and projected onto the sphere (approximately uniform in solid angle). Both schema identifiers are written on export. "
+           "Legacy files without either identifier are interpreted as schema 1/1; unsupported or incomplete identifiers are rejected.";
 }
 
-QString ALutInterfaceRule::loadLUT(const QJsonObject & json)
+void ALutInterfaceRule::writeLUT(QJsonObject & json) const
 {
-    bool ok = doReadFromJson(json);
-    if (!ok) return "Cannot process loaded json";
-
-    // !!!*** check data
-    return "";
+    json["FileSchema"] = FileSchema;
+    json["MeshSchema"] = AGeoMeshHandler::Schema;
+    QJsonArray a, r, t;
+    jstools::writeDPairVectorToArray(DataAbsorption, a);
+    jstools::writeDVectorOfDPairVectorToArray(DataReflection, r);
+    jstools::writeDVectorOfDPairVectorToArray(DataTransmission, t);
+    json["Absorption"] = a;
+    json["Reflection"] = r;
+    json["Transmission"] = t;
 }
 
-QString ALutInterfaceRule::check()
+QString ALutInterfaceRule::parseLUT(const QJsonObject & json, QString & warning)
 {
-    return doCheckOverrideData();
+    if (!json.contains("FileSchema") && !json.contains("MeshSchema"))
+        warning = "LUT: unversioned data interpreted as FileSchema 1 and MeshSchema 1; identifiers will be written on save.";
+    else
+    {
+        const auto f = json.value("FileSchema"), m = json.value("MeshSchema");
+        if (!f.isDouble() || f.toDouble() != FileSchema) return "LUT: missing or unsupported FileSchema (expected 1)";
+        if (!m.isDouble() || m.toDouble() != AGeoMeshHandler::Schema) return "LUT: missing or unsupported MeshSchema (expected 1)";
+    }
+    const auto abs = json.value("Absorption");
+    if (!abs.isUndefined() && !abs.isArray()) return "LUT: Absorption must be an array";
+    for (const auto & item : abs.toArray())
+    {
+        const auto pair = item.toArray();
+        if (!item.isArray() || pair.size() != 2 || !pair[0].isDouble() || !pair[1].isDouble())
+            return "LUT: Absorption rows must be [angle, weight] with numeric values";
+        DataAbsorption.emplace_back(pair[0].toDouble(), pair[1].toDouble());
+    }
+    auto readDirections = [&](const QString & name, DirectionTable & table) -> QString
+    {
+        const auto value = json.value(name);
+        if (!value.isUndefined() && !value.isArray()) return "LUT: " + name + " must be an array";
+        for (const auto & item : value.toArray())
+        {
+            const auto obj = item.toObject();
+            if (!item.isObject() || !obj.value("Value").isDouble() || !obj.value("Array").isArray())
+                return "LUT: " + name + " rows require numeric Value and Array";
+            const auto ar = obj.value("Array").toArray();
+            std::vector<double> weights;
+            weights.reserve(ar.size());
+            for (const auto & w : ar)
+            {
+                if (!w.isDouble()) return "LUT: " + name + " weights must be numeric";
+                weights.push_back(w.toDouble());
+            }
+            table.emplace_back(obj.value("Value").toDouble(), std::move(weights));
+        }
+        return {};
+    };
+    QString err = readDirections("Reflection", DataReflection);
+    if (!err.isEmpty()) return err;
+    return readDirections("Transmission", DataTransmission);
 }
 
-#include "ajsontools.h"
-void ALutInterfaceRule::doWriteToJson(QJsonObject & json) const
+QString ALutInterfaceRule::loadLUT(const QJsonObject & json, QString * warning)
 {
-    // abs
-    {
-        QJsonArray ar;
-            jstools::writeDPairVectorToArray(DataAbsorption, ar);
-        json["Absorption"] = ar;
-    }
-
-    // Reflection
-    {
-        QJsonArray ar;
-            jstools::writeDVectorOfDPairVectorToArray(DataReflection, ar);
-        json["Reflection"] = ar;
-    }
-
-    // Transmission
-    {
-        QJsonArray ar;
-        jstools::writeDVectorOfDPairVectorToArray(DataTransmission, ar);
-        json["Transmission"] = ar;
-    }
+    ALutInterfaceRule candidate(MatFrom, MatTo);
+    QString migration;
+    QString err = candidate.parseLUT(json, migration);
+    if (err.isEmpty()) err = candidate.doCheckOverrideData();
+    if (!err.isEmpty()) return err;
+    DataAbsorption.swap(candidate.DataAbsorption);
+    DataReflection.swap(candidate.DataReflection);
+    DataTransmission.swap(candidate.DataTransmission);
+    Rows.swap(candidate.Rows);
+    Angles.swap(candidate.Angles);
+    MeshReflection.swap(candidate.MeshReflection);
+    MeshTransmission.swap(candidate.MeshTransmission);
+    if (warning) *warning = migration;
+    return {};
 }
 
 bool ALutInterfaceRule::doReadFromJson(const QJsonObject & json)
 {
-    DataAbsorption.clear();
-    DataReflection.clear();
-    DataTransmission.clear();
-
-    // abs
-    {
-        QJsonArray ar;
-        jstools::parseJson(json, "Absorption", ar);
-        jstools::readDPairVectorFromArray(ar, DataAbsorption);
-    }
-
-    // Reflection
-    {
-        QJsonArray ar;
-        jstools::parseJson(json, "Reflection", ar);
-        jstools::readDVectorOfDPairVectorfromArray(ar, DataReflection);
-    }
-
-    // Transmission
-    {
-        QJsonArray ar;
-        jstools::parseJson(json, "Transmission", ar);
-        jstools::readDVectorOfDPairVectorfromArray(ar, DataTransmission);
-    }
-
+    QString warning;
+    const QString err = loadLUT(json, &warning);
+    if (!err.isEmpty()) {AErrorHub::addQError(err); return false;}
+    if (!warning.isEmpty()) AErrorHub::addQWarning(warning);
     return true;
 }
 
 QString ALutInterfaceRule::doCheckOverrideData()
 {
-    _GloballyNoReflection   = DataReflection.empty();
-    _GloballyNoTransmission = DataTransmission.empty();
-    _GloballyNoAbsorption   = DataAbsorption.empty();
-
-    _NumberIncidentAngleBins = DataReflection.size();
-    if (_NumberIncidentAngleBins == 0)
-        _NumberIncidentAngleBins = DataTransmission.size();
-    else if (!_GloballyNoTransmission && DataTransmission.size() != _NumberIncidentAngleBins)
-        return "LUT interface rule: Mismatch in trans and ref data sizes by angle";
-    if (_NumberIncidentAngleBins == 0)
-        return "LUT interface rule: both reflection and transmission data cannot be empty";
-
-    if (!_GloballyNoAbsorption && DataAbsorption.size() != _NumberIncidentAngleBins)
-        return "LUT interface rule: Mismatch in trans/ref and abs data sizes by angle";
-
-    _AbsRefTransVsTheta.resize(_NumberIncidentAngleBins);
-    _HistReflections   = std::vector<AHistogram1D*>(_NumberIncidentAngleBins, nullptr);
-    _HistTransmissions = std::vector<AHistogram1D*>(_NumberIncidentAngleBins, nullptr);
-
-    size_t meshSizeReflection = 0;
-    size_t meshSizeTransmission = 0;
-    for (size_t iInciTheta = 0; iInciTheta < _NumberIncidentAngleBins; iInciTheta++)
+    // Imported data are private and can only be replaced by a validated transaction.
+    // Build runtime data once; subsequent readiness checks need no reconstruction.
+    if (!Rows.empty()) return {};
+    std::vector<double> angles;
+    auto appendAngles = [&](const auto & table)
     {
-        double probAbs = 0;
-        if (!_GloballyNoAbsorption) probAbs = DataAbsorption[iInciTheta].second;
-
-        double probRef = 0;
-        if (!_GloballyNoReflection)
+        if (table.empty()) return true;
+        if (angles.empty())
         {
-            if (meshSizeReflection == 0) meshSizeReflection = DataReflection[iInciTheta].second.size();
-            else if (meshSizeReflection != DataReflection[iInciTheta].second.size())
-                return "Lut interface rule: not consistent mesh data size for reflection data";
-
-            if (meshSizeReflection > 0)
+            for (const auto & entry : table)
             {
-                AHistogram1D * h = new AHistogram1D(meshSizeReflection, 0, meshSizeReflection);
-                for (size_t i = 0; i < meshSizeReflection; i++)
-                {
-                    probRef += DataReflection[iInciTheta].second[i];
-                    h->fill(i+0.01, DataReflection[iInciTheta].second[i]);
-                }
-                h->initRandomGenerator();
-                _HistReflections[iInciTheta] = h;
+                const double a = entry.first;
+                if (!std::isfinite(a) || a < 0 || a > 90 || (!angles.empty() && a <= angles.back())) return false;
+                angles.push_back(a);
             }
+            return true;
         }
+        if (table.size() != angles.size()) return false;
+        for (size_t i = 0; i < angles.size(); ++i) if (table[i].first != angles[i]) return false;
+        return true;
+    };
+    if (!appendAngles(DataAbsorption) || !appendAngles(DataReflection) || !appendAngles(DataTransmission))
+        return "LUT: component angle grids must match and be finite, strictly increasing in [0,90] degrees";
+    if (angles.empty()) return "LUT: no incident-angle nodes";
 
-        double probTrans = 0;
-        if (!_GloballyNoTransmission)
+    size_t nr = 0, nt = 0;
+    auto checkTable = [](const DirectionTable & table, size_t & n)
+    {
+        for (const auto & entry : table)
         {
-            if (meshSizeTransmission == 0) meshSizeTransmission = DataTransmission[iInciTheta].second.size();
-            else if (meshSizeTransmission != DataTransmission[iInciTheta].second.size())
-                return "Lut interface rule: not consistent mesh data size for transmission data";
-
-            if (meshSizeTransmission > 0)
-            {
-                AHistogram1D * h = new AHistogram1D(meshSizeTransmission, 0, meshSizeTransmission);
-                for (size_t i = 0; i < meshSizeTransmission; i++)
-                {
-                    probTrans += DataTransmission[iInciTheta].second[i];
-                    h->fill(i+0.01, DataTransmission[iInciTheta].second[i]);
-                }
-                h->initRandomGenerator();
-                _HistTransmissions[iInciTheta] = h;
-            }
+            const auto & w = entry.second;
+            if (w.empty()) continue;
+            if (!n) n = w.size();
+            if (w.size() != n || !validMeshSize(n)) return false;
+            for (double value : w) if (!validWeight(value)) return false;
         }
+        return true;
+    };
+    if (!checkTable(DataReflection,nr)) return "LUT: invalid Reflection weights or inconsistent/unsupported mesh size";
+    if (!checkTable(DataTransmission,nt)) return "LUT: invalid Transmission weights or inconsistent/unsupported mesh size";
 
-        _AbsRefTransVsTheta[iInciTheta] = {probAbs, probRef, probTrans};
-    }
-
-    if (!_GloballyNoReflection)
+    std::vector<Row> rows(angles.size());
+    const std::vector<double> empty;
+    for (size_t i = 0; i < angles.size(); ++i)
     {
-        if (meshSizeReflection == 0)
-            return "LUT interface rule: All reflection data arrays are empty";
-
-        _MeshReflections = new AGeoMeshHandler();
-        _MeshReflections->buildHemisphereMesh(meshSizeReflection);
+        const double a = DataAbsorption.empty() ? 0 : DataAbsorption[i].second;
+        if (!validWeight(a)) return "LUT: Absorption weights must be finite and nonnegative";
+        const auto & r = DataReflection.empty() ? empty : DataReflection[i].second;
+        const auto & t = DataTransmission.empty() ? empty : DataTransmission[i].second;
+        Row & row = rows[i];
+        row.Scale = a;
+        for (double w : r) row.Scale = std::max(row.Scale,w);
+        for (double w : t) row.Scale = std::max(row.Scale,w);
+        if (row.Scale == 0) return QString("LUT: zero total weight at angle %1").arg(angles[i],0,'g',17);
+        // Scale first to avoid overflow of sums for large but finite input weights.
+        auto buildCdf = [&](const std::vector<double> & weights, std::vector<double> & cdf)
+        {
+            double sum = 0;
+            cdf.reserve(weights.size());
+            for (double w : weights) {sum += w / row.Scale; cdf.push_back(sum);}
+            if (sum == 0) cdf.clear();
+            return sum;
+        };
+        const double ar = a / row.Scale;
+        const double rr = buildCdf(r,row.ReflectionCdf);
+        const double tr = buildCdf(t,row.TransmissionCdf);
+        row.Total = ar + rr + tr;
+        row.Probabilities = {ar/row.Total, rr/row.Total, tr/row.Total};
     }
-
-    if (!_GloballyNoTransmission)
+    auto buildMesh = [](size_t n) -> std::unique_ptr<AGeoMeshHandler>
     {
-        if (meshSizeTransmission == 0)
-            return "LUT interface rule: All transmission data arrays are empty";
-
-        _MeshTransmission = new AGeoMeshHandler();
-        _MeshTransmission->buildHemisphereMesh(meshSizeTransmission);
-    }
-
-    std::vector<std::pair<double,std::vector<double>>> * data = nullptr;
-    if (!_GloballyNoReflection) data = &DataTransmission;
-    else data = &DataReflection; // one of these is required
-    _DefinedIncidentThetaValues.resize(_NumberIncidentAngleBins);
-    //QString present;
-    for (size_t i = 0; i < _NumberIncidentAngleBins; i++)
-    {
-        _DefinedIncidentThetaValues[i] = data->at(i).first;
-        //present += QString("%0 ").arg(DataReflection[i].first);
-    }
-    //qDebug() << "Present:" << present << _DefinedIncidentThetaValues;
-
-    return "";
+        if (!n) return nullptr;
+        auto mesh = std::make_unique<AGeoMeshHandler>();
+        mesh->buildHemisphereMesh(n);
+        return mesh;
+    };
+    auto mr = buildMesh(nr), mt = buildMesh(nt);
+    if ((mr && mr->triangles.size() != nr) || (mt && mt->triangles.size() != nt))
+        return "LUT: mesh size does not match reconstructed mesh";
+    Rows.swap(rows);
+    Angles.swap(angles);
+    MeshReflection.swap(mr);
+    MeshTransmission.swap(mt);
+    return {};
 }
 
-void ALutInterfaceRule::generateRandomPointInTriangle(const std::array<double, 3> & A, const std::array<double, 3> & B, const std::array<double, 3> & C,
-                                                      std::array<double, 3> & result)
+AGeoMeshHandler * ALutInterfaceRule::getMesh(bool reflection) const
 {
-    /*
-    qDebug() << A << B << C;
-    double u = ARandomHub::getInstance().uniform();
-    double v = ARandomHub::getInstance().uniform();
-    double s = std::sqrt(u);
-
-    result[0] = (1.0 - s) * A[0] + s * (1.0 - v) * B[0] + s * v * C[0];
-    result[1] = (1.0 - s) * A[1] + s * (1.0 - v) * B[1] + s * v * C[1];
-    result[2] = (1.0 - s) * A[2] + s * (1.0 - v) * B[2] + s * v * C[2];
-    */
-
-    double u = ARandomHub::getInstance().uniform();
-    double v = ARandomHub::getInstance().uniform();
-
-    // Fold points outside the triangle back in (reflect across the diagonal)
-    if (u + v > 1.0)
-    {
-        u = 1.0 - u;
-        v = 1.0 - v;
-    }
-
-    for (int i = 0; i < 3; ++i)
-    {
-        double edge1 = B[i] - A[i];
-        double edge2 = C[i] - A[i];
-        result[i] = A[i] + edge1 * u + edge2 * v;
-    }
+    return reflection ? MeshReflection.get() : MeshTransmission.get();
 }
 
-// N photInGlobal  photOutLocal photOutGlobal
-void ALutInterfaceRule::reflectedLocalToGlobal(const TVector3 & nHat, const TVector3 & aHat, const TVector3 & B_local, TVector3 & photOutGlobal)
+ALutInterfaceRule::Bracket ALutInterfaceRule::getBracket(double theta) const
 {
-    // In-plane (tangential) component of A relative to the normal
-    TVector3 t = aHat - nHat * aHat.Dot(nHat);
-    double tNorm = t.Mag();
-
-    if (tNorm < 1e-9)
-    {
-        // A is (anti)parallel to N -> normal incidence, x_local undefined.
-        // Pick an arbitrary tangent direction instead.
-        TVector3 arbitrary = (std::fabs(nHat[0]) < 0.9) ? TVector3{1.0, 0, 0} : TVector3{0, 1.0, 0};
-        t = arbitrary - nHat * arbitrary.Dot(nHat);
-        tNorm = t.Mag();
-    }
-
-    TVector3 xLocal = t * (1.0 / tNorm);
-    TVector3 zLocal = nHat;
-    TVector3 yLocal = zLocal.Cross(xLocal);
-
-    // B_local is arbitrary (not tied to A) -> full 3-component transform
-    photOutGlobal = xLocal * B_local[0] + yLocal * B_local[1] + zLocal * B_local[2];
+    const auto it = std::lower_bound(Angles.begin(), Angles.end(), theta);
+    if (it == Angles.begin()) return {0,0,0};
+    if (it == Angles.end()) return {Angles.size()-1,Angles.size()-1,0};
+    const size_t i = it - Angles.begin();
+    if (*it == theta) return {i,i,0};
+    return {i-1,i,(theta-Angles[i-1])/(Angles[i]-Angles[i-1])};
 }
 
-size_t ALutInterfaceRule::getClosestInboundThetaIndex(double theta_deg)
+std::array<double,3> ALutInterfaceRule::getProbabilities(double theta) const
 {
-    auto it = std::lower_bound(_DefinedIncidentThetaValues.begin(), _DefinedIncidentThetaValues.end(), theta_deg);
+    const Bracket b = getBracket(theta);
+    std::array<double,3> p;
+    for (int k=0; k<3; ++k) p[k] = (1-b.Fraction)*Rows[b.Lower].Probabilities[k] + b.Fraction*Rows[b.Upper].Probabilities[k];
+    return p;
+}
 
-    // D is <= all elements, so the first element is closest
-    if (it == _DefinedIncidentThetaValues.begin()) return 0;
+std::vector<double> ALutInterfaceRule::getAngularWeights(double theta, bool reflection) const
+{
+    const auto * mesh = getMesh(reflection);
+    if (!mesh) return {};
+    std::vector<double> weights(mesh->triangles.size(),0);
+    const auto & table = reflection ? DataReflection : DataTransmission;
+    const Bracket b = getBracket(theta);
+    auto addRow = [&](size_t i, double fraction)
+    {
+        if (fraction == 0 || table[i].second.empty()) return;
+        const auto & w = table[i].second;
+        for (size_t j=0; j<w.size(); ++j) weights[j] += fraction*(w[j]/Rows[i].Scale)/Rows[i].Total;
+    };
+    addRow(b.Lower,1-b.Fraction);
+    addRow(b.Upper,b.Fraction);
+    return weights;
+}
 
-    // D is > all elements, so the last element is closest
-    if (it == _DefinedIncidentThetaValues.end()) return _DefinedIncidentThetaValues.size() - 1;
-
-    // D is between v[i-1] and v[i]; compare which is closer
-    double after  = *it;
-    double before = *(it - 1);
-
-    return (after - theta_deg < theta_deg - before)
-               ? static_cast<size_t>(it - _DefinedIncidentThetaValues.begin())
-               : static_cast<size_t>(it - _DefinedIncidentThetaValues.begin() - 1);
+void ALutInterfaceRule::reflectedLocalToGlobal(const TVector3 & nHat, const TVector3 & aHat, const TVector3 & local, TVector3 & global)
+{
+    TVector3 tangent = aHat - nHat*aHat.Dot(nHat);
+    if (tangent.Mag() < 1e-12)
+    {
+        const TVector3 arbitrary = std::fabs(nHat[0]) < 0.9 ? TVector3(1,0,0) : TVector3(0,1,0);
+        tangent = (arbitrary - nHat*arbitrary.Dot(nHat)).Unit();
+        const double phi = 2*Pi*ARandomHub::getInstance().uniform();
+        tangent = std::cos(phi)*tangent + std::sin(phi)*nHat.Cross(tangent);
+    }
+    const TVector3 x = tangent.Unit(), y = nHat.Cross(x);
+    global = x*local[0] + y*local[1] + nHat*local[2];
 }
