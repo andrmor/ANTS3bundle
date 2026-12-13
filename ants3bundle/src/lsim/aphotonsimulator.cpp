@@ -31,6 +31,7 @@
 
 #include <iostream>
 #include <cmath>
+#include <algorithm>
 #include <stdexcept>
 
 #include "TGeoManager.h"
@@ -455,13 +456,43 @@ void APhotonSimulator::setupIndividualPhotons()
 
 void APhotonSimulator::simulateIndividualPhotons()
 {
+    const bool waveResolved = SimSet.WaveSet.Enabled;
+    const int numWaveNodes = waveResolved ? SimSet.WaveSet.countNodes() : 0;
+
     for (CurrentEvent = SimSet.RunSet.EventFrom; CurrentEvent < SimSet.RunSet.EventTo; CurrentEvent++)
     {
         doBeforeEvent();
 
         APhoton phot;
         while (PhotFileHandler->readNextRecordSameEvent(phot))
+        {
+            double maxComponent = 0;
+            for (int i = 0; i < 3; ++i)
+            {
+                if (!std::isfinite(phot.r[i]))
+                    terminate(QString("Non-finite photon position in event %1").arg(CurrentEvent));
+                if (!std::isfinite(phot.v[i]))
+                    terminate(QString("Non-finite photon direction in event %1").arg(CurrentEvent));
+                maxComponent = std::max(maxComponent, std::abs(phot.v[i]));
+            }
+            if (!std::isfinite(phot.time))
+                terminate(QString("Non-finite photon time in event %1").arg(CurrentEvent));
+            if (maxComponent == 0)
+                terminate(QString("Zero photon direction in event %1").arg(CurrentEvent));
+
+            // Scale before normalization to avoid overflow or underflow of the squared norm.
+            for (double & component : phot.v) component /= maxComponent;
+            phot.ensureUnitaryLength();
+
+            if (waveResolved)
+            {
+                if (phot.waveIndex < -1 || phot.waveIndex >= numWaveNodes)
+                    terminate(QString("Invalid photon wavelength index %1 in event %2").arg(phot.waveIndex).arg(CurrentEvent));
+            }
+            else phot.waveIndex = -1;
+
             Tracer->tracePhoton(phot);
+        }
         if (!PhotFileHandler->finishEvent(CurrentEvent + 1 < SimSet.RunSet.EventTo))
             terminate(AErrorHub::getQError());
 

@@ -92,14 +92,23 @@ bool APhoton::readAscii(QString & line)
     }
     //X Y Z dX dY dZ Time iWave
     //0 1 2 3  4  5    6    7
-    r[0]      =  fields[0].toDouble();
-    r[1]      =  fields[1].toDouble();
-    r[2]      =  fields[2].toDouble();
-    v[0]      =  fields[3].toDouble();
-    v[1]      =  fields[4].toDouble();
-    v[2]      =  fields[5].toDouble();
-    time      =  fields[6].toDouble();
-    waveIndex =  fields[7].toInt();
+    double * values[] = {&r[0], &r[1], &r[2], &v[0], &v[1], &v[2], &time};
+    bool ok;
+    for (int i = 0; i < 7; ++i)
+    {
+        *values[i] = fields[i].toDouble(&ok);
+        if (!ok)
+        {
+            AErrorHub::addQError(QString("Invalid numerical field %1 in ASCII photon record: %2").arg(i + 1).arg(fields[i]));
+            return false;
+        }
+    }
+    waveIndex = fields[7].toInt(&ok);
+    if (!ok)
+    {
+        AErrorHub::addQError(QString("Invalid wavelength index in ASCII photon record: %1").arg(fields[7]));
+        return false;
+    }
     return true;
 }
 
@@ -124,7 +133,7 @@ bool APhoton::readBinary(std::ifstream & stream)
     stream.read((char*)&waveIndex, sizeof(int));
     if (stream.fail())
     {
-        AErrorHub::addError("Unexpected format of a line in the binary file with the node records");
+        AErrorHub::addError("Incomplete binary photon record");
         return false;
     }
     return true;

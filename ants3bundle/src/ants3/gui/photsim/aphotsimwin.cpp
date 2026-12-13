@@ -1828,19 +1828,22 @@ void APhotSimWin::on_pbSinglePhotonsHelp_clicked()
     QString txt;
     txt = "For ascii files, the format is the following:\n"
           "Event marks are given by the new line starting with '#' char and followed by the event index, e.g. #123\n"
-          "Note that any file should start from event index of 0\n"
+          "Event indices start from 0 and must be consecutive; empty events are allowed\n"
           "The photon records (arbitrary number per event) start from new line and have the format of:\n"
           "x y z vx vy vz time waveIndex\n"
-          "xyz are the coordinates of the origin in mm, vxvyvz are components of the direction unit vector, time is in ns,\n"
-          "waveIndex can be set to -1 for undefined wavelength\n"
+          "x y z are the global coordinates of the origin in mm, vx vy vz are the direction components, time is in ns.\n"
+          "Position, direction and time must be finite. Nonzero directions are normalized during simulation.\n"
+          "waveIndex is the wavelength grid index, or -1 for undefined wavelength. It is ignored when wavelength resolution is disabled.\n"
           "\nAn example of a file:\n"
           "#0\n"
           "10 0 100 1 0 0 1.1 -1\n"
           "10 0 100 0 1 0 11.1 5\n"
           "10 0 100 0 0 -1 111.1 10\n"
           "\n\n"
-          "Binary files are not yet implemented";
-    guitools::message1(txt, "File format for photon bomb data", this);
+          "Binary files use native byte order and C++ types, with no padding between fields.\n"
+          "Event header: byte 0xEE followed by an int event index.\n"
+          "Photon record: byte 0xFF followed by seven doubles (x y z vx vy vz time) and an int wavelength index.";
+    guitools::message1(txt, "File format for individual photon data", this);
 }
 
 // --- Show Photon bombs ---
