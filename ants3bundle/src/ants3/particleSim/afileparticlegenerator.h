@@ -22,7 +22,7 @@ public:
     void            releaseResources() override;
     bool            generateEvent(std::function<void(const AParticleRecord&)> handler, int iEvent) override;
 
-    void            setStartEvent(int startEvent) override;
+    bool            setStartEvent(int startEvent) override;
 
     std::string     getPreview(int maxLines);
 

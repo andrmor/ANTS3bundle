@@ -802,7 +802,11 @@ void AParticleSimWin::testParticleGun(AParticleGun * gun, int numParticles, bool
         guitools::message( QString("Failed to initialize particle gun!\n%0").arg(AErrorHub::getError().data()), this);
         return;
     }
-    gun->setStartEvent(0);
+    if (!gun->setStartEvent(0))
+    {
+        guitools::message(QString("Failed to set particle gun start event!\n%0").arg(AErrorHub::getError().data()), this);
+        return;
+    }
 
     const double WorldSizeXY = AGeometryHub::getInstance().getWorldSizeXY();
     const double WorldSizeZ  = AGeometryHub::getInstance().getWorldSizeZ();

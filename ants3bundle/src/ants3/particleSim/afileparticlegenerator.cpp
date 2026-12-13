@@ -18,6 +18,41 @@
 #include <istream>
 #include <iostream>
 #include <algorithm>
+#include <stdexcept>
+
+namespace
+{
+    bool parseAsciiEventId(const std::string & header, int & eventId)
+    {
+        const std::string id = header.substr(1);
+        try
+        {
+            size_t end = 0;
+            eventId = std::stoi(id, &end);
+            if (id.find_first_not_of(" \t\r\n\v\f", end) == std::string::npos) return true;
+        }
+        catch (const std::invalid_argument &) {}
+        catch (const std::out_of_range &) {}
+
+        AErrorHub::addError("Invalid ASCII event header: " + header);
+        return false;
+    }
+
+    bool checkEventId(int eventId, int expected)
+    {
+        if (eventId == expected) return true;
+        AErrorHub::addError("Non-sequential event ID: expected " + std::to_string(expected) +
+                           ", found " + std::to_string(eventId));
+        return false;
+    }
+
+    bool readBinaryEventId(std::istream & stream, int & eventId)
+    {
+        if (stream.read((char*)&eventId, sizeof(int))) return true;
+        AErrorHub::addError("Incomplete binary event header");
+        return false;
+    }
+}
 
 AFileParticleGenerator::AFileParticleGenerator(AFileGeneratorSettings & settings) :
     Settings(settings) {}
@@ -79,7 +114,12 @@ bool AFileParticleGenerator::checkFile(bool bExpanded)
     if (bNeedInspect)
     {
         bool bOK = Engine->inspect(bExpanded);
-        if (!bOK) return false;
+        if (!bOK)
+        {
+            Settings.FileFormat = AFileGeneratorSettings::Invalid;
+            Settings.NumEvents = 0;
+            return false;
+        }
 
         if (bOK && Settings.ParticleStat.size() > 0)
         {
@@ -131,9 +171,18 @@ bool AFileParticleGenerator::generateEvent(std::function<void(const AParticleRec
     return Engine->doGenerateEvent(handler);
 }
 
-void AFileParticleGenerator::setStartEvent(int startEvent)
+bool AFileParticleGenerator::setStartEvent(int startEvent)
 {
-    if (Engine) Engine->doSetStartEvent(startEvent);
+    if (!Engine)
+    {
+        AErrorHub::addError("Generator is not configured!");
+        return false;
+    }
+    if (Engine->doSetStartEvent(startEvent)) return true;
+
+    if (!AErrorHub::isError())
+        AErrorHub::addError("Cannot find start event " + std::to_string(startEvent) + " in particle input file");
+    return false;
 }
 
 std::string AFileParticleGenerator::getPreview(int maxLines)
@@ -146,8 +195,9 @@ bool AFileParticleGenerator::generateG4File(int eventBegin, int eventEnd, const 
 {
     if (Engine)
         return Engine->doGenerateG4File(eventBegin, eventEnd, FileName);
-    else
-        return false;
+
+    AErrorHub::addError("Generator is not configured!");
+    return false;
 }
 
 // ***************************************************************************
@@ -216,6 +266,8 @@ bool AFilePGEngineG4antsTxt::doInspect(bool bDetailedInspection)
         if (str[0] == '#')
         {
             //new event
+            int eventId;
+            if (!parseAsciiEventId(str, eventId) || !checkEventId(eventId, Settings.NumEvents)) return false;
             Settings.NumEvents++;
             if (bWasMulty)     Settings.statNumMultipleEvents++;
             if (!bWasParticle) Settings.statNumEmptyEventsInFile++;
@@ -328,9 +380,10 @@ bool AFilePGEngineG4antsTxt::doSetStartEvent(int startEvent)
 
     while ( getline(*inStream, str) )
     {
-        if (str[0] == '#') //new event
+        if (!str.empty() && str[0] == '#') //new event
         {
-            const int iEvent = std::stoi( str.substr(1) );  // kill the leading '#' - the file was already verified at this stage!
+            int iEvent;
+            if (!parseAsciiEventId(str, iEvent)) return false;
             if (iEvent == startEvent)
                 return true;
         }
@@ -357,15 +410,6 @@ bool AFilePGEngineG4antsTxt::doGenerateG4File(int eventBegin, int eventEnd, cons
     std::string str;
     while ( getline(*inStream, str) )
     {
-        if (inStream->eof())
-        {
-            if (!bSkippingEvents && eventsToDo <= 1) return true; // in the last event we do not have the "end of event" mark!
-            else
-            {
-                AErrorHub::addError("Unexpected end of file");
-                return false;
-            }
-        }
         if (str.empty())
         {
             AErrorHub::addError("Found empty line!");
@@ -376,6 +420,8 @@ bool AFilePGEngineG4antsTxt::doGenerateG4File(int eventBegin, int eventEnd, cons
         {
             if (eventsToDo == 0) return true;
             currentEvent++;
+            int eventId;
+            if (!parseAsciiEventId(str, eventId) || !checkEventId(eventId, currentEvent)) return false;
 
             if (currentEvent == eventBegin) bSkippingEvents = false;
 
@@ -474,7 +520,7 @@ bool AFilePGEngineG4antsBin::doInspect(bool bDetailedInspection)
         {
             if (h == char(0xEE)) //new event
             {
-                inStream->read((char*)&eventId, sizeof(int));
+                if (!readBinaryEventId(*inStream, eventId) || !checkEventId(eventId, Settings.NumEvents)) return false;
                 Settings.NumEvents++;
                 if (bWasMulty)     Settings.statNumMultipleEvents++;
                 if (!bWasParticle) Settings.statNumEmptyEventsInFile++;
@@ -554,8 +600,7 @@ bool AFilePGEngineG4antsBin::doGenerateEvent(std::function<void(const AParticleR
         if (h == (char)0xEE)
         {
             //next event starts here!
-            inStream->read((char*)&eventId, sizeof(int));
-            return true;
+            return readBinaryEventId(*inStream, eventId);
         }
         else if (h == (char)0xFF)
         {
@@ -599,6 +644,8 @@ bool AFilePGEngineG4antsBin::doGenerateEvent(std::function<void(const AParticleR
 
 bool AFilePGEngineG4antsBin::doSetStartEvent(int startEvent)
 {
+    if (!inStream) return false;
+
     inStream->clear();
     inStream->seekg(0);
 
@@ -610,7 +657,7 @@ bool AFilePGEngineG4antsBin::doSetStartEvent(int startEvent)
         if (h == (char)0xEE)
         {
             //next event starts here
-            inStream->read((char*)&eventId, sizeof(int));
+            if (!readBinaryEventId(*inStream, eventId)) return false;
             //qDebug() << "Event Id in seaching for" << startEvent << " found:" << eventId;
             if (eventId == startEvent)
                 return true;
@@ -672,9 +719,10 @@ bool AFilePGEngineG4antsBin::doGenerateG4File(int eventBegin, int eventEnd, cons
 
         if (ch == (char)0xEE)
         {
-            inStream->read((char*)&eventId, sizeof(int));
             if (eventsToDo == 0) return true;
+            if (!readBinaryEventId(*inStream, eventId)) return false;
             currentEvent++;
+            if (!checkEventId(eventId, currentEvent)) return false;
 
             if (bSkippingEvents && currentEvent == eventBegin) bSkippingEvents = false;
 

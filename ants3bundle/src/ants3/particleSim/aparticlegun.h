@@ -16,7 +16,7 @@ public:
     virtual void releaseResources() {}   //called after end of operation
     virtual bool generateEvent(std::function<void(const AParticleRecord&)> handler, int iEvent) = 0;
 
-    virtual void setStartEvent(int) {} // for 'from file' generator
+    virtual bool setStartEvent(int) {return true;} // for 'from file' generator
 
     void requestAbort()
     {

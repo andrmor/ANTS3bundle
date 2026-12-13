@@ -114,7 +114,8 @@ void SessionManager::prepareParticleGun()
 
     bool ok = ParticleGenerator->init();
     if (!ok) terminateSession(AErrorHub::getError());
-    ParticleGenerator->setStartEvent(Settings.RunSet.EventFrom);
+    if (!ParticleGenerator->setStartEvent(Settings.RunSet.EventFrom))
+        terminateSession(AErrorHub::getError());
 }
 
 void SessionManager::terminateSession(const std::string & ReturnMessage)
