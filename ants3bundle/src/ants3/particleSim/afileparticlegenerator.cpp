@@ -651,6 +651,7 @@ bool AFilePGEngineG4antsBin::doGenerateG4File(int eventBegin, int eventEnd, cons
     double energy, time;
     double posDir[6];
     char ch;
+    inStream->clear();
     inStream->seekg(0);
     while (inStream->get(ch))
     {

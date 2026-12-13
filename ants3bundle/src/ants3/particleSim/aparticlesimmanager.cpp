@@ -273,6 +273,7 @@ bool AParticleSimManager::configureSimulation(const std::vector<AFarmNodeRecord>
             case AParticleSimSettings::Sources :
                 // nothing to do
                 break;
+/*
             case AParticleSimSettings::File :
                 {
                     ParticleGun->setStartEvent(iEvent);
@@ -283,6 +284,23 @@ bool AParticleSimManager::configureSimulation(const std::vector<AFarmNodeRecord>
                     Worker.InputFiles.push_back(fileName);
                 }
                 break;
+*/
+            case AParticleSimSettings::File :
+            {
+                const QString fileName = QString("primaries-%0").arg(iProcess);
+                WorkSet.FileGenSettings.FileName = fileName.toLatin1().data();
+
+                // TODO: partition the input file in a single sequential pass
+                // instead of rescanning it from the beginning for each worker.
+                if (!static_cast<AFileParticleGenerator*>(ParticleGun)->generateG4File(
+                        WorkSet.RunSet.EventFrom,
+                        WorkSet.RunSet.EventTo,
+                        (ExchangeDir + '/' + fileName).toLatin1().data()))
+                    return false;
+
+                Worker.InputFiles.push_back(fileName);
+            }
+            break;
             default:
                 AErrorHub::addError("This generation mode is not yet implemented!");
                 return false;
