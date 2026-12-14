@@ -19,7 +19,7 @@ AS1Generator::AS1Generator(APhotonGenerator & photonGenerator, APhotonTracer & p
     MatHub(AMaterialHub::getConstInstance()),
     Event(event) {}
 
-void AS1Generator::generate(ADepoRecord & rec)
+bool AS1Generator::generate(ADepoRecord & rec)
 {
     const double photonYield = MatHub.getS1PhotonYield(rec.MatIndex, rec.Particle);
     const double fanoS1      = MatHub.getS1FanoFactor(rec.MatIndex);
@@ -29,12 +29,13 @@ void AS1Generator::generate(ADepoRecord & rec)
     //{
     //    have to keep remainer?
     //}
-    int numPhotons = PhotonGenerator.sampleFromMean(meanPhotons, fanoS1);
+    int numPhotons;
+    if (!PhotonGenerator.sampleFromMean(meanPhotons, fanoS1, numPhotons)) return false;
 
     if (SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
     {
         Event.generateHitsForLrfMode(numPhotons, rec.Pos.data());
-        return;
+        return true;
     }
 
     APhoton photon;
@@ -49,4 +50,5 @@ void AS1Generator::generate(ADepoRecord & rec)
 
         PhotonTracer.tracePhoton(photon);
     }
+    return true;
 }

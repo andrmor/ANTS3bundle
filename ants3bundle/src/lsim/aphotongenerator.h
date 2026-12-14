@@ -14,7 +14,7 @@ public:
     void generateWave(APhoton & Photon, int iMaterial);  // !!!*** TH1.random to custom?
     void generateTime(APhoton & Photon, int iMaterial);
 
-    int  sampleFromMean(double mean, double fanoFactor);
+    bool sampleFromMean(double mean, double fanoFactor, int & result);
 
 protected:
     TVector3 ColDirUnitary{0, 0, 1.0};

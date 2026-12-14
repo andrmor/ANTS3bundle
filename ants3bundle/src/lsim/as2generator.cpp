@@ -24,7 +24,7 @@ AS2Generator::AS2Generator(APhotonGenerator & photonGenerator, APhotonTracer & p
     GeoManager(AGeometryHub::getInstance().GeoManager),
     Event(event) {}
 
-void AS2Generator::generate(ADepoRecord & rec) //uses MW->EnergyVector as the input parameter
+bool AS2Generator::generate(ADepoRecord & rec) //uses MW->EnergyVector as the input parameter
 {
     GeoManager->SetCurrentPoint(rec.Pos.data());
     GeoManager->FindNode();
@@ -33,13 +33,15 @@ void AS2Generator::generate(ADepoRecord & rec) //uses MW->EnergyVector as the in
     const double & W = MatHub[rec.MatIndex]->W;
     if (W > 0) meanElectrons = rec.Energy / W;
 
-    int numElectrons = PhotonGenerator.sampleFromMean(meanElectrons, 1.0);
+    int numElectrons;
+    if (!PhotonGenerator.sampleFromMean(meanElectrons, 1.0, numElectrons)) return false;
     if (numElectrons > 0)
     {
         double time = rec.Time;
         bool foundSecScint = doDrift(time); // updates time!
-        if (foundSecScint) generateLight(numElectrons, rec.Pos.data(), time);
+        if (foundSecScint) return generateLight(numElectrons, rec.Pos.data(), time);
     }
+    return true;
 }
 
 bool AS2Generator::doDrift(double & time)
@@ -76,7 +78,7 @@ bool AS2Generator::doDrift(double & time)
     return true;
 }
 
-void AS2Generator::generateLight(int numElectrons, double * xyPosition, double time)
+bool AS2Generator::generateLight(int numElectrons, double * xyPosition, double time)
 {
     const int    matIndexSecScint = GeoManager->GetCurrentVolume()->GetMaterial()->GetIndex();
     const double photonsPerElectron = MatHub[matIndexSecScint]->SecScintPhotonYield;
@@ -89,7 +91,8 @@ void AS2Generator::generateLight(int numElectrons, double * xyPosition, double t
     if (DiffusionRecords.empty() || SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
     {
         double meanPhotons = numElectrons * photonsPerElectron;
-        int    numPhotons = PhotonGenerator.sampleFromMean(meanPhotons, 1.0);
+        int numPhotons;
+        if (!PhotonGenerator.sampleFromMean(meanPhotons, 1.0, numPhotons)) return false;
         if (numPhotons > 0)
         {
             if (SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
@@ -131,7 +134,8 @@ void AS2Generator::generateLight(int numElectrons, double * xyPosition, double t
             }
 
             double meanPhotons = photonsPerElectron;
-            int    numPhotons = PhotonGenerator.sampleFromMean(meanPhotons, 1.0);
+            int numPhotons;
+            if (!PhotonGenerator.sampleFromMean(meanPhotons, 1.0, numPhotons)) return false;
             if (numPhotons > 0)
             {
                 if (SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
@@ -141,6 +145,7 @@ void AS2Generator::generateLight(int numElectrons, double * xyPosition, double t
             }
         }
     }
+    return true;
 }
 
 void AS2Generator::generateAndTracePhotons(double * Position, double Time, int NumPhotonsToGenerate, int MatIndexSecScint, double Zstart, double Zspan)

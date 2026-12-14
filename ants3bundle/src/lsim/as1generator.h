@@ -14,7 +14,7 @@ class AS1Generator
 public:
     AS1Generator(APhotonGenerator & photonGenerator, APhotonTracer & photonTracer, ALightSensorEvent & event);
 
-    void generate(ADepoRecord & rec);
+    bool generate(ADepoRecord & rec);
 
 private:
     APhotonGenerator         & PhotonGenerator;

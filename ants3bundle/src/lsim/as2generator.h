@@ -26,7 +26,7 @@ class AS2Generator
 public:
     AS2Generator(APhotonGenerator & photonGenerator, APhotonTracer & photonTracer, ALightSensorEvent & event);
 
-    void generate(ADepoRecord & rec);
+    bool generate(ADepoRecord & rec);
 
 private:
     APhotonGenerator         & PhotonGenerator;
@@ -41,7 +41,7 @@ private:
 
 private:
     bool doDrift(double & time);
-    void generateLight(int numElectrons, double * xyPosition, double time);
+    bool generateLight(int numElectrons, double * xyPosition, double time);
     void generateAndTracePhotons(double * Position, double Time, int NumPhotonsToGenerate, int MatIndexSecScint, double Zstart, double Zspan);
 
 

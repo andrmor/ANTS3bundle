@@ -549,8 +549,7 @@ bool ASensorModel::applyStatisticalCrosstalk(double & hits) const
             // Negative binomial (Gamma-Poisson mixture).
             const double mean = random.gamma(initial, LinearProbability / (1 - LinearProbability));
             int extra;
-            const char * error = random.trySamplePoissonMultiplicity(mean, maxCount - total, extra);
-            if (error)
+            if (!random.poissonInt(mean, maxCount - total, extra))
             {
                 if (!std::isfinite(mean) || mean < 0)
                     AErrorHub::addError("Prompt crosstalk could not generate a valid avalanche count. Check the crosstalk settings.");
@@ -567,8 +566,7 @@ bool ASensorModel::applyStatisticalCrosstalk(double & hits) const
             int generation = initial;
             while (generation != 0)
             {
-                const char * error = random.trySamplePoissonMultiplicity(b * generation, maxCount - total, generation);
-                if (error)
+                if (!random.poissonInt(b * generation, maxCount - total, generation))
                 {
                     AErrorHub::addError("Prompt crosstalk generated too many avalanches. Check the crosstalk settings.");
                     return false;

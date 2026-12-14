@@ -28,9 +28,10 @@ public:
     double binomial(double ntot, double prob);
     double negativeBinomial(double ntot, double prob);
     double gamma(double a, double b);
-    int    sampleMultiplicity(double mean, double fanoFactor);
-    // Nonnegative limit; nullptr on success, error message otherwise. Result is unchanged on failure.
-    const char * trySamplePoissonMultiplicity(double mean, int limit, int & result);
+    long long binomialFast(long long trials, double probability);
+    // Returns false if the sample cannot fit within the nonnegative limit.
+    // Result is unchanged on failure.
+    bool poissonInt(double mean, int limit, int & result);
 
 private:
     TRandom2 * RandGen = nullptr;

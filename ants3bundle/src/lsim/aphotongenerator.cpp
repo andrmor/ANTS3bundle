@@ -3,8 +3,12 @@
 #include "amaterialhub.h"
 #include "arandomhub.h"
 #include "aphotonsimhub.h"
+#include "aerrorhub.h"
 
 #include <QDebug>
+
+#include <cmath>
+#include <limits>
 
 #include "TH1D.h"
 
@@ -107,7 +111,109 @@ void APhotonGenerator::generateTime(APhoton & Photon, int iMaterial)
     //  qDebug()<<"Final time"<<Photon->time;
 }
 
-int APhotonGenerator::sampleFromMean(double mean, double fanoFactor)
+bool APhotonGenerator::sampleFromMean(double mean, double fanoFactor, int & result)
 {
-    return ARandomHub::getInstance().sampleMultiplicity(mean, fanoFactor);
+    if (!std::isfinite(mean) || mean < 0)
+    {
+        AErrorHub::addError("Multiplicity mean must be finite and non-negative");
+        return false;
+    }
+    if (!std::isfinite(fanoFactor) || fanoFactor < 0)
+    {
+        AErrorHub::addError("Multiplicity Fano factor must be finite and non-negative");
+        return false;
+    }
+    if (mean == 0)
+    {
+        result = 0;
+        return true;
+    }
+
+    ARandomHub & random = ARandomHub::getInstance();
+    const auto poissonDraw = [&](double lambda)
+    {
+        if (random.poissonInt(lambda, std::numeric_limits<int>::max(), result)) return true;
+        AErrorHub::addError("Could not generate a supported scintillation multiplicity. Check the energy deposition and material settings.");
+        return false;
+    };
+    const auto storeCount = [&](double value)
+    {
+        if (!(value >= 0 && value <= std::numeric_limits<int>::max()))
+        {
+            AErrorHub::addError("Generated multiplicity is outside the supported range. Check the energy deposition and material settings.");
+            return false;
+        }
+        result = static_cast<int>(value);
+        return true;
+    };
+
+    if (fanoFactor == 1) return poissonDraw(mean);
+    if (fanoFactor > 1)
+    {
+        // Negative binomial as a Gamma-Poisson mixture. Avoid cancellation
+        // in 1 - 1/F for F close to one.
+        const double scale = fanoFactor - 1;
+        const double shape = mean / scale;
+        if (!std::isfinite(shape) || shape <= 0)
+        {
+            AErrorHub::addError("Negative-binomial shape is outside the supported numerical range");
+            return false;
+        }
+        const double lambda = random.gamma(shape, 1.0) * scale;
+        return poissonDraw(lambda);
+    }
+
+    const long double mu = mean;
+    const long double k = std::floor(mu);
+    const long double r = mu - k;
+    const long double minVariance = r * (1 - r);
+    const long double variance = mu * fanoFactor;
+    const auto stochasticRound = [&]()
+    {
+        return storeCount(static_cast<double>(k + (r > 0 && random.uniform() < r ? 1 : 0)));
+    };
+    if (variance <= minVariance) return stochasticRound();
+
+    // Keep trial counts in a range where the standard-library sampler works
+    // with ordinary double precision. For larger required n, mix with Poisson.
+    // Allow means near INT_MAX so that an individual draw can still be checked.
+    constexpr long long baseCap = 1000000000LL;
+    constexpr long long maxCap = 2LL * std::numeric_limits<int>::max();
+    if (mu > maxCap)
+    {
+        AErrorHub::addError("Sub-Poisson mean is outside the supported numerical range");
+        return false;
+    }
+    const long long nMin = static_cast<long long>(std::ceil(mu));
+    const long long cap = nMin > baseCap ? nMin : baseCap;
+    const long double n = mu / (1.0L - fanoFactor);
+
+    const auto binomialDraw = [&](long long trials)
+    {
+        const double p = static_cast<double>(mu / trials);
+        return storeCount(random.binomialFast(trials, p));
+    };
+
+    if (n > cap)
+    {
+        // Stable Poisson mixture weight; both components have mean mu.
+        const long double weight = 1 - (1.0L - fanoFactor) * cap / mu;
+        return random.uniform() < weight ? poissonDraw(mean) : binomialDraw(cap);
+    }
+
+    const long long lo = static_cast<long long>(std::floor(n));
+    if (lo < nMin)
+    {
+        // Bracket between the minimum-variance law and the first valid
+        // binomial (nMin trials). This branch requires a fractional mean.
+        if (nMin == 1) return stochasticRound(); // identical Bernoulli laws
+        const long double delta = k * (1 - r) * (1 - r) / nMin;
+        const long double weight = (variance - minVariance) / delta;
+        return random.uniform() < weight ? binomialDraw(nMin) : stochasticRound();
+    }
+
+    const long long hi = static_cast<long long>(std::ceil(n));
+    if (lo == hi) return binomialDraw(lo);
+    const long double weight = (n - lo) * hi / n;
+    return binomialDraw(random.uniform() < weight ? hi : lo);
 }

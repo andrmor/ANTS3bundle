@@ -32,7 +32,6 @@
 #include <iostream>
 #include <cmath>
 #include <algorithm>
-#include <stdexcept>
 
 #include "TGeoManager.h"
 #include "TGeoNavigator.h"
@@ -426,16 +425,12 @@ void APhotonSimulator::simulateFromDepo()
         {
             if (depoRec.MatIndex < 0 || depoRec.MatIndex >= AMaterialHub::getConstInstance().countMaterials())
                 terminate(QString("Invalid deposition material index %1 in event %2").arg(depoRec.MatIndex).arg(CurrentEvent));
-            try
-            {
-                if (SimSet.PrimaryScint) S1Gen->generate(depoRec);
-                if (SimSet.SecondaryScint) S2Gen->generate(depoRec);
-            }
-            catch (const std::runtime_error & error)
-            {
-                terminate(QString("Scintillation generation in event %1, material %2: %3")
-                          .arg(CurrentEvent).arg(depoRec.MatIndex).arg(QString::fromLatin1(error.what())));
-            }
+            if (SimSet.PrimaryScint && !S1Gen->generate(depoRec))
+                terminate(QString("Primary scintillation in event %1, material %2: %3")
+                          .arg(CurrentEvent).arg(depoRec.MatIndex).arg(AErrorHub::getQError()));
+            if (SimSet.SecondaryScint && !S2Gen->generate(depoRec))
+                terminate(QString("Secondary scintillation in event %1, material %2: %3")
+                          .arg(CurrentEvent).arg(depoRec.MatIndex).arg(AErrorHub::getQError()));
         }
         if (!DepoHandler->finishEvent(CurrentEvent + 1 < SimSet.RunSet.EventTo))
             terminate(AErrorHub::getQError());
