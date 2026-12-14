@@ -110,20 +110,20 @@ void ASensorModel::writeToJson(QJsonObject & json) const
 
     {
         QJsonObject js;
-        switch (PromptCrosstalkModel)
-        {
-        case ECrosstalk::None:           js["Model"] = "None"; break;
-        case ECrosstalk::Linear:         js["Model"] = "Linear"; break;
-        case ECrosstalk::Borel:          js["Model"] = "Borel"; break;
-        case ECrosstalk::FourNeighbours: js["Model"] = "FourNeighbours"; break;
-        case ECrosstalk::Custom:         js["Model"] = "Custom"; break;
-        }
-        js["LinearProbability"] = LinearProbability;
-        js["BorelProbability"] = BorelProbability;
-        js["FourNeighboursProbability"] = FourNeighboursProbability;
-        QJsonArray ar;
-        jstools::writeDPairVectorToArray(CustomMultiplicity, ar);
-        js["CustomMultiplicity"] = ar;
+            switch (PromptCrosstalkModel)
+            {
+            case ECrosstalk::None:           js["Model"] = "None"; break;
+            case ECrosstalk::Linear:         js["Model"] = "Linear"; break;
+            case ECrosstalk::Borel:          js["Model"] = "Borel"; break;
+            case ECrosstalk::FourNeighbours: js["Model"] = "FourNeighbours"; break;
+            case ECrosstalk::Custom:         js["Model"] = "Custom"; break;
+            }
+            js["LinearProbability"] = LinearProbability;
+            js["BorelProbability"] = BorelProbability;
+            js["FourNeighboursProbability"] = FourNeighboursProbability;
+            QJsonArray ar;
+                jstools::writeDPairVectorToArray(CustomMultiplicity, ar);
+            js["CustomMultiplicity"] = ar;
         json["PromptCrosstalk"] = js;
     }
 
@@ -702,8 +702,7 @@ double ASensorModel::getMaxQE(bool bWaveRes) const
 namespace
 {
     // Both models interpolate the angular response in its final angle coordinates.
-    QString binAngularResponse(const std::vector<std::pair<double,double>> & points,
-                            int numBins, std::vector<double> & binned)
+    QString binAngularResponse(const std::vector<std::pair<double,double>> & points, int numBins, std::vector<double> & binned)
     {
         binned.clear();
         if (points.empty()) return "";
@@ -761,8 +760,7 @@ namespace
         return "";
     }
 
-    QString angularReferenceIndex(const AMaterial & mat, bool waveResolved, double wavelength,
-                                  std::complex<double> & index)
+    QString angularReferenceIndex(const AMaterial & mat, bool waveResolved, double wavelength, std::complex<double> & index)
     {
         index = sensorIndex(mat, -1);
         if (!waveResolved) return "";
