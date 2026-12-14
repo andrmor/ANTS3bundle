@@ -1154,7 +1154,7 @@ A matrix of area factors, lines and columns representing X and Y direction, resp
                </property>
                <property name="toolTip">
                 <string>Left-click:
-Show probability distribution of detecting n dark counts;
+Show the Poisson distribution of primary dark attempts (before pixel occupancy and crosstalk);
 
 Right-click:
 Estimate mean number of scintillation photons emitted within the specified integration time.
@@ -1181,20 +1181,82 @@ If this number is &lt;&lt; 1, consider either configuring 'signal per ph.e-' con
             </layout>
            </item>
            <item row="14" column="0">
+            <widget class="QLabel" name="labPromptCrosstalk">
+             <property name="text">
+              <string>Prompt optical crosstalk</string>
+             </property>
+             <property name="toolTip">
+              <string>Applied after photon and dark primaries. Linear, Borel and Custom modify the signal-generating avalanche count only; Four neighbours also occupies microcells. Use single-avalanche gain and primary dark count rate. Do not include crosstalk in the single-hit pulse-height distribution or LRF input when using native crosstalk.</string>
+             </property>
+            </widget>
+           </item>
+           <item row="14" column="1">
+            <widget class="QComboBox" name="cobPromptCrosstalk">
+             <item><property name="text"><string>None</string></property></item>
+             <item><property name="text"><string>Linear cascade</string></property></item>
+             <item><property name="text"><string>Borel</string></property></item>
+             <item><property name="text"><string>Four neighbours</string></property></item>
+             <item><property name="text"><string>Custom multiplicity</string></property></item>
+            </widget>
+           </item>
+           <item row="15" column="1">
+            <widget class="QFrame" name="frPromptCrosstalkParameters">
+             <layout class="QVBoxLayout" name="vlPromptCrosstalkParameters">
+              <property name="leftMargin"><number>0</number></property>
+              <property name="topMargin"><number>0</number></property>
+              <property name="rightMargin"><number>0</number></property>
+              <property name="bottomMargin"><number>0</number></property>
+              <item>
+               <widget class="QFrame" name="frCrosstalkProbability">
+                <layout class="QHBoxLayout" name="hlCrosstalkProbability">
+                 <property name="leftMargin"><number>0</number></property>
+                 <property name="topMargin"><number>0</number></property>
+                 <property name="rightMargin"><number>0</number></property>
+                 <property name="bottomMargin"><number>0</number></property>
+                 <item><widget class="QLabel" name="labCrosstalkProbability"><property name="text"><string>Total probability:</string></property></widget></item>
+                 <item>
+                  <widget class="QLineEdit" name="lepCrosstalkProbability">
+                   <property name="maximumSize"><size><width>90</width><height>16777215</height></size></property>
+                   <property name="text"><string>0</string></property>
+                  </widget>
+                 </item>
+                 <item><spacer name="hsCrosstalkProbability"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+                </layout>
+               </widget>
+              </item>
+              <item>
+               <widget class="QFrame" name="frCrosstalkCustom">
+                <layout class="QHBoxLayout" name="hlCrosstalkCustom">
+                 <property name="leftMargin"><number>0</number></property>
+                 <property name="topMargin"><number>0</number></property>
+                 <property name="rightMargin"><number>0</number></property>
+                 <property name="bottomMargin"><number>0</number></property>
+                 <item><widget class="QPushButton" name="pbLoadCrosstalkCustom"><property name="text"><string>Load</string></property><property name="toolTip"><string>Load two columns: total integer multiplicity (including primary), relative weight.</string></property></widget></item>
+                 <item><widget class="QPushButton" name="pbEditCrosstalkCustom"><property name="text"><string>Edit</string></property></widget></item>
+                 <item><widget class="QPushButton" name="pbShowCrosstalkCustom"><property name="text"><string>Show</string></property></widget></item>
+                 <item><widget class="QPushButton" name="pbRemoveCrosstalkCustom"><property name="text"><string>Remove</string></property></widget></item>
+                 <item><spacer name="hsCrosstalkCustom"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
+                </layout>
+               </widget>
+              </item>
+             </layout>
+            </widget>
+           </item>
+           <item row="16" column="0">
             <widget class="Line" name="line_4">
              <property name="orientation">
               <enum>Qt::Orientation::Horizontal</enum>
              </property>
             </widget>
            </item>
-           <item row="16" column="0">
+           <item row="18" column="0">
             <widget class="QLabel" name="label_33">
              <property name="text">
               <string>Ph.e- to signal</string>
              </property>
             </widget>
            </item>
-           <item row="16" column="1">
+           <item row="18" column="1">
             <layout class="QHBoxLayout" name="horizontalLayout_15">
              <item>
               <widget class="QLabel" name="label_36">
@@ -1270,7 +1332,7 @@ If this number is &lt;&lt; 1, consider either configuring 'signal per ph.e-' con
              </item>
             </layout>
            </item>
-           <item row="17" column="1">
+           <item row="19" column="1">
             <widget class="QFrame" name="frPhElToSignal">
              <property name="minimumSize">
               <size>
@@ -1535,7 +1597,7 @@ If this number is &lt;&lt; 1, consider either configuring 'signal per ph.e-' con
              </layout>
             </widget>
            </item>
-           <item row="18" column="1">
+           <item row="20" column="1">
             <layout class="QHBoxLayout" name="horizontalLayout_14">
              <item>
               <widget class="QLabel" name="label_32">
@@ -1589,7 +1651,7 @@ If this number is &lt;&lt; 1, consider either configuring 'signal per ph.e-' con
              </property>
             </spacer>
            </item>
-           <item row="15" column="1">
+           <item row="17" column="1">
             <spacer name="verticalSpacer_8">
              <property name="orientation">
               <enum>Qt::Orientation::Vertical</enum>

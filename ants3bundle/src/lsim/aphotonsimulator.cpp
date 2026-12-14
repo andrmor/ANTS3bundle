@@ -257,7 +257,15 @@ void APhotonSimulator::saveEventMarker()
 void APhotonSimulator::saveSensorHits()
 {
     Event->addDarkCounts();
-    Event->convertHitsToSignals();
+    try
+    {
+        Event->applyPromptCrosstalk();
+        Event->convertHitsToSignals();
+    }
+    catch (const std::runtime_error & error)
+    {
+        terminate(QString("Sensor signal formation in event %1: %2").arg(CurrentEvent).arg(QString::fromLatin1(error.what())));
+    }
 
 
     for (float sig : Event->PMhits) *StreamSensorHits << sig << ' ';

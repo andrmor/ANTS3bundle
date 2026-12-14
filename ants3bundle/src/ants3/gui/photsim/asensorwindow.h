@@ -63,6 +63,14 @@ private slots:
     void on_lepDarkRate_editingFinished();
     void on_lepIntegrationTime_editingFinished();
 
+    void on_cobPromptCrosstalk_activated(int index);
+    void on_lepCrosstalkProbability_editingFinished();
+    void on_lepCrosstalkProbability_textChanged(const QString & text);
+    void on_pbLoadCrosstalkCustom_clicked();
+    void on_pbEditCrosstalkCustom_clicked();
+    void on_pbShowCrosstalkCustom_clicked();
+    void on_pbRemoveCrosstalkCustom_clicked();
+
     void on_cobSignalModel_currentIndexChanged(int index); // user and automatic action
     void on_cobSignalModel_activated(int index);           // only user action
     void on_lepAverageSignalPerPhE_editingFinished();
@@ -129,6 +137,7 @@ private:
     void updateAngularButtons();
     void updateAreaButtons();
     void updatePhElToSigButtons();
+    void updatePromptCrosstalkGui();
     void updateGains();
     void showTableWithGains();
 

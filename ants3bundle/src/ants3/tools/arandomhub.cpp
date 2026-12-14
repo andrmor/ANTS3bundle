@@ -105,6 +105,14 @@ namespace
     }
 }
 
+double ARandomHub::uniformPrecise()
+{
+    RandomHubAdapter adapter{*this};
+    const double value = std::generate_canonical<double, std::numeric_limits<double>::digits>(adapter);
+    // Guard against rounding to one in the standard-library implementation.
+    return value < 1 ? value : std::nextafter(1.0, 0.0);
+}
+
 int ARandomHub::sampleMultiplicity(double mean, double fanoFactor)
 {
     if (!std::isfinite(mean) || mean < 0)

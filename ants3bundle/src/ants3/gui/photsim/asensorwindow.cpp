@@ -8,8 +8,12 @@
 #include "aphotonsimhub.h"
 #include "amaterialhub.h"
 #include "ageoobject.h"
+#include "aerrorhub.h"
 
 #include <QDoubleValidator>
+#include <QInputDialog>
+#include <QLocale>
+#include <QRegularExpression>
 #include <QDebug>
 #include <algorithm>
 #include <cmath>
@@ -35,6 +39,11 @@ ASensorWindow::ASensorWindow(QWidget *parent) :
     dvp->setNotation(QDoubleValidator::ScientificNotation);
     dvp->setBottom(0);
     foreach(QLineEdit * w, list) if (w->objectName().startsWith("lep")) w->setValidator(dvp);
+    QDoubleValidator * ctValidator = new QDoubleValidator(this);
+    ctValidator->setNotation(QDoubleValidator::ScientificNotation);
+    ctValidator->setBottom(0);
+    ctValidator->setLocale(QLocale::c());
+    ui->lepCrosstalkProbability->setValidator(ctValidator);
     ui->lepAverageSignalPerPhE->setValidator(dv); // signed mean for Constant and Normal
     ui->lepIntegrationTime->setToolTip("Integration time in seconds for dark-count generation only; does not gate photon detection.");
     ui->lepElNoiseSigma->setToolTip("Standard deviation of additive output-referred electronic noise, after individual sensor gain.");
@@ -139,6 +148,7 @@ void ASensorWindow::updateModelGui()
     updateAreaButtons();
 
     updatePhElToSigButtons();
+    updatePromptCrosstalkGui();
 }
 
 void ASensorWindow::on_cobModel_activated(int)
@@ -257,6 +267,7 @@ void ASensorWindow::on_cobSensorType_activated(int index)
     if (!mod) return;
 
     mod->SiPM = (index == 1);
+    updatePromptCrosstalkGui();
 }
 
 // Validate the edited field only; complete-model validation belongs to runtime initialization.
@@ -698,6 +709,155 @@ void ASensorWindow::on_lepIntegrationTime_editingFinished()
     if (!mod) return;
 
     setSensorScalar(mod->IntegrationTime, ui->lepIntegrationTime, this, ScalarRange::Nonnegative, "Integration time");
+}
+
+void ASensorWindow::updatePromptCrosstalkGui()
+{
+    const ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    const bool visible = mod && mod->SiPM;
+    ui->labPromptCrosstalk->setVisible(visible);
+    ui->cobPromptCrosstalk->setVisible(visible);
+    ui->frPromptCrosstalkParameters->setVisible(false);
+    if (!visible) return;
+
+    using Model = ASensorModel::ECrosstalk;
+    const Model mode = mod->PromptCrosstalkModel;
+    ui->cobPromptCrosstalk->setCurrentIndex(static_cast<int>(mode));
+    const bool probability = mode == Model::Linear || mode == Model::Borel || mode == Model::FourNeighbours;
+    ui->frPromptCrosstalkParameters->setVisible(mode != Model::None);
+    ui->frCrosstalkProbability->setVisible(probability);
+    ui->frCrosstalkCustom->setVisible(mode == Model::Custom);
+    ui->pbShowCrosstalkCustom->setEnabled(!mod->CustomMultiplicity.empty());
+    ui->pbRemoveCrosstalkCustom->setEnabled(!mod->CustomMultiplicity.empty());
+    ui->lepCrosstalkProbability->setToolTip("");
+    if (!probability) return;
+
+    const double p = mode == Model::Linear ? mod->LinearProbability :
+                     mode == Model::Borel ? mod->BorelProbability : mod->FourNeighboursProbability;
+    // Round-trip precision matters close to the subcritical Borel limit.
+    ui->lepCrosstalkProbability->setText(QLocale::c().toString(p, 'g', QLocale::FloatingPointShortest));
+    const QString err = ASensorModel::checkCrosstalkProbability(mode, p);
+    ui->lepCrosstalkProbability->setStyleSheet(err.isEmpty() ? "" : "color: red;");
+    if (mode == Model::FourNeighbours)
+    {
+        ui->labCrosstalkProbability->setText("Probability per neighbour:");
+        ui->labCrosstalkProbability->setToolTip("Probability of triggering each available nearest neighbour independently.");
+        on_lepCrosstalkProbability_textChanged(ui->lepCrosstalkProbability->text());
+    }
+    else
+    {
+        ui->labCrosstalkProbability->setText("Total probability:");
+        ui->labCrosstalkProbability->setToolTip(mode == Model::Borel ?
+            "Probability of at least one secondary avalanche. Borel branching requires c < 1 − exp(−1)." :
+            "Probability of at least one secondary avalanche in the linear cascade; c < 1.");
+    }
+    if (!err.isEmpty()) ui->lepCrosstalkProbability->setToolTip(err);
+}
+
+void ASensorWindow::on_lepCrosstalkProbability_textChanged(const QString & text)
+{
+    if (ui->cobPromptCrosstalk->currentIndex() != static_cast<int>(ASensorModel::ECrosstalk::FourNeighbours)) return;
+    bool ok = false;
+    const double p = text.toDouble(&ok);
+    if (!ok || !ASensorModel::checkCrosstalkProbability(ASensorModel::ECrosstalk::FourNeighbours, p).isEmpty())
+    {
+        ui->lepCrosstalkProbability->setToolTip("");
+        return;
+    }
+    const double c = p == 1 ? 1 : -std::expm1(4 * std::log1p(-p));
+    ui->lepCrosstalkProbability->setToolTip(QString("%1% — total crosstalk probability for an isolated interior cell, c = 1 − (1 − p)⁴")
+                                          .arg(100 * c, 0, 'g', 4));
+}
+
+void ASensorWindow::on_cobPromptCrosstalk_activated(int index)
+{
+    ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    if (!mod || index < 0 || index > 4) return;
+    mod->PromptCrosstalkModel = static_cast<ASensorModel::ECrosstalk>(index);
+    updatePromptCrosstalkGui();
+}
+
+void ASensorWindow::on_lepCrosstalkProbability_editingFinished()
+{
+    ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    if (!mod || !mod->SiPM) return;
+    using Model = ASensorModel::ECrosstalk;
+    const Model mode = mod->PromptCrosstalkModel;
+    double * field = nullptr;
+    if (mode == Model::Linear) field = &mod->LinearProbability;
+    else if (mode == Model::Borel) field = &mod->BorelProbability;
+    else if (mode == Model::FourNeighbours) field = &mod->FourNeighboursProbability;
+    if (!field) return;
+    bool ok = false;
+    const double value = ui->lepCrosstalkProbability->text().toDouble(&ok);
+    const QString err = ok ? ASensorModel::checkCrosstalkProbability(mode, value) : "Crosstalk probability must be numeric";
+    if (err.isEmpty()) *field = value;
+    else guitools::message(err, this);
+    updatePromptCrosstalkGui();
+}
+
+void ASensorWindow::on_pbLoadCrosstalkCustom_clicked()
+{
+    ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    if (!mod) return;
+    const QString fileName = guitools::dialogLoadFile(this, "Load custom crosstalk multiplicity distribution", "");
+    if (fileName.isEmpty()) return;
+    ASensorModel draft;
+    QString err = ftools::loadPairs(fileName, draft.CustomMultiplicity, true);
+    if (err.isEmpty()) err = draft.checkCustomMultiplicity();
+    if (!err.isEmpty()) { guitools::message(err, this); return; }
+    mod->CustomMultiplicity = std::move(draft.CustomMultiplicity);
+    updatePromptCrosstalkGui();
+}
+
+void ASensorWindow::on_pbEditCrosstalkCustom_clicked()
+{
+    ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    if (!mod) return;
+    QString text;
+    for (const auto & entry : mod->CustomMultiplicity)
+        text += QString::number(entry.first, 'g', 17) + "  " + QString::number(entry.second, 'g', 17) + "\n";
+    bool ok = false;
+    text = QInputDialog::getMultiLineText(this, "Custom crosstalk multiplicity",
+        "Two columns: total integer multiplicity (including primary), relative weight.", text, &ok);
+    if (!ok) return;
+    ASensorModel draft;
+    const QRegularExpression separators("[\\s,:]+");
+    for (const QString & row : text.split('\n'))
+    {
+        const QString line = row.trimmed();
+        if (line.isEmpty() || line.startsWith('#')) continue;
+        const QStringList fields = line.split(separators, Qt::SkipEmptyParts);
+        bool ok1 = false, ok2 = false;
+        if (fields.size() == 2)
+        {
+            const double k = fields[0].toDouble(&ok1), weight = fields[1].toDouble(&ok2);
+            if (ok1 && ok2) { draft.CustomMultiplicity.emplace_back(k, weight); continue; }
+        }
+        guitools::message("Each data row must contain two numbers", this);
+        return;
+    }
+    const QString err = draft.checkCustomMultiplicity();
+    if (!err.isEmpty()) { guitools::message(err, this); return; }
+    mod->CustomMultiplicity = std::move(draft.CustomMultiplicity);
+    updatePromptCrosstalkGui();
+}
+
+void ASensorWindow::on_pbShowCrosstalkCustom_clicked()
+{
+    const ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    if (!mod || mod->CustomMultiplicity.empty()) return;
+    TGraph * graph = AGraphBuilder::graph(mod->CustomMultiplicity);
+    AGraphBuilder::configure(graph, "Custom crosstalk multiplicity", "Total avalanche multiplicity", "Relative weight");
+    emit requestDraw(graph, "AP", true, true);
+}
+
+void ASensorWindow::on_pbRemoveCrosstalkCustom_clicked()
+{
+    ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    if (!mod) return;
+    mod->CustomMultiplicity.clear();
+    updatePromptCrosstalkGui();
 }
 
 void ASensorWindow::on_lepElNoiseSigma_editingFinished()
@@ -1204,6 +1364,7 @@ void ASensorWindow::on_actionLoad_sensor_triggered()
     bool ok = jstools::loadJsonFromFile(json, fn);
     if (!ok) guitools::message("Cannot open file for reading!", this);
 
+    const QString previousWarnings = AErrorHub::getQWarning();
     ASensorModel model;
     QString err = model.readFromJson(json);
     if (err.isEmpty()) err = model.checkPDE_spectral();
@@ -1212,6 +1373,9 @@ void ASensorWindow::on_actionLoad_sensor_triggered()
         guitools::message(err, this);
         return;
     }
+
+    const QString newWarnings = AErrorHub::getQWarning().mid(previousWarnings.size()).trimmed();
+    if (!newWarnings.isEmpty()) guitools::message(newWarnings, this);
 
     int index = SensHub.addModel(model);
     updateGui();
@@ -1416,7 +1580,7 @@ void ASensorWindow::on_pbCheckTimeFraction_clicked()
     }
 
     h->SetLineWidth(2);
-    h->GetXaxis()->SetTitle("Number of dark counts per event");
+    h->GetXaxis()->SetTitle("Number of primary dark attempts per event");
     h->GetYaxis()->SetTitle("Probability");
     emit requestDraw(h, "hist", true, true);
 }

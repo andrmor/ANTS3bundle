@@ -2,12 +2,14 @@
 #include "aphotonsimhub.h"
 #include "arandomhub.h"
 #include "ajsontools.h"
+#include "aerrorhub.h"
 
 #include <tuple>
 #include <algorithm>
 #include <cmath>
 #include <complex>
 #include <limits>
+#include <stdexcept>
 
 #include "TMath.h"
 
@@ -40,6 +42,10 @@ void ASensorModel::clear()
 
     DarkCountRate = 0;
     IntegrationTime = 1e-6;
+    PromptCrosstalkModel = ECrosstalk::None;
+    LinearProbability = BorelProbability = FourNeighboursProbability = 0;
+    CustomMultiplicity.clear();
+    _CrosstalkCDF.clear();
     ElectronicNoiseSigma = 0;
     //ElectronicGainFactor = 1.0;
 
@@ -101,6 +107,25 @@ void ASensorModel::writeToJson(QJsonObject & json) const
 
     json["DarkCountRate"] = DarkCountRate;
     json["IntegrationTime"] = IntegrationTime;
+
+    {
+        QJsonObject js;
+        switch (PromptCrosstalkModel)
+        {
+        case ECrosstalk::None:           js["Model"] = "None"; break;
+        case ECrosstalk::Linear:         js["Model"] = "Linear"; break;
+        case ECrosstalk::Borel:          js["Model"] = "Borel"; break;
+        case ECrosstalk::FourNeighbours: js["Model"] = "FourNeighbours"; break;
+        case ECrosstalk::Custom:         js["Model"] = "Custom"; break;
+        }
+        js["LinearProbability"] = LinearProbability;
+        js["BorelProbability"] = BorelProbability;
+        js["FourNeighboursProbability"] = FourNeighboursProbability;
+        QJsonArray ar;
+        jstools::writeDPairVectorToArray(CustomMultiplicity, ar);
+        js["CustomMultiplicity"] = ar;
+        json["PromptCrosstalk"] = js;
+    }
 
     json["PreampSigma"] = ElectronicNoiseSigma;
 
@@ -221,6 +246,65 @@ QString ASensorModel::readFromJson(const QJsonObject & json)
         if (json.contains(key) && !json[key].isDouble()) return errStub + key + " must be numeric";
     jstools::parseJson(json, "DarkCountRate", DarkCountRate);
     jstools::parseJson(json, "IntegrationTime", IntegrationTime);
+
+    // Legacy configurations have no section; clear() has already selected None.
+    if (json.contains("PromptCrosstalk"))
+    {
+        if (!json["PromptCrosstalk"].isObject()) return errStub + "PromptCrosstalk must be an object";
+        const QJsonObject js = json["PromptCrosstalk"].toObject();
+        const QString mode = js.value("Model").toString();
+        if (mode == "None") PromptCrosstalkModel = ECrosstalk::None;
+        else if (mode == "Linear") PromptCrosstalkModel = ECrosstalk::Linear;
+        else if (mode == "Borel") PromptCrosstalkModel = ECrosstalk::Borel;
+        else if (mode == "FourNeighbours") PromptCrosstalkModel = ECrosstalk::FourNeighbours;
+        else if (mode == "Custom") PromptCrosstalkModel = ECrosstalk::Custom;
+        else return errStub + "Unknown or missing PromptCrosstalk model";
+
+        const auto readProbability = [&](const QString & key, double & value, ECrosstalk model) -> QString
+        {
+            const bool active = SiPM && PromptCrosstalkModel == model;
+            if (!js.contains(key)) return active ? errStub + "Missing PromptCrosstalk " + key : QString();
+            if (!js[key].isDouble() || !std::isfinite(js[key].toDouble()))
+            {
+                const QString msg = errStub + "PromptCrosstalk " + key + " must be finite and numeric";
+                if (active) return msg;
+                AErrorHub::addQWarning(msg + "; inactive value reset to zero.");
+                return "";
+            }
+            value = js[key].toDouble();
+            const QString err = checkCrosstalkProbability(model, value);
+            if (err.isEmpty()) return "";
+            if (active) return errStub + err;
+            AErrorHub::addQWarning(errStub + err + "; inactive value retained.");
+            return "";
+        };
+        QString err = readProbability("LinearProbability", LinearProbability, ECrosstalk::Linear);
+        if (err.isEmpty()) err = readProbability("BorelProbability", BorelProbability, ECrosstalk::Borel);
+        if (err.isEmpty()) err = readProbability("FourNeighboursProbability", FourNeighboursProbability, ECrosstalk::FourNeighbours);
+        if (!err.isEmpty()) return err;
+
+        const bool activeCustom = SiPM && PromptCrosstalkModel == ECrosstalk::Custom;
+        if (js.contains("CustomMultiplicity"))
+        {
+            const QJsonArray ar = js["CustomMultiplicity"].toArray();
+            if (!js["CustomMultiplicity"].isArray() || !isNumericSensorTable(ar, 2) ||
+                !jstools::readDPairVectorFromArray(ar, CustomMultiplicity))
+            {
+                const QString msg = errStub + "PromptCrosstalk CustomMultiplicity must contain numeric pairs";
+                if (activeCustom) return msg;
+                CustomMultiplicity.clear();
+                AErrorHub::addQWarning(msg + "; inactive array cleared.");
+            }
+        }
+        err = checkCustomMultiplicity(false);
+        if (!err.isEmpty())
+        {
+            if (activeCustom) return errStub + err;
+            AErrorHub::addQWarning(errStub + err + "; inactive data retained.");
+        }
+        if (activeCustom && CustomMultiplicity.empty())
+            AErrorHub::addQWarning(errStub + "Custom crosstalk distribution is empty; provide data before sensor-signal simulation.");
+    }
 
     jstools::parseJson(json, "PreampSigma", ElectronicNoiseSigma);
 
@@ -363,6 +447,145 @@ QString ASensorModel::checkCustomPHS(bool requireData) const
     if (const char * err = APiecewiseLinearSampler::validate(SinglePhElPHS))
         return QString("Custom pulse height distribution: ") + QString::fromLatin1(err);
     return "";
+}
+
+QString ASensorModel::checkCrosstalkProbability(ECrosstalk model, double probability)
+{
+    const bool nonnegative = std::isfinite(probability) && probability >= 0;
+    switch (model)
+    {
+    case ECrosstalk::Linear:
+        if (!nonnegative || probability >= 1) return "Linear crosstalk probability must be in [0, 1)";
+        break;
+    case ECrosstalk::Borel:
+        if (!nonnegative || probability >= -std::expm1(-1.0) || -std::log1p(-probability) >= 1)
+            return "Borel crosstalk probability must be in [0, 1-exp(-1))";
+        break;
+    case ECrosstalk::FourNeighbours:
+        if (!nonnegative || probability > 1) return "Four-neighbour crosstalk probability must be in [0, 1]";
+        break;
+    default: break;
+    }
+    return "";
+}
+
+QString ASensorModel::checkCustomMultiplicity(bool requireData) const
+{
+    if (CustomMultiplicity.empty()) return requireData ? "Custom crosstalk distribution is empty" : "";
+    double previous = 0, total = 0;
+    for (const auto & entry : CustomMultiplicity)
+    {
+        const double k = entry.first, weight = entry.second;
+        if (!std::isfinite(k) || k < 1 || k > std::numeric_limits<int>::max() || std::floor(k) != k || k <= previous)
+            return "Custom crosstalk multiplicities must be strictly increasing positive integers in the supported int range";
+        if (!std::isfinite(weight) || weight < 0) return "Custom crosstalk weights must be finite and nonnegative";
+        previous = k;
+        total += weight;
+    }
+    if (!std::isfinite(total) || total <= 0) return "Custom crosstalk weights must have a finite positive sum";
+    return "";
+}
+
+QString ASensorModel::checkPromptCrosstalk() const
+{
+    if (!SiPM) return "";
+    switch (PromptCrosstalkModel)
+    {
+    case ECrosstalk::None: return "";
+    case ECrosstalk::Linear: return checkCrosstalkProbability(PromptCrosstalkModel, LinearProbability);
+    case ECrosstalk::Borel: return checkCrosstalkProbability(PromptCrosstalkModel, BorelProbability);
+    case ECrosstalk::FourNeighbours: return checkCrosstalkProbability(PromptCrosstalkModel, FourNeighboursProbability);
+    case ECrosstalk::Custom: return checkCustomMultiplicity();
+    }
+    return "Unknown prompt crosstalk model";
+}
+
+QString ASensorModel::updatePromptCrosstalkRuntimeProperties()
+{
+    _CrosstalkCDF.clear();
+    const QString err = checkPromptCrosstalk();
+    if (!err.isEmpty()) return err;
+    if (SiPM && PromptCrosstalkModel == ECrosstalk::Custom)
+    {
+        for (const auto & entry : CustomMultiplicity)
+            if (entry.second > 0) _CrosstalkCDF.emplace_back(static_cast<int>(entry.first), entry.second);
+        // Accumulate small weights first so rare tails are not lost when added
+        // to the much more probable single-avalanche outcome.
+        std::sort(_CrosstalkCDF.begin(), _CrosstalkCDF.end(),
+                  [](const auto & a, const auto & b) {return a.second < b.second;});
+        const double scale = _CrosstalkCDF.back().second;
+        double total = 0;
+        for (auto & entry : _CrosstalkCDF)
+        {
+            total += entry.second / scale;
+            entry.second = total;
+        }
+    }
+    return "";
+}
+
+double ASensorModel::applyStatisticalCrosstalk(double primaries) const
+{
+    if (!SiPM || primaries == 0 || PromptCrosstalkModel == ECrosstalk::None ||
+        PromptCrosstalkModel == ECrosstalk::FourNeighbours ||
+        (PromptCrosstalkModel == ECrosstalk::Linear && LinearProbability == 0) ||
+        (PromptCrosstalkModel == ECrosstalk::Borel && BorelProbability == 0)) return primaries;
+    if (PromptCrosstalkModel == ECrosstalk::Custom && _CrosstalkCDF.size() == 1 && _CrosstalkCDF.front().first == 1)
+        return primaries;
+
+    constexpr int maxCount = std::numeric_limits<int>::max();
+    if (!std::isfinite(primaries) || primaries < 0 || primaries > maxCount || std::floor(primaries) != primaries)
+        throw std::runtime_error("Prompt crosstalk requires a representable nonnegative integer primary count");
+    const int initial = static_cast<int>(primaries);
+    int total = initial;
+    const auto add = [&](int count)
+    {
+        if (count < 0 || count > maxCount - total)
+            throw std::runtime_error("Prompt crosstalk avalanche count exceeds INT_MAX");
+        total += count;
+    };
+    ARandomHub & random = ARandomHub::getInstance();
+    switch (PromptCrosstalkModel)
+    {
+    case ECrosstalk::Linear:
+        // Negative binomial (Gamma-Poisson mixture). Use the existing checked
+        // Poisson sampler rather than ROOT's unchecked large-mean Poisson path.
+        add(random.sampleMultiplicity(random.gamma(initial, LinearProbability / (1 - LinearProbability)), 1.0));
+        break;
+    case ECrosstalk::Borel:
+        {
+            const double b = -std::log1p(-BorelProbability);
+            int generation = initial;
+            while (generation != 0)
+            {
+                generation = random.sampleMultiplicity(b * generation, 1.0);
+                add(generation);
+            }
+            break;
+        }
+    case ECrosstalk::Custom:
+        if (_CrosstalkCDF.empty()) throw std::runtime_error("Custom crosstalk distribution is not prepared");
+        if (_CrosstalkCDF.size() == 1)
+        {
+            const int extra = _CrosstalkCDF.front().first - 1;
+            if (extra > (maxCount - total) / initial)
+                throw std::runtime_error("Prompt crosstalk avalanche count exceeds INT_MAX");
+            add(extra * initial);
+        }
+        else
+        {
+            for (int i = 0; i < initial; ++i)
+            {
+                const double target = random.uniformPrecise() * _CrosstalkCDF.back().second;
+                const auto it = std::upper_bound(_CrosstalkCDF.begin(), _CrosstalkCDF.end(), target,
+                    [](double value, const auto & entry) {return value < entry.second;});
+                add((it == _CrosstalkCDF.end() ? _CrosstalkCDF.back().first : it->first) - 1);
+            }
+        }
+        break;
+    default: break;
+    }
+    return total;
 }
 
 QString ASensorModel::checkPhElToSignals() const
@@ -659,6 +882,16 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
     }
     const QString darkError = checkDarkCountParameters();
     if (!darkError.isEmpty()) return darkError;
+    const auto & settings = APhotonSimHub::getConstInstance().Settings;
+    _CrosstalkCDF.clear();
+    if (settings.RunSet.SaveSensorSignals)
+    {
+        const QString ctError = updatePromptCrosstalkRuntimeProperties();
+        if (!ctError.isEmpty()) return ctError;
+        if (SiPM && PromptCrosstalkModel == ECrosstalk::FourNeighbours && FourNeighboursProbability != 0 &&
+            settings.OptSet.TracingMode == APhotOptSettings::LRF)
+            return "Four-neighbour prompt crosstalk requires the SiPM pixel map and is incompatible with LRF mode";
+    }
     const QString signalError = updateSignalConversionRuntimeProperties();
     if (!signalError.isEmpty()) return signalError;
 
@@ -793,7 +1026,9 @@ double ASensorModel::convertHitsToSignal(double phel, double gain) const
             signal = 0;
             if (_PHS.isReady())
             {
-                const int num = (int)phel;
+                if (!std::isfinite(phel) || phel < 0 || std::floor(phel) != phel || phel > std::numeric_limits<int>::max())
+                    throw std::runtime_error("Custom pulse height sampling requires a representable nonnegative integer hit count");
+                const int num = static_cast<int>(phel);
                 for (int j = 0; j < num; j++)
                     signal += _PHS.sample(RandomHub.uniform());
             }

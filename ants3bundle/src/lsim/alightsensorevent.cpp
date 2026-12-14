@@ -7,6 +7,8 @@
 #include "aphotonsimsettings.h"
 
 #include <QDebug>
+#include <stdexcept>
+#include <string>
 
 //#include "TMath.h"
 //#include "TH1D.h"
@@ -24,6 +26,7 @@ void ALightSensorEvent::init()
 
     PMhits.resize(numPMs);
     SiPMpixels.resize(numPMs);
+    SiPMfiredCells.resize(numPMs);
 
     for (int iSensor = 0; iSensor < numPMs; iSensor++)
     {
@@ -43,6 +46,7 @@ void ALightSensorEvent::clearHits()
     {
         PMhits[ipm] = 0;
         SiPMpixels[ipm].fill(false);
+        SiPMfiredCells[ipm].clear();
     }
 }
 
@@ -83,6 +87,9 @@ bool ALightSensorEvent::registerSiPMhit(int ipm, size_t binX, size_t binY)
     //registering hit
     SiPMpixels[ipm].setBit(index, true);
     PMhits[ipm] += 1.0f;
+    if (model->PromptCrosstalkModel == ASensorModel::ECrosstalk::FourNeighbours &&
+        model->FourNeighboursProbability != 0 && SimSet.RunSet.SaveSensorSignals)
+        SiPMfiredCells[ipm].push_back(index);
     return true;
 }
 
@@ -91,6 +98,54 @@ bool ALightSensorEvent::isHitsEmpty() const
     for (int ipm = 0; ipm < numPMs; ipm++)
         if (PMhits[ipm] != 0) return false;  // set to exact zero on init, any non-zero is fine
     return true;
+}
+
+void ALightSensorEvent::applyPromptCrosstalk()
+{
+    using Model = ASensorModel::ECrosstalk;
+    for (int ipm = 0; ipm < numPMs; ++ipm)
+    {
+        const ASensorModel * model = SensorHub.sensorModelFast(ipm);
+        if (!model->SiPM || model->PromptCrosstalkModel == Model::None || PMhits[ipm] == 0) continue;
+        if (model->PromptCrosstalkModel != Model::FourNeighbours)
+        {
+            try { PMhits[ipm] = model->applyStatisticalCrosstalk(PMhits[ipm]); }
+            catch (const std::runtime_error & error)
+            {
+                throw std::runtime_error("Sensor " + std::to_string(ipm) + ": " + error.what());
+            }
+            continue;
+        }
+
+        const double p = model->FourNeighboursProbability;
+        if (p == 0) continue;
+        QBitArray & pixels = SiPMpixels[ipm];
+        const int nx = model->PixelsX, ny = model->PixelsY;
+        const int n = nx * ny; // checked during model initialization
+        if (PMhits[ipm] == n) continue;
+        // All primary cells are already marked and collected during registration.
+        // Reuse this list as the worklist instead of scanning the entire pixel map.
+        auto & work = SiPMfiredCells[ipm];
+        const auto tryNeighbour = [&](int index)
+        {
+            if (pixels.testBit(index)) return;
+            if (p == 1 || RandomHub.uniform() < p)
+            {
+                pixels.setBit(index, true); // mark before adding to worklist
+                PMhits[ipm] += 1;
+                work.push_back(index);
+            }
+        };
+        for (size_t i = 0; i < work.size(); ++i)
+        {
+            const int index = work[i];
+            const int x = index % nx, y = index / nx;
+            if (x > 0)      tryNeighbour(index - 1);
+            if (x < nx - 1) tryNeighbour(index + 1);
+            if (y > 0)      tryNeighbour(index - nx);
+            if (y < ny - 1) tryNeighbour(index + nx);
+        }
+    }
 }
 
 void ALightSensorEvent::convertHitsToSignals()

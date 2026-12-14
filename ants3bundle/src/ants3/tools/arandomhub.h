@@ -21,6 +21,7 @@ public:
     void   setSeed(int seed);
 
     double uniform();
+    double uniformPrecise(); // double-resolution draw for discrete rare-tail sampling
     double exp(double tau);
     double gauss(double mean, double sigma);
     double poisson(double mean);

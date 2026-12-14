@@ -54,6 +54,20 @@ public:
     double  DarkCountRate = 0;      // counts per second
     double  IntegrationTime = 1e-6; // in seconds
 
+    enum class ECrosstalk {None, Linear, Borel, FourNeighbours, Custom};
+    ECrosstalk PromptCrosstalkModel = ECrosstalk::None;
+    double LinearProbability = 0;
+    double BorelProbability = 0;
+    double FourNeighboursProbability = 0;
+    std::vector<std::pair<double,double>> CustomMultiplicity; // integer multiplicity, relative weight
+
+    static QString checkCrosstalkProbability(ECrosstalk model, double probability);
+    QString checkCustomMultiplicity(bool requireData = true) const;
+    QString checkPromptCrosstalk() const;
+    QString updatePromptCrosstalkRuntimeProperties();
+    // Statistical models only. Includes the primaries; does not modify occupancy.
+    double applyStatisticalCrosstalk(double primaries) const;
+
     double  ElectronicNoiseSigma = 0;
 
     enum    EPhElToSignal {Constant, Normal, Gamma, Custom};
@@ -94,6 +108,7 @@ public:
     std::vector<double> PDEbinned;
     std::vector<double> AngularBinned; // binned from 0 to 90.0 degrees (inclusive!), with number of bins given by _NumAngularBins
     APiecewiseLinearSampler _PHS;
+
     double _AverageDarkCounts;
     double _MeanDarkAttemptsPerPixel = 0;
     double _PixelDarkFiringProbability;
@@ -103,6 +118,7 @@ public:
     int    _NumAngularBins = 1000;
 
 private:
+    std::vector<std::pair<int,double>> _CrosstalkCDF; // positive weights only, cumulative weights
     double _MaxQE_effective = 1.0;
     double _MaxQE_withSpectral = 1.0;
 

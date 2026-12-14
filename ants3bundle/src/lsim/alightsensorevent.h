@@ -15,7 +15,7 @@ class ALightSensorEvent
 public:
     ALightSensorEvent();
 
-    std::vector<float>     PMhits;       // Sensor hits in photoelectrons [PM#]
+    std::vector<double>    PMhits;       // Sensor hits in photoelectrons [PM#]
     std::vector<QBitArray> SiPMpixels;   // on/off status of SiPM pixels [PM#] [pixY] [pixX]
 
     void init();
@@ -26,6 +26,7 @@ public:
     bool checkSensorHit(int ipm, double time, int iWave, double x, double y, double angle, int numTransitions, int iSensorMat, double rnd);
 
     void  addDarkCounts();
+    void  applyPromptCrosstalk();
     void  convertHitsToSignals();
 
     void generateHitsForLrfMode(int numPhotons, const double * position);
@@ -37,6 +38,8 @@ private:
     APhotonStatistics        & SimStat;
 
     int numPMs = 0;
+    // Used only by active Four-neighbour crosstalk. Reuse storage between events.
+    std::vector<std::vector<int>> SiPMfiredCells;
 
     bool  registerSiPMhit(int ipm, size_t binX, size_t binY); // return false if the pixel is already lit
     void  fillDetectionStatistics(int waveIndex, double time, double angle, int numTransitions);
