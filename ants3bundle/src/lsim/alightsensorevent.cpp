@@ -9,7 +9,6 @@
 
 #include <QDebug>
 #include <limits>
-#include <cmath>
 #include <string>
 
 //#include "TMath.h"
@@ -113,30 +112,14 @@ bool ALightSensorEvent::applyPromptCrosstalk()
         {
             if (!model->applyStatisticalCrosstalk(PMhits[ipm]))
             {
-                // Diagnostic context is computed only on failure.
                 const char * name = "Custom";
-                double mean = 0;
                 switch (model->PromptCrosstalkModel)
                 {
-                case Model::Linear:
-                    name = "Linear";
-                    mean = 1 / (1 - model->LinearProbability);
-                    break;
-                case Model::Borel:
-                    name = "Borel";
-                    mean = 1 / (1 + std::log1p(-model->BorelProbability));
-                    break;
-                case Model::Custom:
-                    {
-                        double weight = 0;
-                        for (const auto & entry : model->CustomMultiplicity) weight += entry.second;
-                        for (const auto & entry : model->CustomMultiplicity) mean += entry.first * (entry.second / weight);
-                        break;
-                    }
+                case Model::Linear: name = "Linear"; break;
+                case Model::Borel:  name = "Borel";  break;
                 default: break;
                 }
-                AErrorHub::addError("Prompt crosstalk: sensor " + std::to_string(ipm) + ", model " + name +
-                    ", primaries " + std::to_string(PMhits[ipm]) + ", mean multiplicity per primary " + std::to_string(mean));
+                AErrorHub::addError("Sensor " + std::to_string(ipm) + ", " + name + " model.");
                 return false;
             }
             continue;

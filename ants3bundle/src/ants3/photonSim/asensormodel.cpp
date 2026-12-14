@@ -459,7 +459,7 @@ QString ASensorModel::checkCrosstalkProbability(ECrosstalk model, double probabi
         break;
     case ECrosstalk::Borel:
         if (!nonnegative || probability >= -std::expm1(-1.0) || -std::log1p(-probability) >= 1)
-            return "Borel crosstalk probability must be in [0, 1-exp(-1))";
+            return "Borel crosstalk probability must be non-negative and less than 0.6321205588... (1-exp(-1)).";
         break;
     case ECrosstalk::FourNeighbours:
         if (!nonnegative || probability > 1) return "Four-neighbour crosstalk probability must be in [0, 1]";
@@ -536,7 +536,7 @@ bool ASensorModel::applyStatisticalCrosstalk(double & hits) const
     constexpr int maxCount = std::numeric_limits<int>::max();
     if (!(hits >= 0 && hits <= maxCount))
     {
-        AErrorHub::addError("Prompt crosstalk primary count is outside the supported int range");
+        AErrorHub::addError("Primary avalanche count is outside the supported range. Check the sensor and simulation settings.");
         return false;
     }
     const int initial = static_cast<int>(hits);
@@ -552,7 +552,10 @@ bool ASensorModel::applyStatisticalCrosstalk(double & hits) const
             const char * error = random.trySamplePoissonMultiplicity(mean, maxCount - total, extra);
             if (error)
             {
-                AErrorHub::addError(error);
+                if (!std::isfinite(mean) || mean < 0)
+                    AErrorHub::addError("Prompt crosstalk could not generate a valid avalanche count. Check the crosstalk settings.");
+                else
+                    AErrorHub::addError("Prompt crosstalk generated too many avalanches. Check the crosstalk settings.");
                 return false;
             }
             total += extra;
@@ -567,7 +570,7 @@ bool ASensorModel::applyStatisticalCrosstalk(double & hits) const
                 const char * error = random.trySamplePoissonMultiplicity(b * generation, maxCount - total, generation);
                 if (error)
                 {
-                    AErrorHub::addError(error);
+                    AErrorHub::addError("Prompt crosstalk generated too many avalanches. Check the crosstalk settings.");
                     return false;
                 }
                 total += generation;
@@ -593,7 +596,7 @@ bool ASensorModel::applyStatisticalCrosstalk(double & hits) const
             }
             if (count > maxCount)
             {
-                AErrorHub::addError("Prompt crosstalk avalanche count exceeds INT_MAX");
+                AErrorHub::addError("Prompt crosstalk generated too many avalanches. Check the crosstalk settings.");
                 return false;
             }
             total = static_cast<int>(count);

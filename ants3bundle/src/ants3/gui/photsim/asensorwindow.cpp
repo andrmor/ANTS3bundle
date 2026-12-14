@@ -11,7 +11,7 @@
 #include "aerrorhub.h"
 
 #include <QDoubleValidator>
-#include <QInputDialog>
+#include <QPlainTextEdit>
 #include <QLocale>
 #include <QRegularExpression>
 #include <QDebug>
@@ -717,6 +717,7 @@ void ASensorWindow::updatePromptCrosstalkGui()
     const bool visible = mod && mod->SiPM;
     ui->labPromptCrosstalk->setVisible(visible);
     ui->cobPromptCrosstalk->setVisible(visible);
+    ui->pbHelpPromptCrosstalk->setVisible(visible);
     ui->frPromptCrosstalkParameters->setVisible(false);
     if (!visible) return;
 
@@ -747,7 +748,7 @@ void ASensorWindow::updatePromptCrosstalkGui()
     {
         ui->labCrosstalkProbability->setText("Total probability:");
         ui->labCrosstalkProbability->setToolTip(mode == Model::Borel ?
-            "Probability of at least one secondary avalanche. Borel branching requires c < 1 − exp(−1)." :
+            "Probability of at least one secondary avalanche. Borel branching requires c < 0.632 (1 − exp(−1))." :
             "Probability of at least one secondary avalanche in the linear cascade; c < 1.");
     }
     on_lepCrosstalkProbability_textChanged(ui->lepCrosstalkProbability->text());
@@ -786,6 +787,19 @@ void ASensorWindow::on_cobPromptCrosstalk_activated(int index)
     updatePromptCrosstalkGui();
 }
 
+void ASensorWindow::on_pbHelpPromptCrosstalk_clicked()
+{
+    const QString txt = "Prompt optical crosstalk is applied after photon and dark primary avalanches have been registered.\n\n"
+        "Linear cascade: each avalanche can trigger one more, giving a geometric multiplicity distribution.\n"
+        "Borel: each avalanche can trigger a Poisson-distributed number of additional avalanches.\n"
+        "Four neighbours: each avalanche can independently trigger its available nearest neighbours; these can trigger further avalanches.\n"
+        "Custom multiplicity: specify the total number of avalanches from one initial avalanche (1 = no crosstalk) and its relative probability.\n\n"
+        "Linear, Borel and Custom modify only the signal-generating avalanche count, without additional microcell saturation. "
+        "Four neighbours also occupies microcells and accounts for spatial saturation. It requires explicit photon tracing when its probability is nonzero.\n\n"
+        "Use the single-avalanche gain and the primary dark count rate. Do not include crosstalk in the single-hit pulse-height distribution or LRF input when using native crosstalk.";
+    guitools::message(txt, this);
+}
+
 void ASensorWindow::on_lepCrosstalkProbability_editingFinished()
 {
     ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
@@ -819,6 +833,7 @@ void ASensorWindow::on_pbLoadCrosstalkCustom_clicked()
     updatePromptCrosstalkGui();
 }
 
+#include <QDialog>
 void ASensorWindow::on_pbEditCrosstalkCustom_clicked()
 {
     ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
@@ -826,30 +841,51 @@ void ASensorWindow::on_pbEditCrosstalkCustom_clicked()
     QString text;
     for (const auto & entry : mod->CustomMultiplicity)
         text += QString::number(entry.first, 'g', 17) + "  " + QString::number(entry.second, 'g', 17) + "\n";
-    bool ok = false;
-    text = QInputDialog::getMultiLineText(this, "Custom crosstalk multiplicity",
-        "Two columns: total integer multiplicity (including primary), relative weight.", text, &ok);
-    if (!ok) return;
-    ASensorModel draft;
-    const QRegularExpression separators("[\\s,:]+");
-    for (const QString & row : text.split('\n'))
+    QDialog dialog(this);
+    dialog.setWindowTitle("Custom crosstalk multiplicity");
+    QVBoxLayout * vlay = new QVBoxLayout(&dialog);
+        QLabel * info = new QLabel("Column 1: Total avalanches per initial avalanche (1 = no crosstalk, 2 = one additional avalanche, etc).\n"
+                                  "Column 2: Relative probability (arbitrary units).");
+        info->setWordWrap(true);
+        QPlainTextEdit * editor = new QPlainTextEdit(text);
+        editor->setLineWrapMode(QPlainTextEdit::NoWrap);
+        vlay->addWidget(info);
+        vlay->addWidget(editor, 1);
+        QHBoxLayout * buttons = new QHBoxLayout();
+            QPushButton * cancel = new QPushButton("Cancel");
+            QPushButton * accept = new QPushButton("Accept");
+            cancel->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            accept->setSizePolicy(QSizePolicy::Expanding, QSizePolicy::Fixed);
+            buttons->addWidget(cancel, 1);
+            buttons->addWidget(accept, 1);
+        vlay->addLayout(buttons);
+
+    connect(cancel, &QPushButton::clicked, &dialog, &QDialog::reject);
+    connect(accept, &QPushButton::clicked, &dialog, [&]()
     {
-        const QString line = row.trimmed();
-        if (line.isEmpty() || line.startsWith('#')) continue;
-        const QStringList fields = line.split(separators, Qt::SkipEmptyParts);
-        bool ok1 = false, ok2 = false;
-        if (fields.size() == 2)
+        ASensorModel draft;
+        const QRegularExpression separators("[\\s,:]+");
+        for (const QString & row : editor->toPlainText().split('\n'))
         {
-            const double k = fields[0].toDouble(&ok1), weight = fields[1].toDouble(&ok2);
-            if (ok1 && ok2) { draft.CustomMultiplicity.emplace_back(k, weight); continue; }
+            const QString line = row.trimmed();
+            if (line.isEmpty() || line.startsWith('#')) continue;
+            const QStringList fields = line.split(separators, Qt::SkipEmptyParts);
+            bool ok1 = false, ok2 = false;
+            if (fields.size() == 2)
+            {
+                const double k = fields[0].toDouble(&ok1), weight = fields[1].toDouble(&ok2);
+                if (ok1 && ok2) { draft.CustomMultiplicity.emplace_back(k, weight); continue; }
+            }
+            guitools::message("Each data row must contain two numbers", &dialog);
+            return;
         }
-        guitools::message("Each data row must contain two numbers", this);
-        return;
-    }
-    const QString err = draft.checkCustomMultiplicity();
-    if (!err.isEmpty()) { guitools::message(err, this); return; }
-    mod->CustomMultiplicity = std::move(draft.CustomMultiplicity);
-    updatePromptCrosstalkGui();
+        const QString err = draft.checkCustomMultiplicity();
+        if (!err.isEmpty()) { guitools::message(err, &dialog); return; }
+        mod->CustomMultiplicity = std::move(draft.CustomMultiplicity);
+        dialog.accept();
+    });
+    dialog.resize(500, 300);
+    if (dialog.exec() == QDialog::Accepted) updatePromptCrosstalkGui();
 }
 
 void ASensorWindow::on_pbShowCrosstalkCustom_clicked()

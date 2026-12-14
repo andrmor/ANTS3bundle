@@ -64,6 +64,7 @@ private slots:
     void on_lepIntegrationTime_editingFinished();
 
     void on_cobPromptCrosstalk_activated(int index);
+    void on_pbHelpPromptCrosstalk_clicked();
     void on_lepCrosstalkProbability_editingFinished();
     void on_lepCrosstalkProbability_textChanged(const QString & text);
     void on_pbLoadCrosstalkCustom_clicked();
