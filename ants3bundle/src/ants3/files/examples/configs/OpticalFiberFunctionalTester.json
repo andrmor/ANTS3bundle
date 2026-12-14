@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Photons are emitted from the zero plane;\nabove there is a full simulatuion model of a fiber;\nBelow the fiber is simulated using a functional model.\nNote: if FiberL is changed, adjust the corresponding Length parameter at the Functional window.\nMonitors (\"Up\" and \"Low\") can be used to compare the number of hits, angular and time distributions.\nNote that \"Kill photon after X transitions\" parameter has to be very high when directly simulating  optical fibers!",
+    "ConfigDescription": "Hint: to be able to see meaningful geometry drawing, change FiberL geometry constant to 10 mm and enable parallel view.\nPhotons are emitted from the zero plane;\nabove there is a full simulatuion model of a fiber;\nBelow the fiber is simulated using a functional model.\nNote: if FiberL is changed, adjust the corresponding Length parameter at the Functional window.\nMonitors (\"Up\" and \"Low\") can be used to compare the number of hits, angular and time distributions.\nNote that \"Kill photon after X transitions\" parameter has to be very high when directly simulating  optical fibers!",
     "ConfigName": "Fiber functional model tester",
     "Geometry": {
         "GeoConsts": [
@@ -77,7 +77,7 @@
             {
                 "Container": "Stack1",
                 "Material": 2,
-                "Name": "MonitorUp",
+                "Name": "MonitorDirectModel",
                 "Phi": 0,
                 "Psi": 0,
                 "Theta": 0,
@@ -146,7 +146,7 @@
                 "Z": 500.09999999999997,
                 "color": 4,
                 "fActive": true,
-                "fExpanded": true,
+                "fExpanded": false,
                 "style": 1,
                 "width": 1
             },
@@ -312,7 +312,7 @@
             {
                 "Container": "Stack1",
                 "Material": 2,
-                "Name": "MonitorLow",
+                "Name": "MonitorFunctionalModel",
                 "Phi": 0,
                 "Psi": 0,
                 "Theta": 0,
@@ -1746,10 +1746,15 @@
     "ParticleSim": {
         "Events": 1,
         "Geant4Settings": {
+            "AcolinearityFWHM": 0.5,
+            "AcolinearityModel": 0,
+            "AcolinearityVolumes": [
+            ],
             "Commands": [
                 "/run/setCut 0.7 mm"
             ],
             "PhysicsList": "QGSP_BIC_HP",
+            "SimulateAnnihilAcolinearity": false,
             "StepLimits": [
             ],
             "UseNCrystal": false,
@@ -1787,6 +1792,18 @@
             "FileNameDeposition": "Deposition.dat",
             "FileNameSaveConfig": "Config_ParticleSim.json",
             "FileNameTrackingHistory": "TrackingData.dat",
+            "InteractionLogger": {
+                "Enabled": false,
+                "FileName": "InteractionLog.dat",
+                "Particles": [
+                ],
+                "Primary": true,
+                "Processes": [
+                ],
+                "Secondary": true,
+                "Volumes": [
+                ]
+            },
             "MonitorSettings": {
                 "Enabled": false,
                 "FileName": "ParticleMonitors.json"
@@ -1854,7 +1871,7 @@
                 "PhotoElectrons": 1,
                 "PhotonsPerNode": 20000
             },
-            "MaxPhotonTransitions": 50000,
+            "MaxPhotonTransitions": 100000,
             "TracingMode": "Normal"
         },
         "PhGenOverrides": {
@@ -1893,31 +1910,121 @@
                 "NumEvents": 0
             },
             "Flood": {
+                "Axis": "Z",
                 "CenterX": 0,
                 "CenterXStr": "",
                 "CenterY": 0,
                 "CenterYStr": "",
+                "CenterZ": 0,
+                "CenterZStr": "",
                 "InnerDiameter": 0,
                 "InnerDiameterStr": "",
+                "Length": 0,
+                "LengthStr": "",
                 "Number": 10000,
                 "OuterDiameter": 0.999,
                 "OuterDiameterStr": "0.999*FiberD",
-                "Shape": "ring",
-                "Xfrom": -15,
-                "XfromStr": "",
-                "Xto": 15,
-                "XtoStr": "",
-                "Yfrom": -15,
-                "YfromStr": "",
-                "Yto": 15,
-                "YtoStr": "",
-                "Zfixed": 0,
-                "ZfixedStr": "",
-                "Zfrom": 0,
-                "ZfromStr": "",
-                "Zmode": "fixed",
-                "Zto": 0,
-                "ZtoStr": ""
+                "ProfileAxial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileSphereRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileX": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileY": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileZ": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "Shape": "cylinder",
+                "SizeX": 30,
+                "SizeXStr": "",
+                "SizeY": 30,
+                "SizeYStr": "",
+                "SizeZ": 0,
+                "SizeZStr": "",
+                "SphereInnerDiameter": 0,
+                "SphereInnerDiameterStr": "",
+                "SphereOuterDiameter": 300,
+                "SphereOuterDiameterStr": ""
             },
             "GenerationMode": "flood",
             "Grid": {
@@ -1996,14 +2103,15 @@
         "Run": {
             "BinaryFormat": false,
             "FileNameConfig": "Config_OpticalSim.json",
-            "FileNameMonitors": "PhotonMonitors.txt",
+            "FileNameMonitorLog": "PhotonMonitorLog.dat",
+            "FileNameMonitors": "PhotonMonitors.json",
             "FileNamePhotonBombs": "PhotonBombs.txt",
             "FileNameReceipt": "DummyReceipt.txt",
             "FileNameSensorLog": "SensorLog.dat",
             "FileNameSensorSignals": "SensorSignals.txt",
             "FileNameStatistics": "PhotonStatistics.json",
             "FileNameTracks": "PhotonTracks.txt",
-            "MaxTracks": 10000,
+            "MaxTracks": 100,
             "OutputDirectory": "",
             "PhotonLog": {
                 "Enabled": false,
@@ -2020,12 +2128,13 @@
                 ]
             },
             "SaveConfig": false,
+            "SaveMonitorLog": false,
             "SaveMonitors": true,
             "SavePhotonBombs": true,
             "SaveSensorLog": false,
             "SaveSensorSignals": false,
             "SaveStatistics": true,
-            "SaveTracks": false,
+            "SaveTracks": true,
             "Seed": 0,
             "SensorLogAngle": false,
             "SensorLogTime": true,
@@ -2046,11 +2155,15 @@
         }
     },
     "Sensors": {
-        "ModelAssignment": [
-        ],
+        "CustomModelAssignment": {
+            "Enabled": false,
+            "ModelAssignment": [
+            ]
+        },
         "Models": [
             {
                 "AngularResponse": {
+                    "Angular_Wavelength": 600,
                     "Data": [
                     ]
                 },
@@ -2065,6 +2178,7 @@
                 "Name": "Ideal",
                 "PDE": {
                     "Effective": 1,
+                    "PDE_model": 0,
                     "Spectral": [
                     ]
                 },
@@ -2096,6 +2210,56 @@
     },
     "gui": {
         "GeometryWindow": {
+            "GeoMarkProps": {
+                "PropertiesByType": [
+                    {
+                        "Properties": [
+                            2,
+                            1.5,
+                            860,
+                            1
+                        ],
+                        "Type": "PointOfOrigin"
+                    },
+                    {
+                        "Properties": [
+                            2,
+                            2,
+                            2,
+                            1
+                        ],
+                        "Type": "PosReconstructed"
+                    },
+                    {
+                        "Properties": [
+                            5,
+                            2,
+                            860,
+                            1
+                        ],
+                        "Type": "PosTrue"
+                    },
+                    {
+                        "Properties": [
+                            3,
+                            3,
+                            51,
+                            1
+                        ],
+                        "Type": "PrimarySource"
+                    },
+                    {
+                        "Properties": [
+                            1,
+                            2,
+                            1,
+                            1
+                        ],
+                        "Type": "Undefined"
+                    }
+                ],
+                "SizeMultiplier": 1
+            },
             "GeoWriter": {
                 "SizeForAnalyzers": 10,
                 "SizeForCalorimeters": 10,
@@ -2165,6 +2329,55 @@
                 }
             },
             "AutoLoadAllResults": true,
+            "ParticleTrackAttributes": {
+                "CustomAttribtes": [
+                    [
+                        "e+",
+                        {
+                            "color": 6,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "e-",
+                        {
+                            "color": 9,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "gamma",
+                        {
+                            "color": 1,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "neutron",
+                        {
+                            "color": 3,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "proton",
+                        {
+                            "color": 2,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ]
+                ],
+                "DefaultAttributes": {
+                    "color": 15,
+                    "style": 1,
+                    "width": 2
+                }
+            },
             "Seed": {
                 "FixedSeed": 1001,
                 "Random": false
@@ -2172,6 +2385,26 @@
         },
         "PhotonSimWindow": {
             "AutoLoadAllResults": true,
+            "FloodTester": {
+            },
+            "PhotonTrackAttributes": {
+                "HitSensorPhotonTracks": {
+                    "color": 2,
+                    "style": 1,
+                    "width": 1
+                },
+                "PrimaryPhotonTracks": {
+                    "color": 7,
+                    "style": 1,
+                    "width": 1
+                },
+                "SecondaryPhotonTracks": {
+                    "color": 6,
+                    "style": 1,
+                    "width": 1
+                },
+                "UseHitSensorAttributes": true
+            },
             "Seed": {
                 "FixedSeed": 1000,
                 "Random": true
@@ -2184,6 +2417,11 @@
                 "G2Enabled": false,
                 "G3": "",
                 "G3Enabled": false
+            },
+            "SensorTable": {
+                "ColumnNumber": 1,
+                "HideIndex": false,
+                "Swap": false
             }
         }
     }

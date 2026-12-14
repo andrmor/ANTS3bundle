@@ -81,7 +81,7 @@ public:
 
     double Length_mm = 100.0;
 
-    double CutOffAngle_deg = 30.0;
+    double CutOffAngle_deg = 80.0;
     std::vector<std::pair<double,double>> CutOffAngleSpectrum_deg;
 
     //double AbsCoeff = 0; // mm-1
@@ -93,6 +93,7 @@ public:
     std::vector<double> _cutOffAngleSpectrumBinned;
     //std::vector<double> _absCoeffSpectrumBinned;
     double _radius = 0;
+    double _halfLength = 0; // half-length of the trigger object, used to reject side-wall entries
     const AMaterial * _material = nullptr;
 };
 

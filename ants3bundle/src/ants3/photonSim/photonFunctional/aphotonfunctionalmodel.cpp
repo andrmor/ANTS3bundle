@@ -8,6 +8,9 @@
 
 #include "TGeoNode.h"
 
+#include <algorithm>
+#include <cmath>
+
 // synchronize with APhotonFunctionalModel::factory !!!
 QStringList APhotonFunctionalModel::getKnownModels()
 {
@@ -142,6 +145,7 @@ QString APFM_OpticalFiber::updateRuntimeProperties(int iModel)
         if (tube)
         {
             _radius = tube->rmax;
+            _halfLength = tube->dz;
             if (tube->rmin != 0) return "Photon fiber model cannot accept tube with non-zero inner radius";
         }
         else
@@ -263,11 +267,70 @@ double computeAngleOfIncidence(double R, double x0, double y0, double dx, double
     return theta;
 }
 
+// Transverse transport through a straight cylindrical core of radius R and length L with ideal specular reflection at the wall.
+// Reflection at the wall keeps the axial direction component, so the projection of the path on the XY plane is a billiard in a circle:
+// the photon moves along chords at a fixed distance (impact) from the axis, each next chord being the previous one rotated about the axis.
+// pos and dir are in the local frame of the fiber (Z along the axis); on input, pos[0..1] is the entry point on the input face.
+// On return, pos[0..1] is the exit point on the output face and dir[0..1] is rotated accordingly; Z components are not modified.
+// Returns false if the entry point is not strictly inside the core.
+// For skew rays nearly perpendicular to the axis the number of reflections is very large and the precision of the exit azimuth decreases;
+// the exit point still stays on the correct chord family inside the core.
+static bool transportThroughStraightFiber(double R, double L, double * pos, double * dir)
+{
+    const double x = pos[0];
+    const double y = pos[1];
+
+    const double dPerp = std::hypot(dir[0], dir[1]);
+    if (dPerp < 1e-12) return true; // along the axis: no transverse motion
+
+    const double ux = dir[0] / dPerp; // transverse unit vector
+    const double uy = dir[1] / dPerp;
+
+    const double impact = x * uy - y * ux; // signed distance from the axis to the chord
+    const double h2 = R * R - impact * impact;
+    if (h2 <= 0) return false;
+    const double h = std::sqrt(h2); // half-length of the chord
+
+    const double along = x * ux + y * uy;  // coordinate of the entry point along the chord, measured from the chord middle
+    const double footX = x - along * ux;   // closest to the axis point of the chord
+    const double footY = y - along * uy;
+
+    const double transversePath = L * dPerp / std::fabs(dir[2]);
+
+    // position along the unfolded chain of chords, measured from the start of the first chord
+    double s = std::min(std::max(along + h, 0.0), 2.0 * h);
+    s += transversePath;
+
+    const double numChords = std::floor(s / (2.0 * h));
+    const double sLocal = s - numChords * 2.0 * h - h; // within the last chord, measured from its middle
+
+    // rotation angle between consecutive chords (from start point to end point of a chord); = pi for meridional rays
+    const double chordRotation = std::atan2(2.0 * h * impact, impact * impact - h2);
+    const double angle = numChords * chordRotation;
+    const double cosA = std::cos(angle);
+    const double sinA = std::sin(angle);
+
+    const double qx = footX + sLocal * ux;
+    const double qy = footY + sLocal * uy;
+    pos[0] = cosA * qx - sinA * qy;
+    pos[1] = sinA * qx + cosA * qy;
+
+    dir[0] = dPerp * (cosA * ux - sinA * uy);
+    dir[1] = dPerp * (sinA * ux + cosA * uy);
+    return true;
+}
+
 #include "ageoobject.h"
 #include "amaterialhub.h"
 bool APFM_OpticalFiber::applyModel(APhotonExchangeData & photonData, int index, int /*linkedToIndex*/)
 {
     if (photonData.LocalDirection[2] == 0) return false;
+
+    // the photon has to enter the core strictly inside its radius and through an end face of the trigger object:
+    // the crossed surface is the closest one to the entry point, so a side-wall entry is closer to the wall than to the end faces
+    const double entryRadius = std::hypot(photonData.LocalPosition[0], photonData.LocalPosition[1]);
+    if (entryRadius >= _radius) return false;
+    if (_halfLength - std::fabs(photonData.LocalPosition[2]) > _radius - entryRadius) return false;
 
     //qDebug() << photonData.LocalPosition[0] << photonData.LocalPosition[1] << photonData.LocalPosition[2] ;
     //qDebug() << photonData.LocalDirection[0] << photonData.LocalDirection[1] << photonData.LocalDirection[2] ;
@@ -298,6 +361,20 @@ bool APFM_OpticalFiber::applyModel(APhotonExchangeData & photonData, int index, 
     const double absProb = 1.0 - exp( - absCoeff * photonPath);
     //qDebug() << "abs prob:" << absProb;
     if (ARandomHub::getInstance().uniform() < absProb) return false;
+
+    // exit point and direction on the output face
+    if (!transportThroughStraightFiber(_radius, Length_mm, photonData.LocalPosition, photonData.LocalDirection)) return false;
+    {
+        // safety to be inside: the exit point can be exactly on the core wall (chord end)
+        const double safeRadius = _radius - 1e-9;
+        const double exitRadius = std::hypot(photonData.LocalPosition[0], photonData.LocalPosition[1]);
+        if (exitRadius > safeRadius && exitRadius > 0)
+        {
+            const double factor = safeRadius / exitRadius;
+            photonData.LocalPosition[0] *= factor;
+            photonData.LocalPosition[1] *= factor;
+        }
+    }
 
     // teleporting
     //qDebug() << photonData.LocalPosition[2];
