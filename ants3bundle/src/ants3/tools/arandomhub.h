@@ -29,9 +29,7 @@ public:
     double negativeBinomial(double ntot, double prob);
     double gamma(double a, double b);
     long long binomialFast(long long trials, double probability);
-    // Returns false if the sample cannot fit within the nonnegative limit.
-    // Result is unchanged on failure.
-    bool poissonInt(double mean, int limit, int & result);
+    bool poissonInt(double mean, int limit, int & result); // false if the sample cannot fit within the nonnegative limit. result is unchanged on failure.
 
 private:
     TRandom2 * RandGen = nullptr;
