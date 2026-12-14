@@ -66,7 +66,7 @@ public:
     QString checkPromptCrosstalk() const;
     QString updatePromptCrosstalkRuntimeProperties();
     // Statistical models only. Includes the primaries; does not modify occupancy.
-    double applyStatisticalCrosstalk(double primaries) const;
+    bool applyStatisticalCrosstalk(double & hits) const; // updates hits on success, reports failure to AErrorHub
 
     double  ElectronicNoiseSigma = 0;
 

@@ -5,9 +5,11 @@
 #include "astatisticshub.h"
 #include "aphotonstatistics.h"
 #include "aphotonsimsettings.h"
+#include "aerrorhub.h"
 
 #include <QDebug>
-#include <stdexcept>
+#include <limits>
+#include <cmath>
 #include <string>
 
 //#include "TMath.h"
@@ -100,7 +102,7 @@ bool ALightSensorEvent::isHitsEmpty() const
     return true;
 }
 
-void ALightSensorEvent::applyPromptCrosstalk()
+bool ALightSensorEvent::applyPromptCrosstalk()
 {
     using Model = ASensorModel::ECrosstalk;
     for (int ipm = 0; ipm < numPMs; ++ipm)
@@ -109,10 +111,33 @@ void ALightSensorEvent::applyPromptCrosstalk()
         if (!model->SiPM || model->PromptCrosstalkModel == Model::None || PMhits[ipm] == 0) continue;
         if (model->PromptCrosstalkModel != Model::FourNeighbours)
         {
-            try { PMhits[ipm] = model->applyStatisticalCrosstalk(PMhits[ipm]); }
-            catch (const std::runtime_error & error)
+            if (!model->applyStatisticalCrosstalk(PMhits[ipm]))
             {
-                throw std::runtime_error("Sensor " + std::to_string(ipm) + ": " + error.what());
+                // Diagnostic context is computed only on failure.
+                const char * name = "Custom";
+                double mean = 0;
+                switch (model->PromptCrosstalkModel)
+                {
+                case Model::Linear:
+                    name = "Linear";
+                    mean = 1 / (1 - model->LinearProbability);
+                    break;
+                case Model::Borel:
+                    name = "Borel";
+                    mean = 1 / (1 + std::log1p(-model->BorelProbability));
+                    break;
+                case Model::Custom:
+                    {
+                        double weight = 0;
+                        for (const auto & entry : model->CustomMultiplicity) weight += entry.second;
+                        for (const auto & entry : model->CustomMultiplicity) mean += entry.first * (entry.second / weight);
+                        break;
+                    }
+                default: break;
+                }
+                AErrorHub::addError("Prompt crosstalk: sensor " + std::to_string(ipm) + ", model " + name +
+                    ", primaries " + std::to_string(PMhits[ipm]) + ", mean multiplicity per primary " + std::to_string(mean));
+                return false;
             }
             continue;
         }
@@ -146,19 +171,28 @@ void ALightSensorEvent::applyPromptCrosstalk()
             if (y < ny - 1) tryNeighbour(index + nx);
         }
     }
+    return true;
 }
 
-void ALightSensorEvent::convertHitsToSignals()
+bool ALightSensorEvent::convertHitsToSignals()
 {
     for (int ipm = 0; ipm < numPMs; ipm++)
     {
         const ASensorModel * model = SensorHub.sensorModelFast(ipm);
+        if (model->PhElToSignalModel == ASensorModel::Custom &&
+            !(PMhits[ipm] >= 0 && PMhits[ipm] <= std::numeric_limits<int>::max()))
+        {
+            AErrorHub::addError("Custom pulse height sampling: sensor " + std::to_string(ipm) +
+                ", hit count " + std::to_string(PMhits[ipm]) + " is outside the supported int range");
+            return false;
+        }
         const double gain = SensorHub.useSensorGains() ? SensorHub.getSensorGain(ipm) : 1.0;
         PMhits[ipm] = model->convertHitsToSignal(PMhits[ipm], gain);
 
         // not implemented in Ants3
         //PMhits[ipm] = model->simulateDigitalization(PMhits[ipm]);
     }
+    return true;
 }
 
 #ifdef USE_MERCURY

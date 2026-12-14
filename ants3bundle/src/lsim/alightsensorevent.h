@@ -26,8 +26,8 @@ public:
     bool checkSensorHit(int ipm, double time, int iWave, double x, double y, double angle, int numTransitions, int iSensorMat, double rnd);
 
     void  addDarkCounts();
-    void  applyPromptCrosstalk();
-    void  convertHitsToSignals();
+    bool  applyPromptCrosstalk();
+    bool  convertHitsToSignals();
 
     void generateHitsForLrfMode(int numPhotons, const double * position);
 

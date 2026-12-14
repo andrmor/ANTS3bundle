@@ -742,7 +742,6 @@ void ASensorWindow::updatePromptCrosstalkGui()
     {
         ui->labCrosstalkProbability->setText("Probability per neighbour:");
         ui->labCrosstalkProbability->setToolTip("Probability of triggering each available nearest neighbour independently.");
-        on_lepCrosstalkProbability_textChanged(ui->lepCrosstalkProbability->text());
     }
     else
     {
@@ -751,17 +750,27 @@ void ASensorWindow::updatePromptCrosstalkGui()
             "Probability of at least one secondary avalanche. Borel branching requires c < 1 − exp(−1)." :
             "Probability of at least one secondary avalanche in the linear cascade; c < 1.");
     }
+    on_lepCrosstalkProbability_textChanged(ui->lepCrosstalkProbability->text());
     if (!err.isEmpty()) ui->lepCrosstalkProbability->setToolTip(err);
 }
 
 void ASensorWindow::on_lepCrosstalkProbability_textChanged(const QString & text)
 {
-    if (ui->cobPromptCrosstalk->currentIndex() != static_cast<int>(ASensorModel::ECrosstalk::FourNeighbours)) return;
+    using Model = ASensorModel::ECrosstalk;
+    const Model mode = static_cast<Model>(ui->cobPromptCrosstalk->currentIndex());
+    if (mode != Model::Linear && mode != Model::Borel && mode != Model::FourNeighbours) return;
     bool ok = false;
     const double p = text.toDouble(&ok);
-    if (!ok || !ASensorModel::checkCrosstalkProbability(ASensorModel::ECrosstalk::FourNeighbours, p).isEmpty())
+    if (!ok || !ASensorModel::checkCrosstalkProbability(mode, p).isEmpty())
     {
         ui->lepCrosstalkProbability->setToolTip("");
+        return;
+    }
+    if (mode == Model::Linear || mode == Model::Borel)
+    {
+        const double mean = mode == Model::Linear ? 1 / (1 - p) : 1 / (1 + std::log1p(-p));
+        ui->lepCrosstalkProbability->setToolTip(QString("%1 — mean avalanche multiplicity per primary (including the primary)")
+                                              .arg(mean, 0, 'g', 6));
         return;
     }
     const double c = p == 1 ? 1 : -std::expm1(4 * std::log1p(-p));

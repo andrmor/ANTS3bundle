@@ -83,26 +83,37 @@ namespace
 
     int samplePoissonMultiplicity(ARandomHub & hub, double mean)
     {
-        if (!std::isfinite(mean) || mean < 0)
-            throw std::runtime_error("Invalid Poisson multiplicity mean");
-
-        // ROOT uses a Gaussian at very large means. Independent Poisson chunks
-        // retain the Poisson law and allow overflow detection before conversion.
-        constexpr double chunk = 1.0e8;
-        int total = 0;
-        while (mean > chunk)
-        {
-            const int count = checkedMultiplicity(hub.poisson(chunk));
-            if (count > std::numeric_limits<int>::max() - total)
-                throw std::runtime_error("Generated multiplicity exceeds INT_MAX");
-            total += count;
-            mean -= chunk;
-        }
-        const int count = checkedMultiplicity(hub.poisson(mean));
-        if (count > std::numeric_limits<int>::max() - total)
-            throw std::runtime_error("Generated multiplicity exceeds INT_MAX");
-        return total + count;
+        int count;
+        const char * error = hub.trySamplePoissonMultiplicity(mean, std::numeric_limits<int>::max(), count);
+        if (error) throw std::runtime_error(error);
+        return count;
     }
+}
+
+const char * ARandomHub::trySamplePoissonMultiplicity(double mean, int limit, int & result)
+{
+    if (!std::isfinite(mean) || mean < 0)
+        return "Invalid Poisson multiplicity mean";
+
+    // ROOT uses a Gaussian at very large means. Independent Poisson chunks
+    // retain the Poisson law and stop as soon as the remaining count budget is exceeded.
+    constexpr double chunk = 1.0e8;
+    int total = 0;
+    while (mean > 0)
+    {
+        const double value = poisson(mean > chunk ? chunk : mean);
+        if (!(value >= 0 && value <= limit - total))
+        {
+            if (!(value >= 0 && value <= std::numeric_limits<int>::max()))
+                return "Generated multiplicity is outside the non-negative int range";
+            return limit == std::numeric_limits<int>::max() ? "Generated multiplicity exceeds INT_MAX" : "Generated multiplicity exceeds the remaining count budget";
+        }
+        total += static_cast<int>(value);
+        if (mean <= chunk) break;
+        mean -= chunk;
+    }
+    result = total;
+    return nullptr;
 }
 
 double ARandomHub::uniformPrecise()

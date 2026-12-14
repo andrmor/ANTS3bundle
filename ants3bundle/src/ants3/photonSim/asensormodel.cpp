@@ -9,7 +9,7 @@
 #include <cmath>
 #include <complex>
 #include <limits>
-#include <stdexcept>
+#include <cstdint>
 
 #include "TMath.h"
 
@@ -524,68 +524,85 @@ QString ASensorModel::updatePromptCrosstalkRuntimeProperties()
     return "";
 }
 
-double ASensorModel::applyStatisticalCrosstalk(double primaries) const
+bool ASensorModel::applyStatisticalCrosstalk(double & hits) const
 {
-    if (!SiPM || primaries == 0 || PromptCrosstalkModel == ECrosstalk::None ||
+    if (!SiPM || hits == 0 || PromptCrosstalkModel == ECrosstalk::None ||
         PromptCrosstalkModel == ECrosstalk::FourNeighbours ||
         (PromptCrosstalkModel == ECrosstalk::Linear && LinearProbability == 0) ||
-        (PromptCrosstalkModel == ECrosstalk::Borel && BorelProbability == 0)) return primaries;
+        (PromptCrosstalkModel == ECrosstalk::Borel && BorelProbability == 0)) return true;
     if (PromptCrosstalkModel == ECrosstalk::Custom && _CrosstalkCDF.size() == 1 && _CrosstalkCDF.front().first == 1)
-        return primaries;
+        return true;
 
     constexpr int maxCount = std::numeric_limits<int>::max();
-    if (!std::isfinite(primaries) || primaries < 0 || primaries > maxCount || std::floor(primaries) != primaries)
-        throw std::runtime_error("Prompt crosstalk requires a representable nonnegative integer primary count");
-    const int initial = static_cast<int>(primaries);
-    int total = initial;
-    const auto add = [&](int count)
+    if (!(hits >= 0 && hits <= maxCount))
     {
-        if (count < 0 || count > maxCount - total)
-            throw std::runtime_error("Prompt crosstalk avalanche count exceeds INT_MAX");
-        total += count;
-    };
+        AErrorHub::addError("Prompt crosstalk primary count is outside the supported int range");
+        return false;
+    }
+    const int initial = static_cast<int>(hits);
+    int total = initial;
     ARandomHub & random = ARandomHub::getInstance();
     switch (PromptCrosstalkModel)
     {
     case ECrosstalk::Linear:
-        // Negative binomial (Gamma-Poisson mixture). Use the existing checked
-        // Poisson sampler rather than ROOT's unchecked large-mean Poisson path.
-        add(random.sampleMultiplicity(random.gamma(initial, LinearProbability / (1 - LinearProbability)), 1.0));
-        break;
+        {
+            // Negative binomial (Gamma-Poisson mixture).
+            const double mean = random.gamma(initial, LinearProbability / (1 - LinearProbability));
+            int extra;
+            const char * error = random.trySamplePoissonMultiplicity(mean, maxCount - total, extra);
+            if (error)
+            {
+                AErrorHub::addError(error);
+                return false;
+            }
+            total += extra;
+            break;
+        }
     case ECrosstalk::Borel:
         {
             const double b = -std::log1p(-BorelProbability);
             int generation = initial;
             while (generation != 0)
             {
-                generation = random.sampleMultiplicity(b * generation, 1.0);
-                add(generation);
+                const char * error = random.trySamplePoissonMultiplicity(b * generation, maxCount - total, generation);
+                if (error)
+                {
+                    AErrorHub::addError(error);
+                    return false;
+                }
+                total += generation;
             }
             break;
         }
     case ECrosstalk::Custom:
-        if (_CrosstalkCDF.empty()) throw std::runtime_error("Custom crosstalk distribution is not prepared");
-        if (_CrosstalkCDF.size() == 1)
         {
-            const int extra = _CrosstalkCDF.front().first - 1;
-            if (extra > (maxCount - total) / initial)
-                throw std::runtime_error("Prompt crosstalk avalanche count exceeds INT_MAX");
-            add(extra * initial);
-        }
-        else
-        {
-            for (int i = 0; i < initial; ++i)
+            // Each primary and each sampled multiplicity fits in int, so their
+            // sum/product fits in int64_t. Check the supported count only once.
+            std::int64_t count = 0;
+            if (_CrosstalkCDF.size() == 1)
+                count = std::int64_t(initial) * _CrosstalkCDF.front().first;
+            else
             {
-                const double target = random.uniformPrecise() * _CrosstalkCDF.back().second;
-                const auto it = std::upper_bound(_CrosstalkCDF.begin(), _CrosstalkCDF.end(), target,
-                    [](double value, const auto & entry) {return value < entry.second;});
-                add((it == _CrosstalkCDF.end() ? _CrosstalkCDF.back().first : it->first) - 1);
+                for (int i = 0; i < initial; ++i)
+                {
+                    const double target = random.uniformPrecise() * _CrosstalkCDF.back().second;
+                    const auto it = std::upper_bound(_CrosstalkCDF.begin(), _CrosstalkCDF.end(), target,
+                        [](double value, const auto & entry) {return value < entry.second;});
+                    count += (it == _CrosstalkCDF.end() ? _CrosstalkCDF.back().first : it->first);
+                }
             }
+            if (count > maxCount)
+            {
+                AErrorHub::addError("Prompt crosstalk avalanche count exceeds INT_MAX");
+                return false;
+            }
+            total = static_cast<int>(count);
+            break;
         }
-        break;
     default: break;
     }
-    return total;
+    hits = total;
+    return true;
 }
 
 QString ASensorModel::checkPhElToSignals() const
@@ -1024,8 +1041,6 @@ double ASensorModel::convertHitsToSignal(double phel, double gain) const
             signal = 0;
             if (_PHS.isReady())
             {
-                if (!std::isfinite(phel) || phel < 0 || std::floor(phel) != phel || phel > std::numeric_limits<int>::max())
-                    throw std::runtime_error("Custom pulse height sampling requires a representable nonnegative integer hit count");
                 const int num = static_cast<int>(phel);
                 for (int j = 0; j < num; j++)
                     signal += _PHS.sample(RandomHub.uniform());

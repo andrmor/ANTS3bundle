@@ -29,6 +29,8 @@ public:
     double negativeBinomial(double ntot, double prob);
     double gamma(double a, double b);
     int    sampleMultiplicity(double mean, double fanoFactor);
+    // Nonnegative limit; nullptr on success, error message otherwise. Result is unchanged on failure.
+    const char * trySamplePoissonMultiplicity(double mean, int limit, int & result);
 
 private:
     TRandom2 * RandGen = nullptr;
