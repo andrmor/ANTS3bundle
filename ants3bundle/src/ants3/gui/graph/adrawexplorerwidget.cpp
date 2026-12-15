@@ -82,20 +82,13 @@ void ADrawExplorerWidget::updateGui()
         QTreeWidgetItem * item = new QTreeWidgetItem();
         QString name = drObj.Name;
 
-        QString nameShort = name;
-        if (nameShort.size() > 15)
-        {
-            nameShort.truncate(15);
-            nameShort += "..";
-        }
-
         QString className = tObj->ClassName();
         QString opt = drObj.Options;
 
         if (className == "TPaveText") className = "TextBox";
         else if (className == "TLegend") className = "Legend";
 
-        item->setText(0, QString("%1 %2").arg(nameShort).arg(className));
+        item->setText(0, QString("%1 %2").arg(name).arg(className)); // Qt shortens the text if it does not fit
         item->setToolTip(0, QString("Name: %1\nClassName: %2\nDraw options: %3").arg(name).arg(className).arg(opt));
         item->setText(1, QString::number(i));
 
@@ -120,12 +113,6 @@ void ADrawExplorerWidget::updateGui_multidrawMode()
     {
         QTreeWidgetItem * item = new QTreeWidgetItem();
         QString name = GraphWindow.Basket->getName( rec.BasketItems[i] );
-
-        if (name.size() > 15)
-        {
-            name.truncate(15);
-            name += "..";
-        }
         name = QString("%0-%1 %2").arg(ix).arg(iy).arg(name);
 
         if (rec.XY)

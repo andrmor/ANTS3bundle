@@ -2551,6 +2551,7 @@ in basket</string>
     </property>
     <addaction name="actionSet_width"/>
     <addaction name="actionSet_height"/>
+    <addaction name="actionSet_right_bar_width"/>
     <addaction name="separator"/>
     <addaction name="actionMake_square"/>
     <addaction name="separator"/>
@@ -2689,6 +2690,11 @@ in basket</string>
   <action name="actionSet_height">
    <property name="text">
     <string>Set height</string>
+   </property>
+  </action>
+  <action name="actionSet_right_bar_width">
+   <property name="text">
+    <string>Set right bar width</string>
    </property>
   </action>
   <action name="actionMake_square">

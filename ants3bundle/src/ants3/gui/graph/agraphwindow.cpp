@@ -84,6 +84,7 @@ AGraphWindow::AGraphWindow(QWidget * parent) :
     ui->setupUi(this);
 
     setMinimumWidth(200);
+    restoreBarSettings(); // before the window geometry, which is restored later, see AGuiWindow::restoreGeomStatus()
     ui->swToolBox->setVisible(false);
     ui->swToolBox->setCurrentIndex(0);
     ui->sProjBins->setEnabled(false);
@@ -1736,6 +1737,7 @@ void AGraphWindow::changeOverlayMode(bool bOn)
     ui->menuPalette->setEnabled(!bOn);
     ui->actionToggle_Explorer_Basket->setEnabled(!bOn);
     ui->actionToggle_toolbar->setEnabled(!bOn);
+    ui->actionSet_right_bar_width->setEnabled(!bOn);
 
     if (bOn)
     {
@@ -3108,9 +3110,44 @@ void AGraphWindow::on_actionFront_triggered()
     if (v) v->FrontView();
 }
 
+#include <QSettings>
+#include <QScreen>
+#include <QSignalBlocker>
+static const int MinRightBarWidth = 161; // the same as in the ui file
+static const int MaxRightBarWidth = 2 * MinRightBarWidth;
+
+static void saveBarSetting(const QString & key, const QVariant & value)
+{
+    QSettings settings;
+    settings.beginGroup("Graph"); // the same group as used for the geometry of this window
+    settings.setValue(key, value);
+    settings.endGroup();
+}
+
+void AGraphWindow::restoreBarSettings()
+{
+    QSettings settings;
+    settings.beginGroup("Graph");
+    const bool bLeft      = settings.value("leftBarVisible",  true).toBool();
+    const bool bRight     = settings.value("rightBarVisible", true).toBool();
+    const int  rightWidth = settings.value("rightBarWidth", MinRightBarWidth).toInt();
+    settings.endGroup();
+
+    ui->fBasket->setFixedWidth( qBound(MinRightBarWidth, rightWidth, MaxRightBarWidth) );
+
+    // the saved window geometry already takes into account the hidden bars: do not trigger resize of the window
+    const QSignalBlocker blockerLeft(ui->actionToggle_toolbar);
+    const QSignalBlocker blockerRight(ui->actionToggle_Explorer_Basket);
+    ui->actionToggle_toolbar->setChecked(bLeft);
+    ui->actionToggle_Explorer_Basket->setChecked(bRight);
+    ui->fUIbox->setVisible(bLeft);
+    ui->fBasket->setVisible(bRight);
+}
+
 void AGraphWindow::on_actionToggle_toolbar_triggered(bool checked)
 {
     ui->fUIbox->setVisible(checked);
+    saveBarSetting("leftBarVisible", checked);
 }
 
 void AGraphWindow::on_actionEqualize_scale_XY_triggered()
@@ -3325,6 +3362,10 @@ void AGraphWindow::on_actionToggle_Explorer_Basket_toggled(bool arg1)
     resize(this->width() + w, this->height());
 
     ui->fBasket->setVisible(arg1);
+    saveBarSetting("rightBarVisible", arg1);
+
+    // can be triggered by a script when the window is hidden: without this the old size is restored on showing the window
+    if (!isVisible()) storeGeomStatus();
 }
 
 void AGraphWindow::switchToBasket(int index)
@@ -3373,6 +3414,30 @@ void AGraphWindow::on_actionSet_height_triggered()
     int h = height();
     guitools::inputInteger("Enter new height:", h, 200, 10000, this);
     this->resize(width(), h);
+}
+
+void AGraphWindow::on_actionSet_right_bar_width_triggered()
+{
+    const int oldBarWidth = ui->fBasket->minimumWidth(); // the bar always has fixed width
+    int newBarWidth = oldBarWidth;
+    guitools::inputInteger(QString("Enter new width of the right bar (from %1 to %2):").arg(MinRightBarWidth).arg(MaxRightBarWidth),
+                           newBarWidth, MinRightBarWidth, MaxRightBarWidth, this);
+    if (newBarWidth == oldBarWidth) return;
+
+    ui->fBasket->setFixedWidth(newBarWidth);
+    saveBarSetting("rightBarWidth", newBarWidth);
+
+    if (ui->fBasket->isHidden()) return;         // the window is resized when the bar is shown
+    if (isMaximized() || isFullScreen()) return; // the canvas is resized instead of the window
+
+    // change the window width to keep the size of the canvas, but do not let the window outgrow the screen
+    int newWidth = width() + newBarWidth - oldBarWidth;
+    if (newBarWidth > oldBarWidth)
+    {
+        const int frame = frameGeometry().width() - width();
+        newWidth = qMin( newWidth, qMax(width(), screen()->availableGeometry().width() - frame) );
+    }
+    resize(newWidth, height());
 }
 
 void AGraphWindow::on_actionMake_square_triggered()

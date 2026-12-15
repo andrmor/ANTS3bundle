@@ -189,6 +189,7 @@ private slots:
     void on_actionShow_ROOT_attribute_panel_triggered();
     void on_actionSet_width_triggered();
     void on_actionSet_height_triggered();
+    void on_actionSet_right_bar_width_triggered();
     void on_actionMake_square_triggered();
     void on_actionCreate_template_triggered();
     void on_actionApply_template_triggered();
@@ -341,6 +342,8 @@ private:
 
     void filterLegendObjects(TLegend * leg); // remove objects from the auto-built legend which should not be there
     void updateLegendSymbols(TLegend * leg); // call only for a just created auto-built legend: shows only those of line/marker/fill which are actually drawn
+
+    void restoreBarSettings(); // visibility of the left and right bars and the width of the right one
 
 signals:
     void requestLocalDrawObject(TObject *obj, QString options, bool fFocus);
