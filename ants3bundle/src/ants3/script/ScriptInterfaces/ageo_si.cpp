@@ -2261,7 +2261,7 @@ void AGeo_SI::updateGeometry(bool CheckOverlaps)
     clearGeoObjects();
 
     GeoHub.populateGeoManager(false);
-    GeoHub.ScriptUpdatedGeoManager = true;
+    //GeoHub.ScriptUpdatedGeoManager = true;
 
     if (CheckOverlaps)
     {

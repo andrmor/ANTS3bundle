@@ -1457,7 +1457,7 @@ QString AGeometryHub::exportGeometry(const QString & fileName, bool forG4ants3)
     DoScaling = false;
     UseGdmlExportMaterialNames = false;
     readFromJson(json);
-    populateGeoManager(false);
+    //populateGeoManager(false); // already in readFromJson(json);
 
     if (res == 0) return "Failed to export to file " + fileName;
 

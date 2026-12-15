@@ -290,7 +290,7 @@ void AConfig_SI::updateConfig()
     // Preserve direct modifications to configuration hubs.
     scriptHub.syncJsonFromHubs();
 
-    AGeometryHub::getInstance().ScriptUpdatedGeoManager = true;
+    //AGeometryHub::getInstance().ScriptUpdatedGeoManager = true;
 
     QString err = Config.updateConfigFromJSON(false);
 

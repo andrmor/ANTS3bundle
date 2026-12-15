@@ -556,8 +556,8 @@ void AScriptWindow::on_pbRunScript_clicked()
     ui->pbStop->setVisible(true);
     ui->pbRunScript->setVisible(false);
 
-    AGeometryHub & GeoHub = AGeometryHub::getInstance();
-    GeoHub.ScriptUpdatedGeoManager = false;
+    //AGeometryHub & GeoHub = AGeometryHub::getInstance();
+    //GeoHub.ScriptUpdatedGeoManager = false;
 
     QString err = ScriptManager->evaluate(Script);
     if (!err.isEmpty())
@@ -595,7 +595,8 @@ void AScriptWindow::on_pbRunScript_clicked()
     ui->pbStop->setVisible(false);
     ui->pbRunScript->setVisible(true);
 
-    if (GeoHub.ScriptUpdatedGeoManager) AGeometryHub::getInstance().populateGeoManager(); // added during root 6.40.02 fixes
+    //if (GeoHub.ScriptUpdatedGeoManager) AGeometryHub::getInstance().populateGeoManager(); // added during root 6.40.02 fixes
+    AGeometryHub::getInstance().notifyRootServerGeometryChanged(); //  does nothing if the server not running
 
     if (ScriptManager->isError())
     {

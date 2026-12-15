@@ -203,7 +203,7 @@ void AGeometryWindow::ShowGeometry(bool activateWindow, bool same, bool colorUpd
 #include <QThread>
 void AGeometryWindow::onRequestRedrawFromScript()
 {
-    qDebug() << "<<<>>>---- Thread id in win:" << QThread::currentThreadId();
+    //qDebug() << "<<<>>>---- Thread id in win:" << QThread::currentThreadId();
     readRasterWindowProperties();
     ShowGeometry(false);
     qApp->processEvents();
@@ -355,6 +355,7 @@ void AGeometryWindow::PostDraw()
     if (!v)
     {
         qWarning() << "There is no TView3D!";
+        setHideUpdate(false);
         return;
     }
 

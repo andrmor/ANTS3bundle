@@ -43,7 +43,7 @@ public:
     TGeoManager * GeoManager = nullptr;
     TGeoVolume  * Top        = nullptr;  // world in TGeoManager
 
-    bool          ScriptUpdatedGeoManager = false; // introduced after root 6.40.02 fixes
+    //bool          ScriptUpdatedGeoManager = false; // introduced after root 6.40.02 fixes --> fixed in main.cpp
 
     void         populateGeoManager(bool notifyRootServer = true);
     void         notifyRootServerGeometryChanged();

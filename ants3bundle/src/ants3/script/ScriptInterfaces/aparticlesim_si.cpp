@@ -87,7 +87,7 @@ void AParticleSim_SI::simulate()
 
     SimMan.simulate();
 
-    AGeometryHub::getInstance().ScriptUpdatedGeoManager = true;
+    //AGeometryHub::getInstance().ScriptUpdatedGeoManager = true;
 
     QString err = AErrorHub::getQError();
     if (!err.isEmpty()) abort(err);

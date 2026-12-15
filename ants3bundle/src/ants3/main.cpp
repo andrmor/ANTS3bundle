@@ -60,8 +60,11 @@ int main(int argc, char *argv[])
     TH1::AddDirectory(false);  //a histograms objects will not be automatically created in root directory (TDirectory); special case is in TreeView
 
     // fix for black screen when geometry is rebuilt from script
-    gEnv->SetValue("GeomPainter.Name", "root"); // needs TEnv.h
-    ROOT::EnableThreadSafety();                 // needs TROOT.h
+    gEnv->SetValue("GeomPainter.Name", "root"); // system.rootrc by default sets this to web --> cannot find gPad
+    ROOT::EnableThreadSafety();                 // prevents a related problem: ROOT can mistake the script worker for its main thread
+    // curret root code:
+    // -->if (gPad) kind = gPad->IsWeb() ? "web" : "root";       // match the current canvas
+    // -->else      kind = gEnv->GetValue("GeomPainter.Name", ""); // no canvas: use the setting
 
     qDebug() << "Init Qt application";
     std::unique_ptr<QCoreApplication> app;
