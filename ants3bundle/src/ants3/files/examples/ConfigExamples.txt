@@ -18,6 +18,7 @@
 @FanoTester.json Configuration which can be used to test effect of fano factor of the material on scintillation statistics
 @LutExtractorConfig.json Configuration for look-up table (LUT) extractor for LUT interface rule
 @LutRuleTester.json Configuration for validation of the LUT interface rule
+@SipmCrosstalkTester.json Test configuration for SiPM optical crosstalk models.
 * Gamma cameras
 ** PMT-based
 @GammaCamera37PMTs.json Gamma camera with NaI scintillator and 37 PMTs

@@ -1,0 +1,1134 @@
+{
+    "ConfigDescription": "Configuration contains 5 SiPMs with different crosstalk models. A fixed-position Flood source emits a narrow cone of light toward them.\nChange only crosstalk parameters/models, Flood Number (events) or constant photons per bomb. Run optical simulation, then run SiPMCrosstalk.js script (from JavaSript examples).",
+    "ConfigName": "SiPM crosstalk comparison",
+    "Geometry": {
+        "GeoConsts": [
+        ],
+        "WorldTree": [
+            {
+                "Container": "",
+                "Material": 0,
+                "Name": "World",
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 30,
+                    "dy": 30,
+                    "dz": 310
+                },
+                "Type": {
+                    "FixedSize": true,
+                    "Type": "World"
+                },
+                "color": 1,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "World",
+                "Name": "_#_PrototypeContainer_#_",
+                "Type": {
+                    "Type": "PrototypeCollection"
+                },
+                "fActive": true,
+                "fExpanded": true
+            },
+            {
+                "Container": "World",
+                "Material": 0,
+                "Name": "SiPM_None",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 3,
+                    "dy": 3,
+                    "dz": 0.5
+                },
+                "SpecialRole": {
+                    "SensorModel": 0,
+                    "Type": "Sensor"
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": -12,
+                "Y": 0,
+                "Z": -5,
+                "color": 1,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "World",
+                "Material": 0,
+                "Name": "SiPM_Linear",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 3,
+                    "dy": 3,
+                    "dz": 0.5
+                },
+                "SpecialRole": {
+                    "SensorModel": 1,
+                    "Type": "Sensor"
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": -6,
+                "Y": 0,
+                "Z": -5,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "World",
+                "Material": 0,
+                "Name": "SiPM_Borel",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 3,
+                    "dy": 3,
+                    "dz": 0.5
+                },
+                "SpecialRole": {
+                    "SensorModel": 2,
+                    "Type": "Sensor"
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": -5,
+                "color": 2,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "World",
+                "Material": 0,
+                "Name": "SiPM_FourNeighbours",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 3,
+                    "dy": 3,
+                    "dz": 0.5
+                },
+                "SpecialRole": {
+                    "SensorModel": 3,
+                    "Type": "Sensor"
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 6,
+                "Y": 0,
+                "Z": -5,
+                "color": 8,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "World",
+                "Material": 0,
+                "Name": "SiPM_Custom",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 3,
+                    "dy": 3,
+                    "dz": 0.5
+                },
+                "SpecialRole": {
+                    "SensorModel": 4,
+                    "Type": "Sensor"
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 12,
+                "Y": 0,
+                "Z": -5,
+                "color": 6,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            }
+        ]
+    },
+    "InterfaceRules": {
+        "MaterialRules": [
+        ],
+        "VolumeRules": [
+        ]
+    },
+    "LightResponse": {
+        "Model": ""
+    },
+    "Materials": [
+        {
+            "*Name": "Vacuum",
+            "AbsCoeff": 0,
+            "BulkAbsorptionWave": [
+            ],
+            "Comments": "",
+            "Composition": {
+                "CompositionType": "Direct",
+                "CustomComposition": {
+                    "CompositionString": "H",
+                    "Density": 1e-24,
+                    "GasProperties": {
+                        "Gas": false,
+                        "PressureUnitsInGui": "bar",
+                        "Pressure_bar": 1
+                    },
+                    "MeanExcitationEnergy_eV": 0,
+                    "Temperature": 298,
+                    "UseMeanExcitationEnergy": false
+                },
+                "Geant4Material": "",
+                "NCrystalMaterialName": ""
+            },
+            "CustomScatterMFP": 0,
+            "Dielectric": true,
+            "ElDiffusionL": 0,
+            "ElDiffusionT": 0,
+            "ElDriftVelo": 0,
+            "FanoS1": 1,
+            "IgnoreEnergyConservationInReemission": false,
+            "PhotonYield": 0,
+            "PrimScintDecay": [
+                [
+                    0,
+                    1
+                ]
+            ],
+            "PrimScintRaise": [
+                [
+                    0,
+                    1
+                ]
+            ],
+            "PrimScintSpectrum": [
+            ],
+            "RayleighMFP": 0,
+            "RayleighWave": 500,
+            "ReemissionProb": 0,
+            "ReemissionProbabilityWave": [
+            ],
+            "RefIndex": 1,
+            "RefIndexComplex": [
+                1,
+                0
+            ],
+            "RefIndexComplex_Wave": [
+            ],
+            "RefIndexImporter": {
+            },
+            "RefIndexWave": [
+            ],
+            "SecScintSpectrum": [
+            ],
+            "SecScint_PhYield": 0,
+            "SecScint_Tau": 0,
+            "Tags": [
+            ],
+            "W": 0
+        }
+    ],
+    "ParticleSim": {
+        "Events": 1,
+        "Geant4Settings": {
+            "AcolinearityFWHM": 0.55,
+            "AcolinearityModel": 0,
+            "AcolinearityVolumes": [
+            ],
+            "Commands": [
+            ],
+            "PhysicsList": "QGSP_BIC_HP",
+            "SimulateAnnihilAcolinearity": false,
+            "StepLimits": [
+            ],
+            "UseNCrystal": false,
+            "UseTSphys": false
+        },
+        "GenerationFromFile": {
+            "FileFormat": "Undefined",
+            "FileLastModified": 0,
+            "FileName": "",
+            "NumEvents": 0
+        },
+        "GenerationFromSources": {
+            "MultiplePerEvent": {
+                "Enabled": false,
+                "Mode": "Constant",
+                "Number": 1
+            },
+            "ParticleSources": [
+            ]
+        },
+        "ParticleGenerationMode": "Sources",
+        "RunSettings": {
+            "AnalyzerSettings": {
+                "Enabled": false,
+                "FileName": "ParticleAnalyzers.json"
+            },
+            "AsciiOutput": true,
+            "AsciiPrecision": 6,
+            "CalorimeterSettings": {
+                "Enabled": false,
+                "FileName": "Calorimeters.json",
+                "LogFileName": "CalorimeterLog.dat",
+                "SaveEnergyDepositionLog": false
+            },
+            "FileNameDeposition": "Deposition.dat",
+            "FileNameSaveConfig": "Config_ParticleSim.json",
+            "FileNameTrackingHistory": "TrackingData.dat",
+            "InteractionLogger": {
+                "Enabled": false,
+                "FileName": "InteractionLog.dat",
+                "Particles": [
+                ],
+                "Primary": true,
+                "Processes": [
+                ],
+                "Secondary": true,
+                "Volumes": [
+                ]
+            },
+            "MonitorSettings": {
+                "Enabled": false,
+                "FileName": "ParticleMonitors.json"
+            },
+            "OutputDirectory": "",
+            "SaveConfig": false,
+            "SaveDeposition": false,
+            "SaveDepositionIncludeScintillators": true,
+            "SaveDepositionScintVolumes": [
+            ],
+            "SaveDepositionVolumes": [
+            ],
+            "SaveParticles": {
+                "Enabled": false,
+                "FileName": "OutputParticles.dat",
+                "StopTrack": true,
+                "TimeFrom": 0,
+                "TimeTo": 10000000000,
+                "TimeWindow": false,
+                "VolumeName": ""
+            },
+            "SaveTrackingHistory": false,
+            "Seed": 0
+        }
+    },
+    "PhotonFunctional": {
+        "OverritenRecords": [
+        ]
+    },
+    "PhotonSim": {
+        "Deposition": {
+            "FileFormat": "Undefined",
+            "FileName": "",
+            "LastModified": 0,
+            "NumEvents": 0
+        },
+        "Optimization": {
+            "LRF": {
+                "PhotoElectrons": 1,
+                "PhotonsPerNode": 20000
+            },
+            "MaxPhotonTransitions": 500,
+            "TracingMode": "Normal"
+        },
+        "PhGenOverrides": {
+            "Direction": {
+                "ConeAngle": 3,
+                "DirectionMode": "Cone",
+                "DirectionVector": [
+                    0,
+                    0,
+                    -1
+                ]
+            },
+            "Time": {
+                "DecayTime": 0,
+                "Enabled": true
+            },
+            "Wave": {
+                "Enabled": false,
+                "FixedWavelength": 550
+            }
+        },
+        "PhotonBombs": {
+            "Advanced": {
+                "SkipBombs": {
+                    "EnableOnlyMat": false,
+                    "EnableOnlyVol": false,
+                    "Material": "",
+                    "MaxNodeAttempts": 1000,
+                    "Volume": ""
+                }
+            },
+            "File": {
+                "FileFormat": "Undefined",
+                "FileName": "",
+                "LastModified": 0,
+                "NumEvents": 0
+            },
+            "Flood": {
+                "Axis": "Z",
+                "CenterX": 0,
+                "CenterXStr": "",
+                "CenterY": 0,
+                "CenterYStr": "",
+                "CenterZ": 295.5,
+                "CenterZStr": "",
+                "InnerDiameter": 0,
+                "InnerDiameterStr": "",
+                "Length": 0,
+                "LengthStr": "",
+                "Number": 10000,
+                "OuterDiameter": 300,
+                "OuterDiameterStr": "",
+                "ProfileAxial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileSphereRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileX": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileY": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileZ": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "Shape": "box",
+                "SizeX": 0,
+                "SizeXStr": "",
+                "SizeY": 0,
+                "SizeYStr": "",
+                "SizeZ": 0,
+                "SizeZStr": "",
+                "SphereInnerDiameter": 0,
+                "SphereInnerDiameterStr": "",
+                "SphereOuterDiameter": 300,
+                "SphereOuterDiameterStr": ""
+            },
+            "GenerationMode": "flood",
+            "Grid": {
+                "AxesData": [
+                    {
+                        "BiDirect": false,
+                        "Enabled": true,
+                        "Nodes": 10,
+                        "dX": 10,
+                        "dXStr": "",
+                        "dY": 0,
+                        "dYStr": "",
+                        "dZ": 0,
+                        "dZStr": ""
+                    },
+                    {
+                        "BiDirect": false,
+                        "Enabled": false,
+                        "Nodes": 10,
+                        "dX": 0,
+                        "dXStr": "",
+                        "dY": 10,
+                        "dYStr": "",
+                        "dZ": 0,
+                        "dZStr": ""
+                    },
+                    {
+                        "BiDirect": false,
+                        "Enabled": false,
+                        "Nodes": 10,
+                        "dX": 0,
+                        "dXStr": "",
+                        "dY": 0,
+                        "dYStr": "",
+                        "dZ": 10,
+                        "dZStr": ""
+                    }
+                ],
+                "ScanX0": 0,
+                "ScanX0Str": "",
+                "ScanY0": 0,
+                "ScanY0Str": "",
+                "ScanZ0": 0,
+                "ScanZ0Str": ""
+            },
+            "PhotonsPerBomb": {
+                "CustomDist": [
+                ],
+                "FixedNumber": 2200,
+                "Mode": "constant",
+                "NormalMean": 100,
+                "NormalSigma": 10,
+                "PoissonMean": 10,
+                "UniformMax": 12,
+                "UniformMin": 10
+            },
+            "Single": {
+                "Position": [
+                    0,
+                    0,
+                    0
+                ],
+                "PositionStr": [
+                    "",
+                    "",
+                    ""
+                ]
+            }
+        },
+        "PhotonFile": {
+            "FileFormat": "Undefined",
+            "FileName": "",
+            "LastModified": 0,
+            "NumEvents": 0
+        },
+        "Run": {
+            "BinaryFormat": false,
+            "FileNameConfig": "Config_OpticalSim.json",
+            "FileNameMonitorLog": "PhotonMonitorLog.dat",
+            "FileNameMonitors": "PhotonMonitors.json",
+            "FileNamePhotonBombs": "PhotonBombs.txt",
+            "FileNameReceipt": "DummyReceipt.txt",
+            "FileNameSensorLog": "SensorLog.dat",
+            "FileNameSensorSignals": "SensorSignals.txt",
+            "FileNameStatistics": "PhotonStatistics.json",
+            "FileNameTracks": "PhotonTracks.txt",
+            "MaxTracks": 1000,
+            "OutputDirectory": "",
+            "PhotonLog": {
+                "Enabled": false,
+                "FileName": "PhotonLog.txt",
+                "MaxNumber": 1000,
+                "MustInclude_Processes": [
+                ],
+                "MustInclude_Volumes": [
+                ],
+                "MustNotInclude_Processes": [
+                ],
+                "MustNotInclude_Volumes": [
+                ]
+            },
+            "SaveConfig": true,
+            "SaveMonitorLog": false,
+            "SaveMonitors": false,
+            "SavePhotonBombs": false,
+            "SaveSensorLog": false,
+            "SaveSensorSignals": true,
+            "SaveStatistics": true,
+            "SaveTracks": false,
+            "Seed": 0,
+            "SensorLogAngle": false,
+            "SensorLogTime": true,
+            "SensorLogWave": false,
+            "SensorLogXY": false,
+            "UpperTimeLimit": 100
+        },
+        "Scintillation": {
+            "Primary": true,
+            "Secondary": false
+        },
+        "SimulationType": "bomb",
+        "WaveResolved": {
+            "Enabled": false,
+            "From": 200,
+            "Step": 5,
+            "To": 800
+        }
+    },
+    "Sensors": {
+        "CustomModelAssignment": {
+            "Enabled": false,
+            "ModelAssignment": [
+            ]
+        },
+        "Models": [
+            {
+                "AngularResponse": {
+                    "Angular_Wavelength": 600,
+                    "Data": [
+                    ]
+                },
+                "AreaResponse": {
+                    "Data": [
+                    ],
+                    "StepX": 1,
+                    "StepY": 1
+                },
+                "DarkCountRate": 0,
+                "IntegrationTime": 1e-06,
+                "Name": "None",
+                "PDE": {
+                    "Effective": 1,
+                    "PDE_model": 0,
+                    "Spectral": [
+                    ]
+                },
+                "PhElToSignals": {
+                    "AverageSignalPerPhEl": 1,
+                    "GammaShape": 2,
+                    "Model": "Constant",
+                    "NormalSigma": 0,
+                    "SinglePhElPHS": [
+                    ]
+                },
+                "PreampSigma": 0,
+                "PromptCrosstalk": {
+                    "BorelProbability": 0,
+                    "CustomMultiplicity": [
+                    ],
+                    "FourNeighboursProbability": 0,
+                    "LinearProbability": 0,
+                    "Model": "None"
+                },
+                "SiPM": {
+                    "PixelSizeX": 0.06,
+                    "PixelSizeY": 0.06,
+                    "PixelSpacingX": 0,
+                    "PixelSpacingY": 0,
+                    "PixelsX": 100,
+                    "PixelsY": 100,
+                    "isSiPM": true
+                }
+            },
+            {
+                "AngularResponse": {
+                    "Angular_Wavelength": 600,
+                    "Data": [
+                    ]
+                },
+                "AreaResponse": {
+                    "Data": [
+                    ],
+                    "StepX": 1,
+                    "StepY": 1
+                },
+                "DarkCountRate": 0,
+                "IntegrationTime": 1e-06,
+                "Name": "Linear",
+                "PDE": {
+                    "Effective": 1,
+                    "PDE_model": 0,
+                    "Spectral": [
+                    ]
+                },
+                "PhElToSignals": {
+                    "AverageSignalPerPhEl": 1,
+                    "GammaShape": 2,
+                    "Model": "Constant",
+                    "NormalSigma": 0,
+                    "SinglePhElPHS": [
+                    ]
+                },
+                "PreampSigma": 0,
+                "PromptCrosstalk": {
+                    "BorelProbability": 0,
+                    "CustomMultiplicity": [
+                    ],
+                    "FourNeighboursProbability": 0,
+                    "LinearProbability": 0.3,
+                    "Model": "Linear"
+                },
+                "SiPM": {
+                    "PixelSizeX": 0.06,
+                    "PixelSizeY": 0.06,
+                    "PixelSpacingX": 0,
+                    "PixelSpacingY": 0,
+                    "PixelsX": 100,
+                    "PixelsY": 100,
+                    "isSiPM": true
+                }
+            },
+            {
+                "AngularResponse": {
+                    "Angular_Wavelength": 600,
+                    "Data": [
+                    ]
+                },
+                "AreaResponse": {
+                    "Data": [
+                    ],
+                    "StepX": 1,
+                    "StepY": 1
+                },
+                "DarkCountRate": 0,
+                "IntegrationTime": 1e-06,
+                "Name": "Borel",
+                "PDE": {
+                    "Effective": 1,
+                    "PDE_model": 0,
+                    "Spectral": [
+                    ]
+                },
+                "PhElToSignals": {
+                    "AverageSignalPerPhEl": 1,
+                    "GammaShape": 2,
+                    "Model": "Constant",
+                    "NormalSigma": 0,
+                    "SinglePhElPHS": [
+                    ]
+                },
+                "PreampSigma": 0,
+                "PromptCrosstalk": {
+                    "BorelProbability": 0.3,
+                    "CustomMultiplicity": [
+                    ],
+                    "FourNeighboursProbability": 0,
+                    "LinearProbability": 0,
+                    "Model": "Borel"
+                },
+                "SiPM": {
+                    "PixelSizeX": 0.06,
+                    "PixelSizeY": 0.06,
+                    "PixelSpacingX": 0,
+                    "PixelSpacingY": 0,
+                    "PixelsX": 100,
+                    "PixelsY": 100,
+                    "isSiPM": true
+                }
+            },
+            {
+                "AngularResponse": {
+                    "Angular_Wavelength": 600,
+                    "Data": [
+                    ]
+                },
+                "AreaResponse": {
+                    "Data": [
+                    ],
+                    "StepX": 1,
+                    "StepY": 1
+                },
+                "DarkCountRate": 0,
+                "IntegrationTime": 1e-06,
+                "Name": "FourNeighbours",
+                "PDE": {
+                    "Effective": 1,
+                    "PDE_model": 0,
+                    "Spectral": [
+                    ]
+                },
+                "PhElToSignals": {
+                    "AverageSignalPerPhEl": 1,
+                    "GammaShape": 2,
+                    "Model": "Constant",
+                    "NormalSigma": 0,
+                    "SinglePhElPHS": [
+                    ]
+                },
+                "PreampSigma": 0,
+                "PromptCrosstalk": {
+                    "BorelProbability": 0,
+                    "CustomMultiplicity": [
+                    ],
+                    "FourNeighboursProbability": 0.08530878077130555,
+                    "LinearProbability": 0,
+                    "Model": "FourNeighbours"
+                },
+                "SiPM": {
+                    "PixelSizeX": 0.06,
+                    "PixelSizeY": 0.06,
+                    "PixelSpacingX": 0,
+                    "PixelSpacingY": 0,
+                    "PixelsX": 100,
+                    "PixelsY": 100,
+                    "isSiPM": true
+                }
+            },
+            {
+                "AngularResponse": {
+                    "Angular_Wavelength": 600,
+                    "Data": [
+                    ]
+                },
+                "AreaResponse": {
+                    "Data": [
+                    ],
+                    "StepX": 1,
+                    "StepY": 1
+                },
+                "DarkCountRate": 0,
+                "IntegrationTime": 1e-06,
+                "Name": "Custom",
+                "PDE": {
+                    "Effective": 1,
+                    "PDE_model": 0,
+                    "Spectral": [
+                    ]
+                },
+                "PhElToSignals": {
+                    "AverageSignalPerPhEl": 1,
+                    "GammaShape": 2,
+                    "Model": "Constant",
+                    "NormalSigma": 0,
+                    "SinglePhElPHS": [
+                    ]
+                },
+                "PreampSigma": 0,
+                "PromptCrosstalk": {
+                    "BorelProbability": 0,
+                    "CustomMultiplicity": [
+                        [
+                            1,
+                            0.7
+                        ],
+                        [
+                            2,
+                            0.2
+                        ],
+                        [
+                            3,
+                            0.07
+                        ],
+                        [
+                            5,
+                            0.03
+                        ]
+                    ],
+                    "FourNeighboursProbability": 0,
+                    "LinearProbability": 0,
+                    "Model": "Custom"
+                },
+                "SiPM": {
+                    "PixelSizeX": 0.06,
+                    "PixelSizeY": 0.06,
+                    "PixelSpacingX": 0,
+                    "PixelSpacingY": 0,
+                    "PixelsX": 100,
+                    "PixelsY": 100,
+                    "isSiPM": true
+                }
+            }
+        ],
+        "SensorGains": {
+            "Enabled": false,
+            "Gains": [
+            ]
+        }
+    },
+    "gui": {
+        "GeometryWindow": {
+            "GeoMarkProps": {
+                "PropertiesByType": [
+                    {
+                        "Properties": [
+                            2,
+                            1.5,
+                            860,
+                            1
+                        ],
+                        "Type": "PointOfOrigin"
+                    },
+                    {
+                        "Properties": [
+                            2,
+                            2,
+                            2,
+                            1
+                        ],
+                        "Type": "PosReconstructed"
+                    },
+                    {
+                        "Properties": [
+                            5,
+                            2,
+                            860,
+                            1
+                        ],
+                        "Type": "PosTrue"
+                    },
+                    {
+                        "Properties": [
+                            3,
+                            3,
+                            51,
+                            1
+                        ],
+                        "Type": "PrimarySource"
+                    },
+                    {
+                        "Properties": [
+                            1,
+                            2,
+                            1,
+                            1
+                        ],
+                        "Type": "Undefined"
+                    }
+                ],
+                "SizeMultiplier": 1
+            },
+            "GeoWriter": {
+                "SizeForAnalyzers": 10,
+                "SizeForCalorimeters": 10,
+                "SizeForMonitors": 10,
+                "SizeForPhotFuncts": 10,
+                "SizeForScints": 10,
+                "SizeForSensors": 10
+            },
+            "LimitVisibility": {
+                "Enabled": false,
+                "Level": 3
+            },
+            "ZoomLevel": 0
+        },
+        "ParticleSimWindow": {
+            "Analyser": {
+                "Statistics": {
+                    "AveragePerBins": false,
+                    "BinsX": 100,
+                    "BinsY": 100,
+                    "BulkOrTransition": 0,
+                    "Cuts": "",
+                    "EnableLimitToCreated": false,
+                    "EnableLimitToEscaping": false,
+                    "EnableLimitToIndex": false,
+                    "EnableLimitToIndexFrom": false,
+                    "EnableLimitToIndexTo": false,
+                    "EnableLimitToMat": false,
+                    "EnableLimitToMatFrom": false,
+                    "EnableLimitToMatTo": false,
+                    "EnableLimitToParticle": false,
+                    "EnableLimitToVolume": false,
+                    "EnableLimitToVolumeFrom": false,
+                    "EnableLimitToVolumeTo": false,
+                    "EnableWhat2": false,
+                    "EnableWhat3": false,
+                    "EventsPerThread": "1",
+                    "FromX": "0",
+                    "FromY": "0",
+                    "HadronicTarget": "",
+                    "LimitParticle": "",
+                    "LimitTime": false,
+                    "LimitToFirstInteractionOfPrimary": false,
+                    "LimitToHadronic": false,
+                    "LimitToIndex": 0,
+                    "LimitToIndexFrom": 0,
+                    "LimitToIndexTo": 0,
+                    "LimitToMat": 0,
+                    "LimitToMatFrom": 0,
+                    "LimitToMatTo": 0,
+                    "LimitToVolume": "",
+                    "LimitToVolumeFrom": "",
+                    "LimitToVolumeTo": "",
+                    "OnlyPrimary": false,
+                    "OnlySecondary": false,
+                    "RequestWhat": 0,
+                    "RequestWhatPlus": -1,
+                    "RequestWhatVsTime": false,
+                    "Threads": 0,
+                    "TimeFrom": "0",
+                    "TimeTo": "1e99",
+                    "ToX": "0",
+                    "ToY": "0",
+                    "What1": "Energy * 1e-3",
+                    "What2": "",
+                    "What3": ""
+                }
+            },
+            "AutoLoadAllResults": true,
+            "ParticleTrackAttributes": {
+                "CustomAttribtes": [
+                    [
+                        "e+",
+                        {
+                            "color": 6,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "e-",
+                        {
+                            "color": 9,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "gamma",
+                        {
+                            "color": 1,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "neutron",
+                        {
+                            "color": 3,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "proton",
+                        {
+                            "color": 2,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ]
+                ],
+                "DefaultAttributes": {
+                    "color": 15,
+                    "style": 1,
+                    "width": 2
+                }
+            },
+            "Seed": {
+                "FixedSeed": 1000,
+                "Random": true
+            }
+        },
+        "PhotonSimWindow": {
+            "AutoLoadAllResults": true,
+            "FloodTester": {
+            },
+            "PhotonTrackAttributes": {
+                "HitSensorPhotonTracks": {
+                    "color": 2,
+                    "style": 1,
+                    "width": 1
+                },
+                "PrimaryPhotonTracks": {
+                    "color": 7,
+                    "style": 1,
+                    "width": 1
+                },
+                "SecondaryPhotonTracks": {
+                    "color": 6,
+                    "style": 1,
+                    "width": 1
+                },
+                "UseHitSensorAttributes": true
+            },
+            "Seed": {
+                "FixedSeed": 1234567,
+                "Random": true
+            },
+            "SensorGroups": {
+                "AllEnabled": true,
+                "G1": "0-5,7",
+                "G1Enabled": false,
+                "G2": "",
+                "G2Enabled": false,
+                "G3": "",
+                "G3Enabled": false
+            },
+            "SensorTable": {
+                "ColumnNumber": 1,
+                "HideIndex": false,
+                "Swap": false
+            }
+        }
+    }
+}

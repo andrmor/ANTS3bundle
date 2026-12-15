@@ -185,10 +185,19 @@ Test for two options of the PDE model with defined anular dependence of the resp
 #file
 ComputeLUT.txt
 #tags
-LUT:Photon simulation:Monitor:MOnitor log
+LUT:Photon simulation:Monitor:Monitor log
 #info
 Run a series of photon simulations and computes the look-aup table (LUT) for the optical interface
 #end
+
+#file
+SiPMCrosstalk.js
+#tags
+SiPM:Photon simulation:Crosstalk
+#info
+Test optical crosstalk models for SiPM sensors and compare results with the theoretical expectations
+#end
+
 
 
 
