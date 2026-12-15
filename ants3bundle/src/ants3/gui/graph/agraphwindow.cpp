@@ -1399,7 +1399,6 @@ static bool addVisibleSymbols(TObject * obj, QString opt, bool & line, bool & ma
     // The logic below follows THistPainter::MakeChopt(): the order of the checks is important
     const bool bDefault = opt.isEmpty() && !bHist;
     const bool bErrors  = opt.contains('E') || (hist && !bHist && hist->GetSumw2N() > 0); // with Sumw2, errors are drawn by default
-    const bool bStar    = opt.contains('*'); // unlike 'P', it is added to the histogram outline and does not replace it
 
     enum {None, Replaced, Outline, ForcedOutline} mode = None;
     if      (bHist)                                        mode = ForcedOutline;
@@ -1415,14 +1414,6 @@ static bool addVisibleSymbols(TObject * obj, QString opt, bool & line, bool & ma
     if (bErrors || (bBody && bPoints))    mark = true;
     const TAttFill * fillAtt = dynamic_cast<TAttFill*>(obj);
     if (bContour && fillAtt && fillAtt->GetFillColor() != 0 && fillAtt->GetFillStyle() != 0) fill = true;
-
-    // With '*' ROOT draws stars ignoring the marker style of the histogram, while the legend always uses that style.
-    // For graphs TGraph::Draw() sets the style to star, here do the same
-    if (bStar && bBody && !bErrors)
-    {
-        TAttMarker * markAtt = dynamic_cast<TAttMarker*>(obj);
-        if (markAtt) markAtt->SetMarkerStyle(3);
-    }
     return true;
 }
 
@@ -3420,7 +3411,7 @@ void AGraphWindow::on_actionSet_right_bar_width_triggered()
 {
     const int oldBarWidth = ui->fBasket->minimumWidth(); // the bar always has fixed width
     int newBarWidth = oldBarWidth;
-    guitools::inputInteger(QString("Enter new width of the right bar (from %1 to %2):").arg(MinRightBarWidth).arg(MaxRightBarWidth),
+    guitools::inputInteger(QString("Enter new width of Explorer+Basket (from %1 to %2):").arg(MinRightBarWidth).arg(MaxRightBarWidth),
                            newBarWidth, MinRightBarWidth, MaxRightBarWidth, this);
     if (newBarWidth == oldBarWidth) return;
 

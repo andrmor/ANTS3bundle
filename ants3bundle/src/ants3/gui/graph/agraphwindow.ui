@@ -2533,17 +2533,16 @@ in basket</string>
     <property name="title">
      <string>View</string>
     </property>
-    <addaction name="separator"/>
-    <addaction name="actionShow_first_drawn_object_context_menu"/>
-    <addaction name="actionShow_ROOT_attribute_panel"/>
-    <addaction name="separator"/>
     <addaction name="actionToggle_toolbar"/>
     <addaction name="actionToggle_Explorer_Basket"/>
+    <addaction name="actionSet_right_bar_width"/>
     <addaction name="separator"/>
     <addaction name="actionTop"/>
     <addaction name="actionSide"/>
     <addaction name="actionFront"/>
     <addaction name="separator"/>
+    <addaction name="actionShow_first_drawn_object_context_menu"/>
+    <addaction name="actionShow_ROOT_attribute_panel"/>
    </widget>
    <widget class="QMenu" name="menuSize">
     <property name="title">
@@ -2551,7 +2550,6 @@ in basket</string>
     </property>
     <addaction name="actionSet_width"/>
     <addaction name="actionSet_height"/>
-    <addaction name="actionSet_right_bar_width"/>
     <addaction name="separator"/>
     <addaction name="actionMake_square"/>
     <addaction name="separator"/>
@@ -2637,17 +2635,17 @@ in basket</string>
   </action>
   <action name="actionTop">
    <property name="text">
-    <string>Top</string>
+    <string>3D view: top</string>
    </property>
   </action>
   <action name="actionSide">
    <property name="text">
-    <string>Side</string>
+    <string>3D view: side</string>
    </property>
   </action>
   <action name="actionFront">
    <property name="text">
-    <string>Front</string>
+    <string>3D view: front</string>
    </property>
   </action>
   <action name="actionToggle_toolbar">
@@ -2694,7 +2692,7 @@ in basket</string>
   </action>
   <action name="actionSet_right_bar_width">
    <property name="text">
-    <string>Set right bar width</string>
+    <string>Set Explorer+Basket width...</string>
    </property>
   </action>
   <action name="actionMake_square">
