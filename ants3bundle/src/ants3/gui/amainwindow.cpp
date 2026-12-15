@@ -621,6 +621,7 @@ void AMainWindow::connectSignalSlotsForGeoWin()
     connect(ScrHub, &AScriptHub::requestClearMarkers, GeoWin, &AGeometryWindow::onRequestClearMarkersFromScript, Qt::QueuedConnection);
     connect(ScrHub, &AScriptHub::requestAddMarkers,   GeoWin, &AGeometryWindow::onRequestAddMarkersFromScript,   Qt::QueuedConnection);
     connect(ScrHub, &AScriptHub::requestAddTrack,     GeoWin, &AGeometryWindow::onRequestAddTrackFromScript,     Qt::QueuedConnection);
+    connect(ScrHub, &AScriptHub::requestSaveImage,    GeoWin, &AGeometryWindow::onRequestSaveImageFromScript, Qt::QueuedConnection);
     // and back
     connect(GeoWin, &AGeometryWindow::taskRequestedFromScriptCompleted, ScrHub, &AScriptHub::onGuiReportTaskCompleted, Qt::DirectConnection);
 }
