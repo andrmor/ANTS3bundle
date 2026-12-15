@@ -1381,7 +1381,9 @@ static bool addVisibleSymbols(TObject * obj, QString opt, bool & line, bool & ma
         if (!knownOptions.contains(ch)) return false;
 
     const bool bPolyline = opt.contains('L') || opt.contains('C');
-    const bool bPoints   = opt.contains('P') || opt.contains('*');
+    // '*' is ignored for histograms: ROOT draws stars on top of the outline without changing the marker style of the histogram,
+    // so the legend would show a wrong marker. For graphs TGraph::Draw() sets the marker style to star
+    const bool bPoints   = opt.contains('P') || (graph && opt.contains('*'));
 
     if (graph)
     {
@@ -1393,16 +1395,33 @@ static bool addVisibleSymbols(TObject * obj, QString opt, bool & line, bool & ma
     }
 
     // Histograms, and also functions: ROOT paints TF1 using a histogram, the default option is "LF"
+    // The logic below follows THistPainter::MakeChopt(): the order of the checks is important
     const bool bDefault = opt.isEmpty() && !bHist;
     const bool bErrors  = opt.contains('E') || (hist && !bHist && hist->GetSumw2N() > 0); // with Sumw2, errors are drawn by default
-    const bool bSteps   = opt.contains('H') ||
-                          ( (bHist || opt.contains("][") || (bDefault && !bErrors)) && !bPolyline && !bPoints );
-    const bool bContour = bSteps || (!bErrors && (bPolyline || (func && bDefault)));
+    const bool bStar    = opt.contains('*'); // unlike 'P', it is added to the histogram outline and does not replace it
 
-    if (bContour || bErrors) line = true;
-    if (bPoints  || bErrors) mark = true;
+    enum {None, Replaced, Outline, ForcedOutline} mode = None;
+    if      (bHist)                                        mode = ForcedOutline;
+    else if (bDefault)                                     mode = (func ? Replaced : Outline);
+    if (opt.contains("]["))                                mode = Outline;
+    if (bPolyline || opt.contains('P'))                    mode = Replaced;
+    if (opt.contains('H'))                                 mode = ForcedOutline;
+
+    const bool bBody    = (bErrors ? mode == ForcedOutline : mode != None); // false -> only the error bars with markers are drawn
+    const bool bContour = bBody && (mode != Replaced || bPolyline || (func && bDefault));
+
+    if (bContour || bErrors)              line = true;
+    if (bErrors || (bBody && bPoints))    mark = true;
     const TAttFill * fillAtt = dynamic_cast<TAttFill*>(obj);
     if (bContour && fillAtt && fillAtt->GetFillColor() != 0 && fillAtt->GetFillStyle() != 0) fill = true;
+
+    // With '*' ROOT draws stars ignoring the marker style of the histogram, while the legend always uses that style.
+    // For graphs TGraph::Draw() sets the style to star, here do the same
+    if (bStar && bBody && !bErrors)
+    {
+        TAttMarker * markAtt = dynamic_cast<TAttMarker*>(obj);
+        if (markAtt) markAtt->SetMarkerStyle(3);
+    }
     return true;
 }
 
