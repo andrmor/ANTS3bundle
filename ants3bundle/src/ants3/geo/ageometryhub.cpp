@@ -1456,7 +1456,9 @@ QString AGeometryHub::exportGeometry(const QString & fileName, bool forG4ants3)
 
     DoScaling = false;
     UseGdmlExportMaterialNames = false;
-    readFromJson(json);
+    AErrorHub::clear(); // an old error would make readFromJson() stop after clearWorld()
+    const QString restoreErr = readFromJson(json);
+    if (!restoreErr.isEmpty()) return "Failed to restore geometry after export: " + restoreErr;
     //populateGeoManager(false); // already in readFromJson(json);
 
     if (res == 0) return "Failed to export to file " + fileName;

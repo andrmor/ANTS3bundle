@@ -186,7 +186,7 @@ AMainWindow::AMainWindow() :
     updateAllGuiFromConfig(); //updateGui();
     ScriptHub->finalizeInit();
 
-    onRebuildGeometryRequested(); // !!!*** CHECK --> possibly obsolete
+    //onRebuildGeometryRequested(); // !!!*** CHECK --> possibly obsolete
 
     qDebug() << "GUI inits completed";
 }

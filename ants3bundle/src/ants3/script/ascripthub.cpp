@@ -196,7 +196,7 @@ void AScriptHub::prepareToWait()
 #include <QThread>
 void AScriptHub::waitForGuiCallFinished(EScriptLanguage lang)
 {
-    while (WaitingForTaskCompleted)
+    while (WaitingForTaskCompleted && !isAborted(lang))
     {
         processEvents(lang);
         QThread::usleep(100);

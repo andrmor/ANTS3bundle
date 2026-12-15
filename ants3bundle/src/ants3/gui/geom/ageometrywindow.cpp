@@ -1033,6 +1033,7 @@ void AGeometryWindow::onRasterWindowChange()
 
 void AGeometryWindow::readRasterWindowProperties()
 {
+    if (UseJSRoot) return; // no RasterWindow in this mode
     fRecallWindow = true;
     RasterWindow->ViewParameters.read(RasterWindow->fCanvas);
 }
