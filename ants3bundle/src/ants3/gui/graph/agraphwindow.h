@@ -340,6 +340,7 @@ private:
     QString performScriptBasketOperation(int operation, const QString & name, const QString & parentGroup);
 
     void filterLegendObjects(TLegend * leg); // remove objects from the auto-built legend which should not be there
+    void updateLegendSymbols(TLegend * leg); // call only for a just created auto-built legend: shows only those of line/marker/fill which are actually drawn
 
 signals:
     void requestLocalDrawObject(TObject *obj, QString options, bool fFocus);

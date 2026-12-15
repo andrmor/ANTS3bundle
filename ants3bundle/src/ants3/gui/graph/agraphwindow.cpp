@@ -1356,6 +1356,89 @@ void AGraphWindow::filterLegendObjects(TLegend * leg)
     }
 }
 
+#include <QRegularExpression>
+// Finds which symbols (line, marker, fill) are visible when a 1D object is drawn with the given ROOT draw option.
+// The flags are only switched on, so the function can be called repeatedly if the object is drawn several times.
+// Returns false if the object type or the draw option is not covered
+static bool addVisibleSymbols(TObject * obj, QString opt, bool & line, bool & mark, bool & fill)
+{
+    TGraph * graph = dynamic_cast<TGraph*>(obj);
+    TH1    * hist  = dynamic_cast<TH1*>(obj);
+    TF1    * func  = dynamic_cast<TF1*>(obj);
+    if (!graph && !hist && !func)                  return false;
+    if (hist && hist->GetDimension() != 1)         return false;
+    if (func && func->InheritsFrom(TF2::Class()))  return false; // also covers TF3
+
+    opt = opt.toUpper();
+    const bool bNoGraphErrors = opt.contains('X');
+    // these contain letters which can be confused with the options defining the symbols
+    opt.remove(QRegularExpression("SAMES?0?|P[LMF]C|[XY]\\+|\\s"));
+    const bool bHist = !graph && opt.contains("HIST");
+    if (bHist) opt.remove("HIST");
+
+    const QString knownOptions = (graph ? "ALCP*FEIXZ0>|[]" : "AHLCP*FEX01[]");
+    for (const QChar & ch : opt)
+        if (!knownOptions.contains(ch)) return false;
+
+    const bool bPolyline = opt.contains('L') || opt.contains('C');
+    const bool bPoints   = opt.contains('P') || opt.contains('*');
+
+    if (graph)
+    {
+        const bool bErrors = !bNoGraphErrors && (graph->GetEY() || graph->GetEYlow()); // error bars use line attributes
+        if (bPolyline || bErrors || opt.isEmpty()) line = true;
+        if (bPoints)                               mark = true;
+        if (opt.contains('F'))                     fill = true;
+        return true;
+    }
+
+    // Histograms, and also functions: ROOT paints TF1 using a histogram, the default option is "LF"
+    const bool bDefault = opt.isEmpty() && !bHist;
+    const bool bErrors  = opt.contains('E') || (hist && !bHist && hist->GetSumw2N() > 0); // with Sumw2, errors are drawn by default
+    const bool bSteps   = opt.contains('H') ||
+                          ( (bHist || opt.contains("][") || (bDefault && !bErrors)) && !bPolyline && !bPoints );
+    const bool bContour = bSteps || (!bErrors && (bPolyline || (func && bDefault)));
+
+    if (bContour || bErrors) line = true;
+    if (bPoints  || bErrors) mark = true;
+    const TAttFill * fillAtt = dynamic_cast<TAttFill*>(obj);
+    if (bContour && fillAtt && fillAtt->GetFillColor() != 0 && fillAtt->GetFillStyle() != 0) fill = true;
+    return true;
+}
+
+void AGraphWindow::updateLegendSymbols(TLegend * leg)
+{
+    if (!leg) return;
+
+    TList * drawn   = RasterWindow->fCanvas->GetListOfPrimitives();
+    TList * entries = leg->GetListOfPrimitives();
+    if (!drawn || !entries) return;
+
+    for (int i = 0; i < entries->GetSize(); i++)
+    {
+        TLegendEntry * en = static_cast<TLegendEntry*>(entries->At(i));
+        TObject * obj = en->GetObject();
+        if (!obj) continue;
+
+        bool bKnown = false;
+        bool line = false, mark = false, fill = false;
+        // the same object can be drawn more than once with different options
+        for (TObjLink * link = drawn->FirstLink(); link; link = link->Next())
+        {
+            if (link->GetObject() != obj) continue;
+            bKnown = addVisibleSymbols(obj, link->GetOption(), line, mark, fill);
+            if (!bKnown) break;
+        }
+        if (!bKnown || (!line && !mark && !fill)) continue; // keep the symbols selected by ROOT
+
+        QString symbols;
+        if (line) symbols += 'l';
+        if (mark) symbols += 'p';
+        if (fill) symbols += 'f';
+        en->SetOption(symbols.toLatin1().data());
+    }
+}
+
 void AGraphWindow::onScriptDrawRequest(TObject * obj, QString options, bool fFocus)
 {
     DrawFinished = 1;
@@ -2082,6 +2165,7 @@ void AGraphWindow::drawLegend(double x1, double y1, double x2, double y2, QStrin
 {
     TLegend * leg = RasterWindow->fCanvas->BuildLegend(x1, y1, x2, y2, title.toLatin1());
     filterLegendObjects(leg);
+    updateLegendSymbols(leg);
 
     registerTObject(leg);
     DrawObjects.push_back(ADrawObject(leg, "same"));
@@ -3074,6 +3158,7 @@ TLegend * AGraphWindow::addLegend()
 {
     TLegend * leg = RasterWindow->fCanvas->BuildLegend();
     filterLegendObjects(leg);
+    updateLegendSymbols(leg);
 
     registerTObject(leg);
     DrawObjects.push_back( ADrawObject(leg, "same") );
