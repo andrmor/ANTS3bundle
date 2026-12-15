@@ -441,6 +441,12 @@ void AGeometryWindow::UpdateRootCanvas()
 
 void AGeometryWindow::SaveAs(const QString & filename)
 {
+    if (UseJSRoot)
+    {
+        qWarning() << "Saving image is not supported for the JSROOT viewer";
+        return;
+    }
+
     RasterWindow->saveAs(filename);
 }
 
