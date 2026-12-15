@@ -1337,6 +1337,25 @@ QString AGraphWindow::performScriptBasketOperation(int operation, const QString 
     return "Basket: unknown scripting operation";
 }
 
+#include "TLegendEntry.h"
+#include "TList.h"
+void AGraphWindow::filterLegendObjects(TLegend * leg)
+{
+    if (leg)
+    {
+        TList * entries = leg->GetListOfPrimitives();
+        for (int i = entries->GetSize() - 1; i >= 0; i--)
+        {
+            TLegendEntry * en = static_cast<TLegendEntry*>(entries->At(i));
+            if (en->GetObject() && en->GetObject()->InheritsFrom(TPave::Class()))
+            {
+                entries->Remove(en);
+                delete en;
+            }
+        }
+    }
+}
+
 void AGraphWindow::onScriptDrawRequest(TObject * obj, QString options, bool fFocus)
 {
     DrawFinished = 1;
@@ -2061,7 +2080,8 @@ void AGraphWindow::updateLogScaleFlags(std::vector<ADrawObject> & drawObjects) c
 
 void AGraphWindow::drawLegend(double x1, double y1, double x2, double y2, QString title)
 {
-    TLegend* leg = RasterWindow->fCanvas->BuildLegend(x1, y1, x2, y2, title.toLatin1());
+    TLegend * leg = RasterWindow->fCanvas->BuildLegend(x1, y1, x2, y2, title.toLatin1());
+    filterLegendObjects(leg);
 
     registerTObject(leg);
     DrawObjects.push_back(ADrawObject(leg, "same"));
@@ -3053,6 +3073,8 @@ void AGraphWindow::on_cbShowFitParameters_toggled(bool checked)
 TLegend * AGraphWindow::addLegend()
 {
     TLegend * leg = RasterWindow->fCanvas->BuildLegend();
+    filterLegendObjects(leg);
+
     registerTObject(leg);
     DrawObjects.push_back( ADrawObject(leg, "same") );
     redrawAll();

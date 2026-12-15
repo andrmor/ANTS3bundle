@@ -339,6 +339,8 @@ private:
 
     QString performScriptBasketOperation(int operation, const QString & name, const QString & parentGroup);
 
+    void filterLegendObjects(TLegend * leg); // remove objects from the auto-built legend which should not be there
+
 signals:
     void requestLocalDrawObject(TObject *obj, QString options, bool fFocus);
     /// void requestLocalBasketOperation(int operation, QString name, QString parentGroup);
