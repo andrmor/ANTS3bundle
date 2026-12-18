@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>621</width>
-    <height>731</height>
+    <height>832</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -632,6 +632,233 @@
                 </item>
                </layout>
               </item>
+              <item>
+               <layout class="QHBoxLayout" name="hlPromptCrosstalk">
+                <item>
+                 <widget class="QLabel" name="labPromptCrosstalk">
+                  <property name="text">
+                   <string>Crosstalk</string>
+                  </property>
+                 </widget>
+                </item>
+                <item>
+                 <widget class="QComboBox" name="cobPromptCrosstalk">
+                  <item>
+                   <property name="text">
+                    <string>None</string>
+                   </property>
+                  </item>
+                  <item>
+                   <property name="text">
+                    <string>Linear cascade</string>
+                   </property>
+                  </item>
+                  <item>
+                   <property name="text">
+                    <string>Borel</string>
+                   </property>
+                  </item>
+                  <item>
+                   <property name="text">
+                    <string>Four neighbours</string>
+                   </property>
+                  </item>
+                  <item>
+                   <property name="text">
+                    <string>Custom multiplicity</string>
+                   </property>
+                  </item>
+                 </widget>
+                </item>
+                <item>
+                 <spacer name="horizontalSpacer_7">
+                  <property name="orientation">
+                   <enum>Qt::Orientation::Horizontal</enum>
+                  </property>
+                  <property name="sizeHint" stdset="0">
+                   <size>
+                    <width>40</width>
+                    <height>20</height>
+                   </size>
+                  </property>
+                 </spacer>
+                </item>
+                <item>
+                 <widget class="QPushButton" name="pbHelpPromptCrosstalk">
+                  <property name="maximumSize">
+                   <size>
+                    <width>50</width>
+                    <height>16777215</height>
+                   </size>
+                  </property>
+                  <property name="text">
+                   <string>?</string>
+                  </property>
+                 </widget>
+                </item>
+               </layout>
+              </item>
+              <item>
+               <widget class="QFrame" name="frPromptCrosstalkParameters">
+                <layout class="QVBoxLayout" name="vlPromptCrosstalkParameters">
+                 <property name="leftMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="topMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="rightMargin">
+                  <number>0</number>
+                 </property>
+                 <property name="bottomMargin">
+                  <number>0</number>
+                 </property>
+                 <item>
+                  <widget class="QFrame" name="frCrosstalkProbability">
+                   <layout class="QHBoxLayout" name="hlCrosstalkProbability">
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <item>
+                     <widget class="QLabel" name="labCrosstalkProbability">
+                      <property name="text">
+                       <string>Crosstalk probability:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QLineEdit" name="lepCrosstalkProbability">
+                      <property name="maximumSize">
+                       <size>
+                        <width>90</width>
+                        <height>16777215</height>
+                       </size>
+                      </property>
+                      <property name="text">
+                       <string>0</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labLinkedCrosstalk">
+                      <property name="toolTip">
+                       <string>Linked parameters: c = 1 − (1 − p)⁴ for an isolated interior cell.</string>
+                      </property>
+                      <property name="text">
+                       <string>⇄</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QLabel" name="labNeighbourProbability">
+                      <property name="text">
+                       <string>Per neighbour:</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QLineEdit" name="lepNeighbourProbability">
+                      <property name="maximumSize">
+                       <size>
+                        <width>90</width>
+                        <height>16777215</height>
+                       </size>
+                      </property>
+                      <property name="text">
+                       <string>0</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <spacer name="hsCrosstalkProbability">
+                      <property name="orientation">
+                       <enum>Qt::Orientation::Horizontal</enum>
+                      </property>
+                      <property name="sizeHint" stdset="0">
+                       <size>
+                        <width>40</width>
+                        <height>20</height>
+                       </size>
+                      </property>
+                     </spacer>
+                    </item>
+                   </layout>
+                  </widget>
+                 </item>
+                 <item>
+                  <widget class="QFrame" name="frCrosstalkCustom">
+                   <layout class="QHBoxLayout" name="hlCrosstalkCustom">
+                    <property name="leftMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="topMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="rightMargin">
+                     <number>0</number>
+                    </property>
+                    <property name="bottomMargin">
+                     <number>0</number>
+                    </property>
+                    <item>
+                     <widget class="QPushButton" name="pbLoadCrosstalkCustom">
+                      <property name="toolTip">
+                       <string>Load two columns: total number of avalanches from one initial avalanche (1 = no crosstalk), relative probability (weights need not sum to 1).</string>
+                      </property>
+                      <property name="text">
+                       <string>Load</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QPushButton" name="pbEditCrosstalkCustom">
+                      <property name="text">
+                       <string>Edit</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QPushButton" name="pbShowCrosstalkCustom">
+                      <property name="text">
+                       <string>Show</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <widget class="QPushButton" name="pbRemoveCrosstalkCustom">
+                      <property name="text">
+                       <string>Remove</string>
+                      </property>
+                     </widget>
+                    </item>
+                    <item>
+                     <spacer name="hsCrosstalkCustom">
+                      <property name="orientation">
+                       <enum>Qt::Orientation::Horizontal</enum>
+                      </property>
+                      <property name="sizeHint" stdset="0">
+                       <size>
+                        <width>40</width>
+                        <height>20</height>
+                       </size>
+                      </property>
+                     </spacer>
+                    </item>
+                   </layout>
+                  </widget>
+                 </item>
+                </layout>
+               </widget>
+              </item>
              </layout>
             </widget>
            </item>
@@ -1094,7 +1321,7 @@ A matrix of area factors, lines and columns representing X and Y direction, resp
               <widget class="QLineEdit" name="lepDarkRate">
                <property name="maximumSize">
                 <size>
-                 <width>75</width>
+                 <width>65</width>
                  <height>16777215</height>
                 </size>
                </property>
@@ -1117,7 +1344,7 @@ A matrix of area factors, lines and columns representing X and Y direction, resp
                </property>
                <property name="sizeHint" stdset="0">
                 <size>
-                 <width>20</width>
+                 <width>0</width>
                  <height>20</height>
                 </size>
                </property>
@@ -1126,7 +1353,7 @@ A matrix of area factors, lines and columns representing X and Y direction, resp
              <item>
               <widget class="QLabel" name="label_30">
                <property name="text">
-                <string>Integration time:</string>
+                <string>assuming integration time:</string>
                </property>
               </widget>
              </item>
@@ -1134,7 +1361,7 @@ A matrix of area factors, lines and columns representing X and Y direction, resp
               <widget class="QLineEdit" name="lepIntegrationTime">
                <property name="maximumSize">
                 <size>
-                 <width>75</width>
+                 <width>65</width>
                  <height>16777215</height>
                 </size>
                </property>
@@ -1154,11 +1381,11 @@ A matrix of area factors, lines and columns representing X and Y direction, resp
                </property>
                <property name="toolTip">
                 <string>Left-click:
-Show the Poisson distribution of primary dark attempts (before pixel occupancy and crosstalk);
+Show the distribution of registered primary dark avalanches and, when enabled, total avalanches including crosstalk.
 
 Right-click:
-Estimate mean number of scintillation photons emitted within the specified integration time.
-If this number is &lt;&lt; 1, consider either configuring 'signal per ph.e-' conversion factor or using photo sensor log for precise control</string>
+Estimate the fraction of primary scintillation photons emitted within the specified integration time (not their arrival times at the sensor).
+Integration time in this model only controls dark counts; it does not gate photon detection.</string>
                </property>
                <property name="text">
                 <string>Check</string>
@@ -1179,82 +1406,6 @@ If this number is &lt;&lt; 1, consider either configuring 'signal per ph.e-' con
               </spacer>
              </item>
             </layout>
-           </item>
-           <item row="14" column="0">
-            <widget class="QLabel" name="labPromptCrosstalk">
-             <property name="text">
-              <string>Crosstalk</string>
-             </property>
-            </widget>
-           </item>
-           <item row="14" column="1">
-            <layout class="QHBoxLayout" name="hlPromptCrosstalk">
-             <item>
-              <widget class="QComboBox" name="cobPromptCrosstalk">
-               <item><property name="text"><string>None</string></property></item>
-               <item><property name="text"><string>Linear cascade</string></property></item>
-               <item><property name="text"><string>Borel</string></property></item>
-               <item><property name="text"><string>Four neighbours</string></property></item>
-               <item><property name="text"><string>Custom multiplicity</string></property></item>
-              </widget>
-             </item>
-             <item>
-              <widget class="QPushButton" name="pbHelpPromptCrosstalk">
-               <property name="maximumSize">
-                <size>
-                 <width>50</width>
-                 <height>16777215</height>
-                </size>
-               </property>
-               <property name="text">
-                <string>?</string>
-               </property>
-              </widget>
-             </item>
-            </layout>
-           </item>
-           <item row="15" column="1">
-            <widget class="QFrame" name="frPromptCrosstalkParameters">
-             <layout class="QVBoxLayout" name="vlPromptCrosstalkParameters">
-              <property name="leftMargin"><number>0</number></property>
-              <property name="topMargin"><number>0</number></property>
-              <property name="rightMargin"><number>0</number></property>
-              <property name="bottomMargin"><number>0</number></property>
-              <item>
-               <widget class="QFrame" name="frCrosstalkProbability">
-                <layout class="QHBoxLayout" name="hlCrosstalkProbability">
-                 <property name="leftMargin"><number>0</number></property>
-                 <property name="topMargin"><number>0</number></property>
-                 <property name="rightMargin"><number>0</number></property>
-                 <property name="bottomMargin"><number>0</number></property>
-                 <item><widget class="QLabel" name="labCrosstalkProbability"><property name="text"><string>Total probability:</string></property></widget></item>
-                 <item>
-                  <widget class="QLineEdit" name="lepCrosstalkProbability">
-                   <property name="maximumSize"><size><width>90</width><height>16777215</height></size></property>
-                   <property name="text"><string>0</string></property>
-                  </widget>
-                 </item>
-                 <item><spacer name="hsCrosstalkProbability"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
-                </layout>
-               </widget>
-              </item>
-              <item>
-               <widget class="QFrame" name="frCrosstalkCustom">
-                <layout class="QHBoxLayout" name="hlCrosstalkCustom">
-                 <property name="leftMargin"><number>0</number></property>
-                 <property name="topMargin"><number>0</number></property>
-                 <property name="rightMargin"><number>0</number></property>
-                 <property name="bottomMargin"><number>0</number></property>
-                 <item><widget class="QPushButton" name="pbLoadCrosstalkCustom"><property name="text"><string>Load</string></property><property name="toolTip"><string>Load two columns: total number of avalanches from one initial avalanche (1 = no crosstalk), relative probability (weights need not sum to 1).</string></property></widget></item>
-                 <item><widget class="QPushButton" name="pbEditCrosstalkCustom"><property name="text"><string>Edit</string></property></widget></item>
-                 <item><widget class="QPushButton" name="pbShowCrosstalkCustom"><property name="text"><string>Show</string></property></widget></item>
-                 <item><widget class="QPushButton" name="pbRemoveCrosstalkCustom"><property name="text"><string>Remove</string></property></widget></item>
-                 <item><spacer name="hsCrosstalkCustom"><property name="orientation"><enum>Qt::Orientation::Horizontal</enum></property><property name="sizeHint" stdset="0"><size><width>40</width><height>20</height></size></property></spacer></item>
-                </layout>
-               </widget>
-              </item>
-             </layout>
-            </widget>
            </item>
            <item row="16" column="0">
             <widget class="Line" name="line_4">
@@ -1633,7 +1784,7 @@ If this number is &lt;&lt; 1, consider either configuring 'signal per ph.e-' con
              <item>
               <widget class="QLabel" name="label_34">
                <property name="text">
-                <string>ph.e-</string>
+                <string>signal units</string>
                </property>
               </widget>
              </item>

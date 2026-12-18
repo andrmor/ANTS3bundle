@@ -441,6 +441,13 @@ QString ASensorModel::checkDarkCountParameters() const
     return "";
 }
 
+void ASensorModel::updateDarkCountRuntimeProperties()
+{
+    _AverageDarkCounts = DarkCountRate * IntegrationTime;
+    _MeanDarkAttemptsPerPixel = SiPM ? _AverageDarkCounts / (PixelsX * PixelsY) : 0;
+    _PixelDarkFiringProbability = -std::expm1(-_MeanDarkAttemptsPerPixel);
+}
+
 QString ASensorModel::checkCustomPHS(bool requireData) const
 {
     if (SinglePhElPHS.empty() && !requireData) return "";
@@ -911,9 +918,7 @@ QString ASensorModel::updateRuntimeProperties(const std::vector<int> & seenSenso
     const QString signalError = updateSignalConversionRuntimeProperties();
     if (!signalError.isEmpty()) return signalError;
 
-    _AverageDarkCounts = DarkCountRate * IntegrationTime;
-    _MeanDarkAttemptsPerPixel = SiPM ? _AverageDarkCounts / (PixelsX * PixelsY) : 0;
-    _PixelDarkFiringProbability = -std::expm1(-_MeanDarkAttemptsPerPixel);
+    updateDarkCountRuntimeProperties();
 
     return updateDetectionResponseRuntimeProperties(seenSensorMats);
 }

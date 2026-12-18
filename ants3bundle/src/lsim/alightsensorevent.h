@@ -6,6 +6,7 @@
 #include <vector>
 
 class ASensorHub;
+class ASensorModel;
 class ARandomHub;
 class APhotonSimSettings;
 class APhotonStatistics;
@@ -31,6 +32,13 @@ public:
 
     void generateHitsForLrfMode(int numPhotons, const double * position);
 
+    // Per-sensor operations on caller-owned event state; model must be prepared.
+    static void addSiPMdarkCounts(const ASensorModel & model, double & hits, QBitArray & pixels,
+                                  std::vector<int> & work, bool collect);
+    static void applySpatialCrosstalk(const ASensorModel & model, double & hits, QBitArray & pixels,
+                                      std::vector<int> & work);
+
+
 private:
     const APhotonSimSettings & SimSet;
     const ASensorHub         & SensorHub;
@@ -41,6 +49,7 @@ private:
     // Used only by active Four-neighbour crosstalk. Reuse storage between events.
     std::vector<std::vector<int>> SiPMfiredCells;
 
+    static bool registerCell(int index, double & hits, QBitArray & pixels, std::vector<int> & work, bool collect);
     bool  registerSiPMhit(int ipm, size_t binX, size_t binY); // return false if the pixel is already lit
     void  fillDetectionStatistics(int waveIndex, double time, double angle, int numTransitions);
 };

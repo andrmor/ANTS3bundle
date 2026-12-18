@@ -96,6 +96,7 @@ public:
     QString checkSiPMGeometry() const;
     QString updatePixelGeometry();
     QString checkDarkCountParameters() const;
+    void updateDarkCountRuntimeProperties(); // after dark-count and, for SiPM, geometry validation
     QString checkCustomPHS(bool requireData = false) const;
     QString checkPhElToSignals() const;
 

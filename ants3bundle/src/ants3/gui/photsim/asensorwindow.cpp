@@ -9,8 +9,10 @@
 #include "amaterialhub.h"
 #include "ageoobject.h"
 #include "aerrorhub.h"
+#include "alightsensorevent.h"
 
 #include <QDoubleValidator>
+#include <QCheckBox>
 #include <QPlainTextEdit>
 #include <QLocale>
 #include <QRegularExpression>
@@ -22,6 +24,7 @@
 
 #include "TGraph.h"
 #include "TH2D.h"
+#include "TLegend.h"
 
 ASensorWindow::ASensorWindow(QWidget *parent) :
     AGuiWindow("Sens", parent),
@@ -44,6 +47,9 @@ ASensorWindow::ASensorWindow(QWidget *parent) :
     ctValidator->setBottom(0);
     ctValidator->setLocale(QLocale::c());
     ui->lepCrosstalkProbability->setValidator(ctValidator);
+    ui->lepNeighbourProbability->setValidator(ctValidator);
+    ui->lepGammaShape->setToolTip("Relative standard deviation r = 1 / sqrt(k); for a desired r use shape k = 1 / r².");
+    ui->lepAverageSignalPerPhE->setToolTip("Mean signal per avalanche (including secondary avalanches), not per primary photoelectron.");
     ui->lepAverageSignalPerPhE->setValidator(dv); // signed mean for Constant and Normal
     ui->lepIntegrationTime->setToolTip("Integration time in seconds for dark-count generation only; does not gate photon detection.");
     ui->lepElNoiseSigma->setToolTip("Standard deviation of additive output-referred electronic noise, after individual sensor gain.");
@@ -711,6 +717,17 @@ void ASensorWindow::on_lepIntegrationTime_editingFinished()
     setSensorScalar(mod->IntegrationTime, ui->lepIntegrationTime, this, ScalarRange::Nonnegative, "Integration time");
 }
 
+// These conversions are only for the GUI. The stored FourNeighbours parameter is p.
+static double crosstalkFromNeighbour(double p)
+{
+    return p == 1 ? 1 : -std::expm1(4 * std::log1p(-p));
+}
+
+static double neighbourFromCrosstalk(double c)
+{
+    return c == 1 ? 1 : -std::expm1(0.25 * std::log1p(-c));
+}
+
 void ASensorWindow::updatePromptCrosstalkGui()
 {
     const ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
@@ -723,60 +740,82 @@ void ASensorWindow::updatePromptCrosstalkGui()
 
     using Model = ASensorModel::ECrosstalk;
     const Model mode = mod->PromptCrosstalkModel;
+    const bool spatial = mode == Model::FourNeighbours;
     ui->cobPromptCrosstalk->setCurrentIndex(static_cast<int>(mode));
-    const bool probability = mode == Model::Linear || mode == Model::Borel || mode == Model::FourNeighbours;
+    const bool probability = mode == Model::Linear || mode == Model::Borel || spatial;
     ui->frPromptCrosstalkParameters->setVisible(mode != Model::None);
     ui->frCrosstalkProbability->setVisible(probability);
     ui->frCrosstalkCustom->setVisible(mode == Model::Custom);
     ui->pbShowCrosstalkCustom->setEnabled(!mod->CustomMultiplicity.empty());
     ui->pbRemoveCrosstalkCustom->setEnabled(!mod->CustomMultiplicity.empty());
-    ui->lepCrosstalkProbability->setToolTip("");
+    ui->labLinkedCrosstalk->setVisible(spatial);
+    ui->labNeighbourProbability->setVisible(spatial);
+    ui->lepNeighbourProbability->setVisible(spatial);
     if (!probability) return;
 
-    const double p = mode == Model::Linear ? mod->LinearProbability :
-                     mode == Model::Borel ? mod->BorelProbability : mod->FourNeighboursProbability;
-    // Round-trip precision matters close to the subcritical Borel limit.
-    ui->lepCrosstalkProbability->setText(QLocale::c().toString(p, 'g', QLocale::FloatingPointShortest));
-    const QString err = ASensorModel::checkCrosstalkProbability(mode, p);
-    ui->lepCrosstalkProbability->setStyleSheet(err.isEmpty() ? "" : "color: red;");
-    if (mode == Model::FourNeighbours)
+    const double value = mode == Model::Linear ? mod->LinearProbability :
+                         mode == Model::Borel ? mod->BorelProbability : mod->FourNeighboursProbability;
+    const QString err = ASensorModel::checkCrosstalkProbability(mode, value);
+    const auto format = [](double x) { return QLocale::c().toString(x, 'g', QLocale::FloatingPointShortest); };
+    const QString spatialTip = "Linked probabilities for an isolated interior cell: c = 1 − (1 − p)⁴. Edit either field.";
+    ui->labCrosstalkProbability->setText("Crosstalk probability:");
+    ui->labCrosstalkProbability->setToolTip(spatial ? spatialTip :
+        "Probability of at least one secondary avalanche from an isolated primary.");
+    ui->lepCrosstalkProbability->setText(spatial ? (err.isEmpty() ? format(crosstalkFromNeighbour(value)) : QString()) : format(value));
+    ui->lepCrosstalkProbability->setCursorPosition(0);
+    ui->lepCrosstalkProbability->setModified(false);
+    ui->lepCrosstalkProbability->setStyleSheet(!spatial && !err.isEmpty() ? "color: red;" : "");
+    ui->lepCrosstalkProbability->setToolTip(spatial ? spatialTip : ui->labCrosstalkProbability->toolTip());
+
+    if (spatial)
     {
-        ui->labCrosstalkProbability->setText("Probability per neighbour:");
-        ui->labCrosstalkProbability->setToolTip("Probability of triggering each available nearest neighbour independently.");
+        ui->lepNeighbourProbability->setText(format(value));
+        ui->lepNeighbourProbability->setCursorPosition(0);
+        ui->lepNeighbourProbability->setModified(false);
+        ui->lepNeighbourProbability->setStyleSheet(err.isEmpty() ? "" : "color: red;");
+        ui->lepNeighbourProbability->setToolTip(err.isEmpty() ? spatialTip : err);
     }
-    else
+    else if (err.isEmpty())
     {
-        ui->labCrosstalkProbability->setText("Total probability:");
-        ui->labCrosstalkProbability->setToolTip(mode == Model::Borel ?
-            "Probability of at least one secondary avalanche. Borel branching requires c < 0.632 (1 − exp(−1))." :
-            "Probability of at least one secondary avalanche in the linear cascade; c < 1.");
+        const double mean = mode == Model::Linear ? 1 / (1 - value) : 1 / (1 + std::log1p(-value));
+        ui->lepCrosstalkProbability->setToolTip(QString("Corresponds to %1 mean avalanche multiplicity (including the primary)")
+                                              .arg(mean, 0, 'g', 6));
     }
-    on_lepCrosstalkProbability_textChanged(ui->lepCrosstalkProbability->text());
-    if (!err.isEmpty()) ui->lepCrosstalkProbability->setToolTip(err);
+    else ui->lepCrosstalkProbability->setToolTip(err);
 }
 
-void ASensorWindow::on_lepCrosstalkProbability_textChanged(const QString & text)
+void ASensorWindow::on_lepCrosstalkProbability_textEdited(const QString & text)
 {
     using Model = ASensorModel::ECrosstalk;
     const Model mode = static_cast<Model>(ui->cobPromptCrosstalk->currentIndex());
-    if (mode != Model::Linear && mode != Model::Borel && mode != Model::FourNeighbours) return;
+    bool ok = false;
+    const double c = text.toDouble(&ok);
+    if (mode == Model::FourNeighbours)
+    {
+        if (ok && ASensorModel::checkCrosstalkProbability(mode, c).isEmpty())
+            ui->lepNeighbourProbability->setText(QLocale::c().toString(neighbourFromCrosstalk(c), 'g', QLocale::FloatingPointShortest));
+        else ui->lepNeighbourProbability->clear();
+        ui->lepNeighbourProbability->setCursorPosition(0);
+    }
+    else if (mode == Model::Linear || mode == Model::Borel)
+    {
+        if (ok && ASensorModel::checkCrosstalkProbability(mode, c).isEmpty())
+        {
+            const double mean = mode == Model::Linear ? 1 / (1 - c) : 1 / (1 + std::log1p(-c));
+            ui->lepCrosstalkProbability->setToolTip(QString("%1 — mean avalanche multiplicity per primary (including the primary)").arg(mean, 0, 'g', 6));
+        }
+    }
+}
+
+void ASensorWindow::on_lepNeighbourProbability_textEdited(const QString & text)
+{
+    if (ui->cobPromptCrosstalk->currentIndex() != static_cast<int>(ASensorModel::ECrosstalk::FourNeighbours)) return;
     bool ok = false;
     const double p = text.toDouble(&ok);
-    if (!ok || !ASensorModel::checkCrosstalkProbability(mode, p).isEmpty())
-    {
-        ui->lepCrosstalkProbability->setToolTip("");
-        return;
-    }
-    if (mode == Model::Linear || mode == Model::Borel)
-    {
-        const double mean = mode == Model::Linear ? 1 / (1 - p) : 1 / (1 + std::log1p(-p));
-        ui->lepCrosstalkProbability->setToolTip(QString("%1 — mean avalanche multiplicity per primary (including the primary)")
-                                              .arg(mean, 0, 'g', 6));
-        return;
-    }
-    const double c = p == 1 ? 1 : -std::expm1(4 * std::log1p(-p));
-    ui->lepCrosstalkProbability->setToolTip(QString("%1% — total crosstalk probability for an isolated interior cell, c = 1 − (1 − p)⁴")
-                                          .arg(100 * c, 0, 'g', 4));
+    if (ok && ASensorModel::checkCrosstalkProbability(ASensorModel::ECrosstalk::FourNeighbours, p).isEmpty())
+        ui->lepCrosstalkProbability->setText(QLocale::c().toString(crosstalkFromNeighbour(p), 'g', QLocale::FloatingPointShortest));
+    else ui->lepCrosstalkProbability->clear();
+    ui->lepCrosstalkProbability->setCursorPosition(0);
 }
 
 void ASensorWindow::on_cobPromptCrosstalk_activated(int index)
@@ -796,12 +835,13 @@ void ASensorWindow::on_pbHelpPromptCrosstalk_clicked()
         "Custom multiplicity: specify the total number of avalanches from one initial avalanche (1 = no crosstalk) and its relative probability.\n\n"
         "Linear, Borel and Custom modify only the signal-generating avalanche count, without additional microcell saturation. "
         "Four neighbours also occupies microcells and accounts for spatial saturation. It requires explicit photon tracing when its probability is nonzero.\n\n"
-        "Use the single-avalanche gain and the primary dark count rate. Do not include crosstalk in the single-hit pulse-height distribution or LRF input when using native crosstalk.";
+        "Use primary photon-detection probability (PDE), single-avalanche gain and primary dark count rate. Do not include correlated avalanches in these parameters, the single-hit pulse-height distribution or LRF input when using native crosstalk.";
     guitools::message(txt, this);
 }
 
 void ASensorWindow::on_lepCrosstalkProbability_editingFinished()
 {
+    if (!ui->lepCrosstalkProbability->isModified()) return;
     ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
     if (!mod || !mod->SiPM) return;
     using Model = ASensorModel::ECrosstalk;
@@ -814,7 +854,20 @@ void ASensorWindow::on_lepCrosstalkProbability_editingFinished()
     bool ok = false;
     const double value = ui->lepCrosstalkProbability->text().toDouble(&ok);
     const QString err = ok ? ASensorModel::checkCrosstalkProbability(mode, value) : "Crosstalk probability must be numeric";
-    if (err.isEmpty()) *field = value;
+    if (err.isEmpty()) *field = mode == Model::FourNeighbours ? neighbourFromCrosstalk(value) : value;
+    else guitools::message(err, this);
+    updatePromptCrosstalkGui();
+}
+
+void ASensorWindow::on_lepNeighbourProbability_editingFinished()
+{
+    if (!ui->lepNeighbourProbability->isModified()) return;
+    ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    if (!mod || !mod->SiPM || mod->PromptCrosstalkModel != ASensorModel::ECrosstalk::FourNeighbours) return;
+    bool ok = false;
+    const double p = ui->lepNeighbourProbability->text().toDouble(&ok);
+    const QString err = ok ? ASensorModel::checkCrosstalkProbability(mod->PromptCrosstalkModel, p) : "Per-neighbour probability must be numeric";
+    if (err.isEmpty()) mod->FourNeighboursProbability = p;
     else guitools::message(err, this);
     updatePromptCrosstalkGui();
 }
@@ -1045,22 +1098,29 @@ void ASensorWindow::updateGains()
 #include <QDoubleValidator>
 static int    lastSelectedTimes = 100000;
 static double lastSelectedPhEl = 1.0;
-static double lastSelectedGain = 1.0;
 void ASensorWindow::on_pbTestPhElSignal_clicked()
 {
     int iModel = ui->cobModel->currentIndex();
     ASensorModel * mod = SensHub.model(iModel);
     if (!mod) return;
 
-    QString err = mod->updateSignalConversionRuntimeProperties();
+    ASensorModel testModel;
+    testModel.PhElToSignalModel = mod->PhElToSignalModel;
+    testModel.AverageSignalPerPhEl = mod->AverageSignalPerPhEl;
+    testModel.NormalSigma = mod->NormalSigma;
+    testModel.GammaShape = mod->GammaShape;
+    testModel.SinglePhElPHS = mod->SinglePhElPHS;
+    testModel.ElectronicNoiseSigma = mod->ElectronicNoiseSigma;
+    QString err = testModel.updateSignalConversionRuntimeProperties();
     if (!err.isEmpty())
     {
         guitools::message(err, this);
         return;
     }
 
-    QDialog * dialog = new QDialog(this);
-    dialog->setWindowTitle("Ph.e-  to signal convertion tester");
+    QDialog dia(this);
+    QDialog * dialog = &dia;
+    dialog->setWindowTitle("Ph.e- to signal conversion tester");
     QVBoxLayout * vlay = new QVBoxLayout(dialog);
     QPushButton * pb = new QPushButton("Generate");
     vlay->addWidget(pb);
@@ -1075,26 +1135,20 @@ void ASensorWindow::on_pbTestPhElSignal_clicked()
         lay->addWidget(new QLabel("times"));
         lay->addStretch();
     vlay->addLayout(lay);
-    QHBoxLayout * layGain = new QHBoxLayout();
-        layGain->addWidget(new QLabel("assume sensor gain of"));
-        QLineEdit * ledGain = new QLineEdit(QString::number(lastSelectedGain)); ledGain->setMaximumWidth(80);
-            ledGain->setValidator(dv);
-        layGain->addWidget(ledGain);
-        layGain->addStretch();
-    vlay->addLayout(layGain);
+    QCheckBox * cbNoise = new QCheckBox("Include electronic noise", dialog);
+    cbNoise->setChecked(true);
+    vlay->addWidget(cbNoise);
 
-    auto click = [this, mod, dialog, lePE, sbTimes, ledGain]()
+    auto click = [this, &testModel, dialog, lePE, sbTimes, cbNoise]()
     {
-        bool okHits = false, okGain = false;
+        bool okHits = false;
         const double hits = lePE->text().toDouble(&okHits);
-        const double gain = ledGain->text().toDouble(&okGain);
-        if (!okHits || !std::isfinite(hits) || hits < 0
-            || !okGain || !std::isfinite(gain) || gain < 0)
+        if (!okHits || !std::isfinite(hits) || hits < 0)
         {
-            guitools::message("Invalid hit count or gain", dialog);
+            guitools::message("Invalid hit count", dialog);
             return;
         }
-        if (mod->PhElToSignalModel == ASensorModel::Custom &&
+        if (testModel.PhElToSignalModel == ASensorModel::Custom &&
             (std::floor(hits) != hits || hits > std::numeric_limits<int>::max()))
         {
             guitools::message("Custom pulse height sampling requires a representable integer hit count", dialog);
@@ -1102,10 +1156,10 @@ void ASensorWindow::on_pbTestPhElSignal_clicked()
         }
         lastSelectedPhEl = hits;
         lastSelectedTimes = sbTimes->value();
-        lastSelectedGain = gain;
+        if (!cbNoise->isChecked()) testModel.ElectronicNoiseSigma = 0;
         auto hist1D = new TH1D("", "Signal distribution", 100, 0, 0);
         for (int i = 0; i < lastSelectedTimes; i++)
-            hist1D->Fill(mod->convertHitsToSignal(lastSelectedPhEl, lastSelectedGain));
+            hist1D->Fill(testModel.convertHitsToSignal(lastSelectedPhEl));
         hist1D->SetXTitle("Sensor signal");
         emit requestDraw(hist1D, "hist", true, true);
 
@@ -1590,44 +1644,116 @@ void ASensorWindow::on_cobPDEmodel_currentIndexChanged(int index)
 
 void ASensorWindow::on_pbCheckTimeFraction_clicked()
 {
+    ASensorModel * mod = SensHub.model(ui->cobModel->currentIndex());
+    if (!mod) return;
 
-    double darkRate = ui->lepDarkRate->text().toDouble(); // [s-1]
-    if (darkRate == 0)
+    ASensorModel & model = *mod;
+    QString err = model.checkDarkCountParameters();
+    if (err.isEmpty() && model.SiPM) err = model.checkSiPMGeometry();
+    if (err.isEmpty() && model.SiPM) err = model.updatePromptCrosstalkRuntimeProperties();
+    if (!err.isEmpty())
     {
-        guitools::message("Define dark count rate", this);
+        guitools::message(err, this);
         return;
     }
+    model.updateDarkCountRuntimeProperties();
 
-    double inteTime = ui->lepIntegrationTime->text().toDouble(); // [s]
-    if (inteTime == 0)
-    {
-        guitools::message("Use non-zero integration time", this);
-        return;
-    }
+    using Model = ASensorModel::ECrosstalk;
+    const bool crosstalk = model.SiPM && model.PromptCrosstalkModel != Model::None;
+    const bool spatial = crosstalk && model.PromptCrosstalkModel == Model::FourNeighbours &&
+                         model.FourNeighboursProbability != 0;
+    const int numPixels = model.SiPM ? model.PixelsX * model.PixelsY : 0;
+    QBitArray pixels(spatial ? numPixels : 0);
+    std::vector<int> work;
+    ARandomHub & random = ARandomHub::getInstance();
 
-    double mean = darkRate * inteTime;
-
-    int min = 0; int max = 0;
-    for (size_t iPh = 0; iPh < 10000; iPh++)
-    {
-        int val = ARandomHub::getInstance().poisson(mean);
-        if (val < min) min = val;
-        if (val > max) max = val;
-    }
-
-    TH1D * h = new TH1D("", "", max-min,min,max);
     const size_t num = 100000;
-    double delta = 1.0 / num;
-    for (size_t iPh = 0; iPh < num; iPh++)
+    std::vector<double> primaries;
+    std::vector<double> totals;
+    primaries.reserve(num);
+    if (crosstalk) totals.reserve(num);
+    const QString previousErrors = AErrorHub::getQError();
+    for (size_t i = 0; i < num; ++i)
     {
-        int val = ARandomHub::getInstance().poisson(mean);
-        h->Fill(val+0.01, delta);
+        double hits = 0;
+        if (spatial && model._AverageDarkCounts != 0)
+        {
+            pixels.fill(false);
+            work.clear();
+            ALightSensorEvent::addSiPMdarkCounts(model, hits, pixels, work, true);
+        }
+        else if (model.SiPM) // dark-only, fresh map: exactly independent Bernoulli occupancy per pixel
+        {
+            if (model._PixelDarkFiringProbability == 1) hits = numPixels;
+            else if (model._PixelDarkFiringProbability != 0)
+                hits = random.binomialFast(numPixels, model._PixelDarkFiringProbability);
+        }
+        else if (model._AverageDarkCounts != 0)
+        {
+            int primaryCount = 0;
+            if (!random.poissonInt(model._AverageDarkCounts, std::numeric_limits<int>::max(), primaryCount))
+            {
+                guitools::message("Dark count sample is outside the supported diagnostic count range", this);
+                return;
+            }
+            hits = primaryCount;
+        }
+        primaries.push_back(hits);
+        if (crosstalk)
+        {
+            if (spatial && hits != 0)
+                ALightSensorEvent::applySpatialCrosstalk(model, hits, pixels, work);
+            else if (!model.applyStatisticalCrosstalk(hits))
+            {
+                guitools::message(AErrorHub::getQError().mid(previousErrors.size()).trimmed(), this);
+                return;
+            }
+            totals.push_back(hits);
+        }
     }
 
-    h->SetLineWidth(2);
-    h->GetXaxis()->SetTitle("Number of primary dark attempts per event");
-    h->GetYaxis()->SetTitle("Probability");
-    emit requestDraw(h, "hist", true, true);
+    // One population defines the displayed range; integer values are centered in bins.
+    const auto primaryRange = std::minmax_element(primaries.begin(), primaries.end());
+    double lo = *primaryRange.first, hi = *primaryRange.second;
+    if (crosstalk)
+    {
+        const auto totalRange = std::minmax_element(totals.begin(), totals.end());
+        lo = std::min(lo, *totalRange.first);
+        hi = std::max(hi, *totalRange.second);
+    }
+    // Bound the number of display bins for very wide spectra, without dropping samples.
+    const double span = hi - lo + 1;
+    const double binWidth = std::max(1.0, std::ceil(span / 10000));
+    const int bins = static_cast<int>(std::ceil(span / binWidth));
+    const double from = lo - 0.5;
+    const double to = from + bins * binWidth;
+    const double weight = 1.0 / num;
+    auto hPrimary = new TH1D("", "Dark avalanche distribution", bins, from, to);
+    for (double value : primaries) hPrimary->Fill(value, weight);
+    hPrimary->SetLineWidth(2);
+    hPrimary->SetLineColor(kBlue + 1);
+    hPrimary->SetXTitle("Number of avalanches per event");
+    hPrimary->SetYTitle(binWidth == 1 ? "Probability" : "Probability per bin");
+
+    TH1D * hTotal = nullptr;
+    if (crosstalk)
+    {
+        hTotal = new TH1D("", "Including crosstalk", bins, from, to);
+        for (double value : totals) hTotal->Fill(value, weight);
+        hTotal->SetLineWidth(2);
+        hTotal->SetLineColor(kRed + 1);
+        hTotal->SetLineStyle(2);
+        hPrimary->SetMaximum(1.1 * std::max(hPrimary->GetMaximum(), hTotal->GetMaximum()));
+    }
+    emit requestDraw(hPrimary, "hist", true, true);
+    if (hTotal)
+    {
+        emit requestDraw(hTotal, "hist same", true, true);
+        auto legend = new TLegend(0.55, 0.74, 0.88, 0.88);
+        legend->AddEntry(hPrimary, "Primary dark avalanches", "l");
+        legend->AddEntry(hTotal, "Including crosstalk", "l");
+        emit requestDraw(legend, "same", true, true);
+    }
 }
 
 #include "TPaveText.h"

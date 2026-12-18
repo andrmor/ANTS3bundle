@@ -82,15 +82,18 @@ bool ALightSensorEvent::checkSensorHit(int ipm, double time, int iWave, double x
 bool ALightSensorEvent::registerSiPMhit(int ipm, size_t binX, size_t binY)
 {
     const ASensorModel * model = SensorHub.sensorModelFast(ipm);
-    const int index = model->getPixelIndex(binX, binY);
-    if (SiPMpixels[ipm].testBit(index)) return false; // this pixel is already lit
+    const bool collect = model->PromptCrosstalkModel == ASensorModel::ECrosstalk::FourNeighbours &&
+                         model->FourNeighboursProbability != 0 && SimSet.RunSet.SaveSensorSignals;
+    return registerCell(model->getPixelIndex(binX, binY), PMhits[ipm], SiPMpixels[ipm], SiPMfiredCells[ipm], collect);
+}
 
-    //registering hit
-    SiPMpixels[ipm].setBit(index, true);
-    PMhits[ipm] += 1.0f;
-    if (model->PromptCrosstalkModel == ASensorModel::ECrosstalk::FourNeighbours &&
-        model->FourNeighboursProbability != 0 && SimSet.RunSet.SaveSensorSignals)
-        SiPMfiredCells[ipm].push_back(index);
+bool ALightSensorEvent::registerCell(int index, double & hits, QBitArray & pixels,
+                                    std::vector<int> & work, bool collect)
+{
+    if (pixels.testBit(index)) return false;
+    pixels.setBit(index, true);
+    hits += 1.0f;
+    if (collect) work.push_back(index);
     return true;
 }
 
@@ -125,36 +128,40 @@ bool ALightSensorEvent::applyPromptCrosstalk()
             continue;
         }
 
-        const double p = model->FourNeighboursProbability;
-        if (p == 0) continue;
-        QBitArray & pixels = SiPMpixels[ipm];
-        const int nx = model->PixelsX, ny = model->PixelsY;
-        const int n = nx * ny; // checked during model initialization
-        if (PMhits[ipm] == n) continue;
-        // All primary cells are already marked and collected during registration.
-        // Reuse this list as the worklist instead of scanning the entire pixel map.
-        auto & work = SiPMfiredCells[ipm];
-        const auto tryNeighbour = [&](int index)
-        {
-            if (pixels.testBit(index)) return;
-            if (p == 1 || RandomHub.uniform() < p)
-            {
-                pixels.setBit(index, true); // mark before adding to worklist
-                PMhits[ipm] += 1;
-                work.push_back(index);
-            }
-        };
-        for (size_t i = 0; i < work.size(); ++i)
-        {
-            const int index = work[i];
-            const int x = index % nx, y = index / nx;
-            if (x > 0)      tryNeighbour(index - 1);
-            if (x < nx - 1) tryNeighbour(index + 1);
-            if (y > 0)      tryNeighbour(index - nx);
-            if (y < ny - 1) tryNeighbour(index + nx);
-        }
+        applySpatialCrosstalk(*model, PMhits[ipm], SiPMpixels[ipm], SiPMfiredCells[ipm]);
     }
     return true;
+}
+
+void ALightSensorEvent::applySpatialCrosstalk(const ASensorModel & model, double & hits,
+                                             QBitArray & pixels, std::vector<int> & work)
+{
+    const double p = model.FourNeighboursProbability;
+    if (p == 0) return;
+    const int nx = model.PixelsX, ny = model.PixelsY;
+    const int n = nx * ny; // checked during model initialization
+    if (hits == n) return;
+    ARandomHub & random = ARandomHub::getInstance();
+    // All primary cells are already marked and collected during registration.
+    const auto tryNeighbour = [&](int index)
+    {
+        if (pixels.testBit(index)) return;
+        if (p == 1 || random.uniform() < p)
+        {
+            pixels.setBit(index, true);
+            hits += 1;
+            work.push_back(index);
+        }
+    };
+    for (size_t i = 0; i < work.size(); ++i)
+    {
+        const int index = work[i];
+        const int x = index % nx, y = index / nx;
+        if (x > 0)      tryNeighbour(index - 1);
+        if (x < nx - 1) tryNeighbour(index + 1);
+        if (y > 0)      tryNeighbour(index - nx);
+        if (y < ny - 1) tryNeighbour(index + nx);
+    }
 }
 
 bool ALightSensorEvent::convertHitsToSignals()
@@ -199,37 +206,42 @@ void ALightSensorEvent::addDarkCounts()
     for (int ipm = 0; ipm < numPMs; ipm++)
     {
         const ASensorModel * model = SensorHub.sensorModelFast(ipm);
-
         if (!model->SiPM)
             PMhits[ipm] += RandomHub.poisson(model->_AverageDarkCounts);
         else
         {
-            if (model->_MeanDarkAttemptsPerPixel < 0.10) // performance switch; both branches are exact
-            {
-                //quick procedure
-                int DarkCounts = RandomHub.poisson(model->_AverageDarkCounts);
-                for (int iev = 0; iev < DarkCounts; iev++)
-                {
-                    size_t iX = model->PixelsX * RandomHub.uniform();
-                    size_t iY = model->PixelsY * RandomHub.uniform();
-
-                    if (iX >= model->PixelsX) iX = model->PixelsX - 1;
-                    if (iY >= model->PixelsY) iY = model->PixelsY - 1;
-
-                    registerSiPMhit(ipm, iX, iY);
-                }
-            }
-            else
-            {
-                // Independent probability of at least one Poisson attempt per pixel.
-                for (size_t iX = 0; iX < model->PixelsX; iX++)
-                    for (size_t iY = 0; iY < model->PixelsY; iY++)
-                    {
-                        if (RandomHub.uniform() < model->_PixelDarkFiringProbability)
-                            registerSiPMhit(ipm, iX, iY);
-                    }
-            }
+            const bool collect = model->PromptCrosstalkModel == ASensorModel::ECrosstalk::FourNeighbours &&
+                                 model->FourNeighboursProbability != 0 && SimSet.RunSet.SaveSensorSignals;
+            addSiPMdarkCounts(*model, PMhits[ipm], SiPMpixels[ipm], SiPMfiredCells[ipm], collect);
         }
+    }
+}
+
+void ALightSensorEvent::addSiPMdarkCounts(const ASensorModel & model, double & hits,
+                                          QBitArray & pixels, std::vector<int> & work, bool collect)
+{
+    ARandomHub & random = ARandomHub::getInstance();
+    if (model._MeanDarkAttemptsPerPixel < 0.10) // performance switch; both branches are exact
+    {
+        int darkCounts = random.poisson(model._AverageDarkCounts);
+        for (int iev = 0; iev < darkCounts; iev++)
+        {
+            size_t iX = model.PixelsX * random.uniform();
+            size_t iY = model.PixelsY * random.uniform();
+
+            if (iX >= model.PixelsX) iX = model.PixelsX - 1;
+            if (iY >= model.PixelsY) iY = model.PixelsY - 1;
+
+            registerCell(model.getPixelIndex(iX, iY), hits, pixels, work, collect);
+        }
+    }
+    else
+    {
+        // Independent probability of at least one Poisson attempt per pixel.
+        for (size_t iX = 0; iX < model.PixelsX; iX++)
+            for (size_t iY = 0; iY < model.PixelsY; iY++)
+                if (random.uniform() < model._PixelDarkFiringProbability)
+                    registerCell(model.getPixelIndex(iX, iY), hits, pixels, work, collect);
     }
 }
 
