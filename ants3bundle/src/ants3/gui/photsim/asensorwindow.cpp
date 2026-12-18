@@ -48,7 +48,7 @@ ASensorWindow::ASensorWindow(QWidget *parent) :
     ctValidator->setLocale(QLocale::c());
     ui->lepCrosstalkProbability->setValidator(ctValidator);
     ui->lepNeighbourProbability->setValidator(ctValidator);
-    ui->lepGammaShape->setToolTip("Relative standard deviation r = 1 / sqrt(k); for a desired r use shape k = 1 / r².");
+    ui->lepGammaShape->setToolTip("The shape parameter k determines the relative standard deviation: sigma / mean = 1 / sqrt(k). For example, k = 25 gives 20% relative standard deviation. For a desired relative standard deviation r, use k = 1 / r².");
     ui->lepAverageSignalPerPhE->setToolTip("Mean signal per avalanche (including secondary avalanches), not per primary photoelectron.");
     ui->lepAverageSignalPerPhE->setValidator(dv); // signed mean for Constant and Normal
     ui->lepIntegrationTime->setToolTip("Integration time in seconds for dark-count generation only; does not gate photon detection.");
@@ -1098,6 +1098,7 @@ void ASensorWindow::updateGains()
 #include <QDoubleValidator>
 static int    lastSelectedTimes = 100000;
 static double lastSelectedPhEl = 1.0;
+static bool   lastIncludeElectronicNoise = false;
 void ASensorWindow::on_pbTestPhElSignal_clicked()
 {
     int iModel = ui->cobModel->currentIndex();
@@ -1136,7 +1137,8 @@ void ASensorWindow::on_pbTestPhElSignal_clicked()
         lay->addStretch();
     vlay->addLayout(lay);
     QCheckBox * cbNoise = new QCheckBox("Include electronic noise", dialog);
-    cbNoise->setChecked(true);
+    cbNoise->setChecked(lastIncludeElectronicNoise);
+    connect(cbNoise, &QCheckBox::toggled, dialog, [](bool checked) { lastIncludeElectronicNoise = checked; });
     vlay->addWidget(cbNoise);
 
     auto click = [this, &testModel, dialog, lePE, sbTimes, cbNoise]()
@@ -1712,7 +1714,7 @@ void ASensorWindow::on_pbCheckTimeFraction_clicked()
         }
     }
 
-    // One population defines the displayed range; integer values are centered in bins.
+    // Both populations define the adaptive displayed range.
     const auto primaryRange = std::minmax_element(primaries.begin(), primaries.end());
     double lo = *primaryRange.first, hi = *primaryRange.second;
     if (crosstalk)
@@ -1724,8 +1726,13 @@ void ASensorWindow::on_pbCheckTimeFraction_clicked()
     // Bound the number of display bins for very wide spectra, without dropping samples.
     const double span = hi - lo + 1;
     const double binWidth = std::max(1.0, std::ceil(span / 10000));
-    const int bins = static_cast<int>(std::ceil(span / binWidth));
-    const double from = lo - 0.5;
+    const int requiredBins = static_cast<int>(std::ceil(span / binWidth));
+    // Integer bin edges and at most eight primary axis divisions.
+    // Extend the upper edge to a complete tick interval; all samples remain in range.
+    const int binsPerDivision = (requiredBins + 7) / 8;
+    const int divisions = (requiredBins + binsPerDivision - 1) / binsPerDivision;
+    const int bins = divisions * binsPerDivision;
+    const double from = lo;
     const double to = from + bins * binWidth;
     const double weight = 1.0 / num;
     auto hPrimary = new TH1D("", "Dark avalanche distribution", bins, from, to);
@@ -1733,6 +1740,8 @@ void ASensorWindow::on_pbCheckTimeFraction_clicked()
     hPrimary->SetLineWidth(2);
     hPrimary->SetLineColor(kBlue + 1);
     hPrimary->SetXTitle("Number of avalanches per event");
+    hPrimary->GetXaxis()->SetNdivisions(divisions, false);
+    hPrimary->SetMinimum(0);
     hPrimary->SetYTitle(binWidth == 1 ? "Probability" : "Probability per bin");
 
     TH1D * hTotal = nullptr;
@@ -1743,6 +1752,8 @@ void ASensorWindow::on_pbCheckTimeFraction_clicked()
         hTotal->SetLineWidth(2);
         hTotal->SetLineColor(kRed + 1);
         hTotal->SetLineStyle(2);
+        hTotal->GetXaxis()->SetNdivisions(divisions, false);
+        hTotal->SetMinimum(0);
         hPrimary->SetMaximum(1.1 * std::max(hPrimary->GetMaximum(), hTotal->GetMaximum()));
     }
     emit requestDraw(hPrimary, "hist", true, true);
