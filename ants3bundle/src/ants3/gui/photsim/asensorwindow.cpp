@@ -1741,7 +1741,7 @@ void ASensorWindow::on_pbCheckTimeFraction_clicked()
     hPrimary->SetLineColor(kBlue + 1);
     hPrimary->SetXTitle("Number of avalanches per event");
     hPrimary->GetXaxis()->SetNdivisions(divisions, false);
-    hPrimary->SetMinimum(0);
+    hPrimary->SetMinimum(1e-6);
     hPrimary->SetYTitle(binWidth == 1 ? "Probability" : "Probability per bin");
 
     TH1D * hTotal = nullptr;
@@ -1753,7 +1753,6 @@ void ASensorWindow::on_pbCheckTimeFraction_clicked()
         hTotal->SetLineColor(kRed + 1);
         hTotal->SetLineStyle(2);
         hTotal->GetXaxis()->SetNdivisions(divisions, false);
-        hTotal->SetMinimum(0);
         hPrimary->SetMaximum(1.1 * std::max(hPrimary->GetMaximum(), hTotal->GetMaximum()));
     }
     emit requestDraw(hPrimary, "hist", true, true);
