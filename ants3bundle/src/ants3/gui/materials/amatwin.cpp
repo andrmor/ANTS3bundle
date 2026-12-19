@@ -48,6 +48,12 @@ AMatWin::AMatWin(QWidget * parent) :
 {
     ui->setupUi(this);
 
+    connect(ui->cobSecYieldMode, qOverload<int>(&QComboBox::activated), this, [this](int index)
+    {
+        tmpMaterial.SecScintYieldPerMillimeter = (index == 1);
+        setWasModified(true);
+    });
+
     move(15,15);
 
     Qt::WindowFlags windowFlags = (Qt::Window | Qt::CustomizeWindowHint);
@@ -109,8 +115,25 @@ void AMatWin::updateGui()
     setWasModified(false);
 }
 
+void AMatWin::readSecondaryFields()
+{
+    const auto number = [](QLineEdit * edit)
+    {
+        bool ok;
+        const double value = edit->text().toDouble(&ok);
+        return ok ? value : std::numeric_limits<double>::quiet_NaN();
+    };
+    tmpMaterial.W                   = number(ui->ledW) * 0.001; // eV -> keV
+    tmpMaterial.SecScintPhotonYield = number(ui->ledSecYield);
+    tmpMaterial.SecScintDecayTime   = number(ui->ledSecT);
+    tmpMaterial.ElDriftVelocity     = number(ui->ledEDriftVelocity);
+    tmpMaterial.ElDiffusionL        = number(ui->ledEDiffL);
+    tmpMaterial.ElDiffusionT        = number(ui->ledEDiffT);
+}
+
 bool AMatWin::checkCurrentMaterial()
 {
+    readSecondaryFields();
     updateComplexIndexFromGui();
     if ( !parseDecayOrRaiseTime(true) )  return false;  //error messaging inside
     if ( !parseDecayOrRaiseTime(false) ) return false;  //error messaging inside
@@ -511,6 +534,7 @@ void AMatWin::updateTmpMaterialGui()
     ui->lePriT_raise->setText(s);
 
     ui->ledW->setText( QString::number(tmpMaterial.W*1000.0) );  // keV->eV
+    ui->cobSecYieldMode->setCurrentIndex(tmpMaterial.SecScintYieldPerMillimeter ? 1 : 0);
     ui->ledSecYield->setText( QString::number(tmpMaterial.SecScintPhotonYield) );
     ui->ledSecT->setText( QString::number(tmpMaterial.SecScintDecayTime) );
     ui->ledEDriftVelocity->setText( QString::number(tmpMaterial.ElDriftVelocity) );
@@ -629,13 +653,7 @@ void AMatWin::on_pbUpdateTmpMaterial_clicked()
     tmpMaterial.PhotonYield = ui->ledPrimaryYield->text().toDouble();
     tmpMaterial.FanoS1 = ui->ledIntEnergyRes->text().toDouble();
 
-    tmpMaterial.W = ui->ledW->text().toDouble()*0.001; //eV -> keV
-    tmpMaterial.SecScintPhotonYield = ui->ledSecYield->text().toDouble();
-    tmpMaterial.SecScintDecayTime = ui->ledSecT->text().toDouble();
-    tmpMaterial.ElDriftVelocity = ui->ledEDriftVelocity->text().toDouble();
-
-    tmpMaterial.ElDiffusionL = ui->ledEDiffL->text().toDouble();
-    tmpMaterial.ElDiffusionT = ui->ledEDiffT->text().toDouble();
+    readSecondaryFields();
 
     tmpMaterial.Comments = ui->pteComments->document()->toPlainText();
 
@@ -1037,6 +1055,7 @@ void AMatWin::on_pbShowUsage_clicked()
 
 void AMatWin::on_actionSave_material_triggered()
 {
+    readSecondaryFields();
     updateComplexIndexFromGui();
     //checkig this material
     QString error = tmpMaterial.checkMaterial();
@@ -1221,13 +1240,12 @@ void AMatWin::on_pbPriT_test_clicked()
 
 void AMatWin::on_pbSecScintHelp_clicked()
 {
-    QString s = "Diffusion is NOT active in \"Only photons\" simulation mode!\n"
-            "\n"
-            "If drift velosity is set to 0, diffusion is disabled in this material!\n"
-            "\n"
-            "Warning!\n"
-            "There are no checks for travel back in time and superluminal speed of electrons!";
-    guitools::message(s, this);
+    const QString text =
+        "For energy deposits, W sets the mean energy per ionization electron. Zero W disables electron production. Drift is along global +Z.\n\n"
+        "Zero drift speed stops electrons and blocks secondary photon bombs. The default 1e10 cm/us approximates instantaneous passage.\n\n"
+        "Diffusion applies only to deposition-driven normal tracing, before the emitting region. Transverse displacements are sampled at boundaries. Thin obstacles may be missed. Gaussian time fluctuations are unrestricted.\n\n"
+        "The mean yield is per electron or per electron per mm along +Z to the next boundary. Changing units preserves the number entered. Photon bombs use their prescribed photon count instead.";
+    guitools::message(text, this);
 }
 
 void AMatWin::on_pteComments_textChanged()

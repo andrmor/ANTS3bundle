@@ -2678,7 +2678,7 @@ Wavelengths shoul be given in increasing order</string>
                <item>
                 <widget class="QLabel" name="label_9">
                  <property name="text">
-                  <string>Photons per e-:</string>
+                  <string>Secondary yield:</string>
                  </property>
                 </widget>
                </item>
@@ -2787,10 +2787,17 @@ Wavelengths shoul be given in increasing order</string>
                 </widget>
                </item>
                <item>
-                <widget class="QLabel" name="label_34">
-                 <property name="text">
-                  <string/>
-                 </property>
+                <widget class="QComboBox" name="cobSecYieldMode">
+                 <item>
+                  <property name="text">
+                   <string>photons/e-</string>
+                  </property>
+                 </item>
+                 <item>
+                  <property name="text">
+                   <string>photons/e-/mm</string>
+                  </property>
+                 </item>
                 </widget>
                </item>
                <item>

@@ -60,7 +60,7 @@ double AMaterialHub::getDiffusionSigmaTransverse(int iMat, double length_mm) con
 {
     //sqrt(2Dl/v)
     const AMaterial * m = Materials[iMat];
-    if (m->ElDriftVelocity == 0 || m->ElDiffusionL == 0) return 0;
+    if (m->ElDriftVelocity == 0 || m->ElDiffusionT == 0) return 0;
 
     const double v = 0.01 * m->ElDriftVelocity; // in mm/ns <- from cm/us
     const double d = m->ElDiffusionT; //now in mm^2/ns

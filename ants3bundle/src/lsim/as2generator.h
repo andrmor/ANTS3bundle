@@ -1,8 +1,6 @@
 #ifndef as2generator_H
 #define as2generator_H
 
-#include <vector>
-
 class APhotonGenerator;
 class APhotonTracer;
 class APhotonSimSettings;
@@ -12,21 +10,13 @@ class TGeoManager;
 class ADepoRecord;
 class ALightSensorEvent;
 
-struct DiffSigmas
-{
-    double sigmaTime; //ns
-    double sigmaX;    //mm
-
-    DiffSigmas(double sigmaTime, double sigmaX) : sigmaTime(sigmaTime), sigmaX(sigmaX) {}
-    DiffSigmas() {}
-};
-
 class AS2Generator
 {
 public:
     AS2Generator(APhotonGenerator & photonGenerator, APhotonTracer & photonTracer, ALightSensorEvent & event);
 
     bool generate(ADepoRecord & rec);
+    bool generateBomb(const double * position, double time, int photons);
 
 private:
     APhotonGenerator         & PhotonGenerator;
@@ -37,14 +27,21 @@ private:
     TGeoManager              * GeoManager = nullptr;
     ALightSensorEvent        & Event;
 
-    std::vector<DiffSigmas> DiffusionRecords;
+    struct Drift
+    {
+        double pos[3];
+        double time;
+        double timeVariance = 0;
+        int    material = -1;
+        double span = 0;
+    };
 
-private:
-    bool doDrift(double & time);
-    bool generateLight(int numElectrons, double * xyPosition, double time);
-    void generateAndTracePhotons(double * Position, double Time, int NumPhotonsToGenerate, int MatIndexSecScint, double Zstart, double Zspan);
+    enum class Mode {Direct, Shared, Individual};
+    enum class Result {Lost, Arrived, Split, Error};
 
-
+    Result drift(Drift & state, Mode mode);
+    bool emitLight(const Drift & state, int electrons, const double * lrfPosition);
+    bool trace(const Drift & state, double arrivalTime, int photons);
 };
 
 #endif // as2generator_H

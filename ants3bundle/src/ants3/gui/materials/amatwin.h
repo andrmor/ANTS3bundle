@@ -132,6 +132,7 @@ private:
     void updateWarningIcons();   // !!!***
     void compositionTypeChanged();   // !!!*** empty
     void configureG4Materials();
+    void readSecondaryFields();
     bool checkCurrentMaterial();
     void fillElementInfo();
     void configureNCrystalMaterials();

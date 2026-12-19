@@ -11,7 +11,9 @@
 #include "aphotongenerator.h"
 #include "alightsensorevent.h"
 
-#include <QDebug>
+#include "aerrorhub.h"
+
+#include <cmath>
 
 #include "TGeoManager.h"
 
@@ -24,149 +26,164 @@ AS2Generator::AS2Generator(APhotonGenerator & photonGenerator, APhotonTracer & p
     GeoManager(AGeometryHub::getInstance().GeoManager),
     Event(event) {}
 
-bool AS2Generator::generate(ADepoRecord & rec) //uses MW->EnergyVector as the input parameter
+bool AS2Generator::generate(ADepoRecord & rec)
 {
-    GeoManager->SetCurrentPoint(rec.Pos.data());
-    GeoManager->FindNode();
+    const double w = MatHub[rec.MatIndex]->W;
+    if (w == 0) return true;
 
-    double meanElectrons = 0;
-    const double & W = MatHub[rec.MatIndex]->W;
-    if (W > 0) meanElectrons = rec.Energy / W;
+    int electrons;
+    if (!PhotonGenerator.sampleFromMean(rec.Energy / w, 1.0, electrons)) return false;
+    if (electrons == 0) return true;
 
-    int numElectrons;
-    if (!PhotonGenerator.sampleFromMean(meanElectrons, 1.0, numElectrons)) return false;
-    if (numElectrons > 0)
+    const bool lrf = SimSet.OptSet.TracingMode == APhotOptSettings::LRF;
+    Drift common{{rec.Pos[0], rec.Pos[1], rec.Pos[2]}, rec.Time};
+    const Result result = drift(common, lrf ? Mode::Direct : Mode::Shared);
+    if (result == Result::Error) return false;
+    if (result == Result::Lost) return true;
+    if (result == Result::Arrived) return emitLight(common, electrons, lrf ? rec.Pos.data() : nullptr);
+
+    // Share the trajectory up to the first medium with transverse diffusion.
+    for (int i = 0; i < electrons; ++i)
     {
-        double time = rec.Time;
-        bool foundSecScint = doDrift(time); // updates time!
-        if (foundSecScint) return generateLight(numElectrons, rec.Pos.data(), time);
+        Drift electron = common;
+        const Result status = drift(electron, Mode::Individual);
+        if (status == Result::Error) return false;
+        if (status == Result::Arrived && !emitLight(electron, 1, nullptr)) return false;
     }
     return true;
 }
 
-bool AS2Generator::doDrift(double & time)
+bool AS2Generator::generateBomb(const double * position, double time, int photons)
 {
-    //field is assumed in z direction, electrons drift upward!
+    Drift bomb{{position[0], position[1], position[2]}, time};
+    const Result result = drift(bomb, Mode::Direct);
+    if (result == Result::Error) return false;
+    if (result == Result::Lost) return true;
+    return trace(bomb, bomb.time, photons);
+}
 
-    DiffusionRecords.clear();
+AS2Generator::Result AS2Generator::drift(Drift & state, Mode mode)
+{
     GeoManager->SetCurrentDirection(0, 0, 1.0);
+    GeoManager->SetCurrentPoint(state.pos);
+    if (!GeoManager->FindNode()) return Result::Lost;
 
-    const char * marker = GeoManager->GetCurrentVolume()->GetTitle();
-    while (marker[0] != '2')
+    // Protect against stalled navigation without limiting ordinary layered geometries.
+    for (int step = 0; step < 100000; ++step)
     {
-        //drifting up until entered secondary scintillator (marker[0] == '2') or the position is outside of the defined geometry
-        const int thisMatIndex = GeoManager->GetCurrentVolume()->GetMaterial()->GetIndex();
+        auto * volume = GeoManager->GetCurrentVolume();
+        const int material = volume->GetMaterial()->GetIndex();
+        double speed = MatHub.getDriftSpeed(material);
+        if (speed == 0) return Result::Lost;
+        if (volume->GetTitle()[0] == '2')
+        {
+            state.material = material;
+            GeoManager->FindNextBoundary();
+            state.span = GeoManager->GetStep();
+            if (std::isfinite(state.span) && state.span > 0) return Result::Arrived;
+            AErrorHub::addError("Invalid secondary scintillator extent along +Z. Check the geometry.");
+            return Result::Error;
+        }
+
+        const bool transverse = mode != Mode::Direct && MatHub[material]->ElDiffusionT > 0;
+        if (transverse && mode == Mode::Shared) return Result::Split;
 
         GeoManager->FindNextBoundaryAndStep();
-        if (GeoManager->IsOutside()) return false;
-
-        const double step = GeoManager->GetStep();
-        const double driftSpeed = MatHub.getDriftSpeed(thisMatIndex);
-        if (driftSpeed != 0)
+        double distance = GeoManager->GetStep();
+        if (mode != Mode::Direct)
         {
-            time += step / driftSpeed;
+            const double sigma = MatHub.getDiffusionSigmaTime(material, distance);
+            state.timeVariance += sigma * sigma;
+            if (!std::isfinite(state.timeVariance))
+            {
+                AErrorHub::addError("Invalid diffusion time spread. Check diffusion and drift speed.");
+                return Result::Error;
+            }
+        }
+        if (transverse)
+        {
+            // Sample once for the nominal segment. Re-intersect from the displaced
+            // start to account for curved surfaces, without resampling diffusion.
+            const double sigma = MatHub.getDiffusionSigmaTransverse(material, distance);
+            state.pos[0] += RandomHub.gauss(0, sigma);
+            state.pos[1] += RandomHub.gauss(0, sigma);
+            if (!std::isfinite(state.pos[0]) || !std::isfinite(state.pos[1]))
+            {
+                AErrorHub::addError("Invalid transverse displacement. Check diffusion and drift speed.");
+                return Result::Error;
+            }
+            GeoManager->SetCurrentPoint(state.pos);
+            if (!GeoManager->FindNode()) return Result::Lost;
+            auto * displaced = GeoManager->GetCurrentVolume();
+            speed = MatHub.getDriftSpeed(displaced->GetMaterial()->GetIndex());
+            if (speed == 0) return Result::Lost;
+            if (displaced->GetTitle()[0] == '2') continue;
 
-            const double sigmaTime       = MatHub.getDiffusionSigmaTime(thisMatIndex, step);
-            const double sigmaTransverse = MatHub.getDiffusionSigmaTransverse(thisMatIndex, step);
-
-            if (sigmaTime != 0 || sigmaTransverse != 0)
-                DiffusionRecords.push_back( DiffSigmas(sigmaTime, sigmaTransverse) );
+            GeoManager->FindNextBoundaryAndStep();
+            distance = GeoManager->GetStep();
         }
 
-        marker = GeoManager->GetCurrentVolume()->GetTitle();
+        if (GeoManager->IsOutside()) return Result::Lost;
+        state.time += distance / speed;
+        state.pos[2] = GeoManager->GetCurrentPoint()[2];
+        if (!std::isfinite(state.time))
+        {
+            AErrorHub::addError("Invalid electron arrival time. Check diffusion and drift speed.");
+            return Result::Error;
+        }
     }
-    return true;
+    AErrorHub::addError("Electron drift exceeded 100000 boundary steps. Check for geometry conflicts.");
+    return Result::Error;
 }
 
-bool AS2Generator::generateLight(int numElectrons, double * xyPosition, double time)
+bool AS2Generator::emitLight(const Drift & state, int electrons, const double * lrfPosition)
 {
-    const int    matIndexSecScint = GeoManager->GetCurrentVolume()->GetMaterial()->GetIndex();
-    const double photonsPerElectron = MatHub[matIndexSecScint]->SecScintPhotonYield;
-    const double Zstart = GeoManager->GetCurrentPoint()[2];
+    const AMaterial * material = MatHub[state.material];
+    double yield = material->SecScintPhotonYield;
+    if (material->SecScintYieldPerMillimeter) yield *= state.span;
 
-    GeoManager->FindNextBoundary();
-    const double Zspan = GeoManager->GetStep();
-
-    //generate photons
-    if (DiffusionRecords.empty() || SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
+    // Without time spread, independent Poisson yields can be sampled together.
+    const double sigma = std::sqrt(state.timeVariance);
+    const int groups = sigma > 0 ? electrons : 1;
+    const double mean = sigma > 0 ? yield : electrons * yield;
+    for (int i = 0; i < groups; ++i)
     {
-        double meanPhotons = numElectrons * photonsPerElectron;
-        int numPhotons;
-        if (!PhotonGenerator.sampleFromMean(meanPhotons, 1.0, numPhotons)) return false;
-        if (numPhotons > 0)
+        int photons;
+        if (!PhotonGenerator.sampleFromMean(mean, 1.0, photons)) return false;
+        if (photons == 0) continue;
+        if (lrfPosition)
+            Event.generateHitsForLrfMode(photons, lrfPosition);
+        else
         {
-            if (SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
-                Event.generateHitsForLrfMode(numPhotons, xyPosition);
-            else
-                generateAndTracePhotons(xyPosition, time, numPhotons, matIndexSecScint, Zstart, Zspan);
-        }
-    }
-    else
-    {
-        //diffusion is in effect
-        for (int iElectron = 0; iElectron < numElectrons; iElectron++)
-        {
-            double pos[3];
-            pos[0] = xyPosition[0];
-            pos[1] = xyPosition[1];
-            pos[2] = Zstart + 0.5*Zspan; // try to be inside the SecScint in Z
-            bool bInside = true;
-            for (const DiffSigmas & rec : DiffusionRecords)
-            {
-                time += RandomHub.gauss(0, rec.sigmaTime);
-                pos[0] += RandomHub.gauss(0, rec.sigmaX);
-                pos[1] += RandomHub.gauss(0, rec.sigmaX);
-
-                GeoManager->SetCurrentPoint(pos);
-                GeoManager->FindNode();
-
-                const char * marker = GeoManager->GetCurrentVolume()->GetTitle();
-                if (marker[0] != '2')
-                {
-                    bInside = false;
-                    break;
-                }
-            }
-            if (!bInside)
-            {
-                //qDebug() << "Left SecScint during diffusion";
-                continue;
-            }
-
-            double meanPhotons = photonsPerElectron;
-            int numPhotons;
-            if (!PhotonGenerator.sampleFromMean(meanPhotons, 1.0, numPhotons)) return false;
-            if (numPhotons > 0)
-            {
-                if (SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
-                    Event.generateHitsForLrfMode(numPhotons, xyPosition);
-                else
-                    generateAndTracePhotons(pos, time, numPhotons, matIndexSecScint, Zstart, Zspan);
-            }
+            const double arrival = state.time + (sigma > 0 ? RandomHub.gauss(0, sigma) : 0);
+            if (!trace(state, arrival, photons)) return false;
         }
     }
     return true;
 }
 
-void AS2Generator::generateAndTracePhotons(double * Position, double Time, int NumPhotonsToGenerate, int MatIndexSecScint, double Zstart, double Zspan)
+bool AS2Generator::trace(const Drift & state, double arrivalTime, int photons)
 {
     APhoton photon;
-    photon.r[0] = Position[0];
-    photon.r[1] = Position[1];
+    photon.r[0] = state.pos[0];
+    photon.r[1] = state.pos[1];
     photon.SecondaryScint = true;
 
-    const double DriftSpeed = MatHub.getDriftSpeed(MatIndexSecScint);
-    for (int iPhoton = 0; iPhoton < NumPhotonsToGenerate; iPhoton++)
+    const double speed = MatHub.getDriftSpeed(state.material);
+    for (int i = 0; i < photons; ++i)
     {
-        //random z inside secondary scintillator
-        const double z = Zspan * RandomHub.uniform();
-        photon.r[2] = Zstart + z;
-        photon.time = Time + z / DriftSpeed;
-
+        const double z = state.span * RandomHub.uniform();
+        photon.r[2] = state.pos[2] + z;
+        photon.time = arrivalTime + z / speed;
         PhotonGenerator.generateDirection(photon);
-        PhotonGenerator.generateWave(photon, MatIndexSecScint);
-        PhotonGenerator.generateTime(photon, MatIndexSecScint);
-
+        PhotonGenerator.generateWave(photon, state.material);
+        PhotonGenerator.generateTime(photon, state.material);
+        if (!std::isfinite(photon.time))
+        {
+            AErrorHub::addError("Invalid secondary photon time. Check drift speed and emission delay.");
+            return false;
+        }
         PhotonTracer.tracePhoton(photon);
     }
+    return true;
 }

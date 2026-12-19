@@ -61,10 +61,12 @@ public:
 
     // secondary scintillation
     double W;                     // energy per pair in keV
-    double ElDriftVelocity;
+    static constexpr double DefaultDriftVelocity = 1.0e10; // cm/us, effectively instantaneous
+    double ElDriftVelocity;       // zero stops electrons
     double ElDiffusionT = 0;      // in mm2/ns
     double ElDiffusionL = 0;      // in mm2/ns
-    double SecScintPhotonYield;   // ph per secondary electron
+    double SecScintPhotonYield;
+    bool   SecScintYieldPerMillimeter = false;
     std::vector<std::pair<double,double>> SecondarySpectrum;
     double SecScintDecayTime;     // !!!*** reuse system of prim scint timing
 
@@ -100,6 +102,7 @@ public:
     void    writeToJson (QJsonObject & json) const;
     bool    readFromJson(const QJsonObject & json);    // !!!*** TODO refactor add error control
 
+    QString checkSecondaryScintillation() const;
     QString checkMaterial() const; // !!!***
 
     void    importComposition(TGeoMaterial * mat); //   // !!!*** error handling

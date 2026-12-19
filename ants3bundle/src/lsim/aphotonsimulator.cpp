@@ -279,7 +279,7 @@ void APhotonSimulator::reportProgress()
 #include "TH1D.h"
 void APhotonSimulator::setupPhotonBombs()
 {
-    Photon.SecondaryScint = false;
+    if (SimSet.SecondaryScint) S2Gen = new AS2Generator(*PhotonGenerator, *Tracer, *Event);
 
     CurrentEvent = SimSet.RunSet.EventFrom;
 
@@ -853,7 +853,8 @@ void APhotonSimulator::simulatePhotonBomb(ANodeRecord & node, bool overrideNumPh
     }
 
     if (SimSet.PrimaryScint)   generateAndTracePhotons_primary(node);
-    if (SimSet.SecondaryScint) generateAndTracePhotons_secondary(node);
+    if (SimSet.SecondaryScint && node.NumPhot > 0 && !S2Gen->generateBomb(node.R, node.Time, node.NumPhot))
+        terminate(QString("Secondary photon bomb in event %1: %2").arg(CurrentEvent).arg(AErrorHub::getQError()));
 
     if (SimSet.RunSet.SavePhotonBombs) savePhotonBomb(node);
 }
@@ -868,6 +869,8 @@ void APhotonSimulator::generateAndTracePhotons_primary(const ANodeRecord & node)
 
     const APhGenOverrideSettings & PhGenOverSet = SimSet.PhGenOverrideSet;
 
+    Photon.SecondaryScint = false;
+    Photon.waveIndex = -1;
     for (int i = 0; i < 3; i++) Photon.r[i] = node.R[i];
 
     // Material at the emission position
@@ -888,81 +891,6 @@ void APhotonSimulator::generateAndTracePhotons_primary(const ANodeRecord & node)
 
         Photon.time = node.Time;
         PhotonGenerator->generateTime(Photon, MatIndex);
-
-        Tracer->tracePhoton(Photon);
-    }
-}
-
-void APhotonSimulator::generateAndTracePhotons_secondary(ANodeRecord & node)
-{
-    TGeoManager * GeoManager = AGeometryHub::getInstance().GeoManager;
-    const AMaterialHub & MatHub = AMaterialHub::getConstInstance();
-
-    GeoManager->SetCurrentPoint(node.R);
-    TGeoNode * geoNode = GeoManager->FindNode();
-    if (!geoNode) return;
-
-    double timeOffset = node.Time;
-
-    //field is always in z direction, electrons drift up!
-    GeoManager->SetCurrentDirection(0, 0, 1.0);  //up
-
-    bool foundSecondaryScint = true;
-    const char * marker = GeoManager->GetCurrentVolume()->GetTitle();
-    while (marker[0] != '2')
-    {
-        //drifting up until entered secondary scintillator (marker[0] == '2') or the position is outside of the defined geometry
-        const int thisMatIndex = GeoManager->GetCurrentVolume()->GetMaterial()->GetIndex();
-
-        GeoManager->FindNextBoundaryAndStep();
-        if (GeoManager->IsOutside())
-        {
-            foundSecondaryScint = false;
-            break;
-        }
-
-        const double step = GeoManager->GetStep();
-        const double driftSpeed = MatHub.getDriftSpeed(thisMatIndex);
-        if (driftSpeed != 0)
-        {
-            timeOffset += step / driftSpeed;
-            //const double sigmaTime  = MatHub.getDiffusionSigmaTime(thisMatIndex, step);
-            //timeOffset += RandomHub.gauss(0, sigmaTime);
-        }
-
-        marker = GeoManager->GetCurrentVolume()->GetTitle();
-    }
-    if (!foundSecondaryScint) return; // Sec scint not found
-
-    const int    MatIndexSecScint = GeoManager->GetCurrentVolume()->GetMaterial()->GetIndex();
-    const double Zstart = GeoManager->GetCurrentPoint()[2];
-
-    GeoManager->FindNextBoundary();
-    const double Zspan = GeoManager->GetStep();
-
-    //generate photons
-    Photon.SecondaryScint = true;
-    Photon.r[0] = node.R[0];
-    Photon.r[1] = node.R[1];
-
-    const double driftSpeed = MatHub.getDriftSpeed(MatIndexSecScint);
-
-    for (int iPh = 0; iPh < node.NumPhot; iPh++)
-    {
-        //random z inside this secondary scintillator
-        const double z = Zspan * RandomHub.uniform();
-        Photon.r[2] = Zstart + z;
-        Photon.time = timeOffset;
-        if (driftSpeed != 0)
-        {
-            Photon.time += z / driftSpeed;
-            //const double sigmaTime  = MatHub.getDiffusionSigmaTime(MatIndexSecScint, z);
-            //Photon.time += RandomHub.gauss(0, sigmaTime);
-        }
-
-        PhotonGenerator->generateDirection(Photon);
-        PhotonGenerator->generateWave(Photon, MatIndexSecScint);
-        PhotonGenerator->generateTime(Photon, MatIndexSecScint);
 
         Tracer->tracePhoton(Photon);
     }

@@ -303,7 +303,9 @@ void AMaterial::clear()
     RefIndex = 1.0;
     AbsCoeff = RayleighMFP = ReemissionProb = 0;
     IgnoreEnergyConservationInReemission = false;
-    ElDriftVelocity = W = SecScintPhotonYield = SecScintDecayTime = ElDiffusionL = ElDiffusionT = 0;
+    ElDriftVelocity = DefaultDriftVelocity;
+    SecScintYieldPerMillimeter = false;
+    W = SecScintPhotonYield = SecScintDecayTime = ElDiffusionL = ElDiffusionT = 0;
     RayleighWave = 500.0;
     CustomScatterMFP = 0;
     Comments = "";
@@ -427,6 +429,7 @@ void AMaterial::writeToJson(QJsonObject & json) const
     }
 
     json["W"] = W;
+    json["SecScint_YieldMode"] = SecScintYieldPerMillimeter ? "PerMillimeter" : "PerElectron";
     json["SecScint_PhYield"] = SecScintPhotonYield;
     json["SecScint_Tau"] = SecScintDecayTime;
     json["ElDriftVelo"] = ElDriftVelocity;
@@ -626,12 +629,37 @@ bool AMaterial::readFromJson(const QJsonObject & json)
         if (PriScint_Raise.empty()) PriScint_Raise.push_back({0,1.0});
     }
 
-    jstools::parseJson(json, "W",                W);
-    jstools::parseJson(json, "SecScint_PhYield", SecScintPhotonYield);
-    jstools::parseJson(json, "SecScint_Tau",     SecScintDecayTime);
-    jstools::parseJson(json, "ElDriftVelo",      ElDriftVelocity);
-    jstools::parseJson(json, "ElDiffusionL",     ElDiffusionL);
-    jstools::parseJson(json, "ElDiffusionT",     ElDiffusionT);
+    const bool legacy = !json.contains("SecScint_YieldMode");
+    if (!legacy)
+    {
+        const QString mode = json.value("SecScint_YieldMode").toString();
+        if (mode != "PerElectron" && mode != "PerMillimeter")
+        {
+            AErrorHub::addQError(Name + ": SecScint_YieldMode must be PerElectron or PerMillimeter");
+            return false;
+        }
+        SecScintYieldPerMillimeter = (mode == "PerMillimeter");
+    }
+
+    // Missing values retain clear() defaults. Reject malformed values through the same bounds check.
+    const auto readNumber = [&json](const QString & key, double & value)
+    {
+        if (json.contains(key)) value = json.value(key).toDouble(-1);
+    };
+    readNumber("W", W);
+    readNumber("SecScint_PhYield", SecScintPhotonYield);
+    readNumber("SecScint_Tau", SecScintDecayTime);
+    readNumber("ElDriftVelo", ElDriftVelocity);
+    readNumber("ElDiffusionL", ElDiffusionL);
+    readNumber("ElDiffusionT", ElDiffusionT);
+    const QString s2Error = checkSecondaryScintillation();
+    if (!s2Error.isEmpty())
+    {
+        AErrorHub::addQError(s2Error);
+        return false;
+    }
+    if (legacy && ElDriftVelocity == 0) ElDriftVelocity = DefaultDriftVelocity;
+
     jstools::parseJson(json, "Comments",         Comments);
 
     {
@@ -665,9 +693,25 @@ bool AMaterial::readFromJson(const QJsonObject & json)
     return true;
 }
 
+QString AMaterial::checkSecondaryScintillation() const
+{
+    const auto invalid = [](double value) { return !std::isfinite(value) || value < 0; };
+    QString field;
+    if      (invalid(W))                   field = "W";
+    else if (invalid(ElDriftVelocity))     field = "ElDriftVelo";
+    else if (invalid(ElDiffusionL))        field = "ElDiffusionL";
+    else if (invalid(ElDiffusionT))        field = "ElDiffusionT";
+    else if (invalid(SecScintPhotonYield)) field = "SecScint_PhYield";
+    else if (invalid(SecScintDecayTime))   field = "SecScint_Tau";
+    else return {};
+    return Name + ": " + field + " must be finite and non-negative";
+}
+
 QString AMaterial::checkMaterial() const
 {
     if (Name.isEmpty()) return "Empty material name!";
+    const QString s2Error = checkSecondaryScintillation();
+    if (!s2Error.isEmpty()) return s2Error;
     if (!std::isfinite(PhotonYield) || PhotonYield < 0) return Name + ": PhotonYield must be finite and non-negative";
     if (!std::isfinite(FanoS1) || FanoS1 < 0) return Name + ": FanoS1 must be finite and non-negative";
 

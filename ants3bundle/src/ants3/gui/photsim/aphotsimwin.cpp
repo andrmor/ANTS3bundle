@@ -2440,11 +2440,12 @@ void APhotSimWin::on_cobScintType_activated(int index)
 
 void APhotSimWin::on_pbHelpScintType_clicked()
 {
-    QString txt = "Note that generation and drift of ionization electrons are not simulated in photon bomb mode!\n\n"
-                  "The configured number of photon is generated uniformly over the line crossing the first object with the SecondayScintillator role found in (0,0,1) direction from the node position.\n\n"
-                  "The emission time is computed based on the drift time (diffusion is ignored) and the secondary scintillation time properties of the scintillator material.\n\n"
-                  "In wavelength-resolved mode, the secondary scintillation emission spectrum of the scintillator is used.";
-    guitools::message(txt, this);
+    const QString text =
+        "For energy deposits, primary light uses the deposition material. Secondary light uses ionization electrons drifting along global +Z to the first secondary scintillator. Zero drift speed stops transport.\n\n"
+        "Photon bombs use the same +Z search and drift delays without ionization sampling or diffusion. Primary photons start at the node. Secondary photons are emitted uniformly along the available segment up to the next boundary.\n\n"
+        "With both types enabled, each receives the same sampled bomb count. This is a diagnostic option. Use deposition input for material-dependent yields.\n\n"
+        "Secondary emission uses the emitting material's decay time and spectrum unless overridden.";
+    guitools::message(text, this);
 }
 
 void APhotSimWin::on_cbWaveResolved_clicked(bool checked)
