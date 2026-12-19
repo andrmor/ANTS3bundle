@@ -30,7 +30,8 @@ bool AS1Generator::generateFromDeposition(ADepoRecord & rec)
 
     double meanPhotons = rec.Energy * photonYield;
     int numPhotons;
-    if (!PhotonGenerator.sampleFromMean(meanPhotons, fanoS1, numPhotons)) return false;
+    if (!PhotonGenerator.sampleFromMean(meanPhotons, fanoS1, numPhotons,
+                                        APhotonGenerator::Multiplicity::PrimaryPhotons, rec.MatIndex)) return false;
 
     if (SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
     {

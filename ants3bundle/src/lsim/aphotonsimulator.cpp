@@ -413,11 +413,11 @@ void APhotonSimulator::simulateFromDepo()
             if (depoRec.MatIndex < 0 || depoRec.MatIndex >= AMaterialHub::getConstInstance().countMaterials())
                 terminate(QString("Invalid deposition material index %1 in event %2").arg(depoRec.MatIndex).arg(CurrentEvent));
             if (SimSet.PrimaryScint && !S1Gen->generateFromDeposition(depoRec))
-                terminate(QString("Primary scintillation in event %1, material %2: %3")
-                          .arg(CurrentEvent).arg(depoRec.MatIndex).arg(AErrorHub::getQError()));
+                terminate(QString("Primary scintillation in event %1: %2")
+                          .arg(CurrentEvent).arg(AErrorHub::getQError()));
             if (SimSet.SecondaryScint && !S2Gen->generateFromDeposition(depoRec))
-                terminate(QString("Secondary scintillation in event %1, material %2: %3")
-                          .arg(CurrentEvent).arg(depoRec.MatIndex).arg(AErrorHub::getQError()));
+                terminate(QString("Secondary scintillation in event %1: %2")
+                          .arg(CurrentEvent).arg(AErrorHub::getQError()));
         }
         if (!DepoHandler->finishEvent(CurrentEvent + 1 < SimSet.RunSet.EventTo))
             terminate(AErrorHub::getQError());

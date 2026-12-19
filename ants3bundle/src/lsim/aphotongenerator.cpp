@@ -1,11 +1,13 @@
 #include "aphotongenerator.h"
 #include "aphoton.h"
 #include "amaterialhub.h"
+#include "amaterial.h"
 #include "arandomhub.h"
 #include "aphotonsimhub.h"
 #include "aerrorhub.h"
 
 #include <QDebug>
+#include <QLocale>
 
 #include <cmath>
 #include <limits>
@@ -111,18 +113,18 @@ void APhotonGenerator::generateTime(APhoton & Photon, int iMaterial)
     //  qDebug()<<"Final time"<<Photon->time;
 }
 
-bool APhotonGenerator::sampleFromMean(double mean, double fanoFactor, int & result)
+bool APhotonGenerator::sampleFromMean(double mean, double fanoFactor, int & result, Multiplicity kind, int materialIndex)
 {
+    const auto fail = [materialIndex](const QString & reason)
+    {
+        AErrorHub::addQError(QString("Material %1: %2").arg(AMaterialHub::getConstInstance()[materialIndex]->Name, reason));
+        return false;
+    };
+
     if (!std::isfinite(mean) || mean < 0)
-    {
-        AErrorHub::addError("Multiplicity mean must be finite and non-negative");
-        return false;
-    }
+        return fail("Multiplicity mean must be finite and non-negative.");
     if (!std::isfinite(fanoFactor) || fanoFactor < 0)
-    {
-        AErrorHub::addError("Multiplicity Fano factor must be finite and non-negative");
-        return false;
-    }
+        return fail("Multiplicity Fano factor must be finite and non-negative.");
     if (mean == 0)
     {
         result = 0;
@@ -133,16 +135,13 @@ bool APhotonGenerator::sampleFromMean(double mean, double fanoFactor, int & resu
     const auto poissonDraw = [&](double lambda)
     {
         if (random.poissonInt(lambda, std::numeric_limits<int>::max(), result)) return true;
-        AErrorHub::addError("Could not generate a supported scintillation multiplicity. Check the energy deposition and material settings.");
-        return false;
+        if (!std::isfinite(lambda) || lambda < 0) return fail("Invalid Poisson rate.");
+        return reportCountOverflow(mean, kind, materialIndex);
     };
     const auto storeCount = [&](double value)
     {
-        if (!(value >= 0 && value <= std::numeric_limits<int>::max()))
-        {
-            AErrorHub::addError("Generated multiplicity is outside the supported range. Check the energy deposition and material settings.");
-            return false;
-        }
+        if (!std::isfinite(value) || value < 0) return fail("Invalid sampled count.");
+        if (value > std::numeric_limits<int>::max()) return reportCountOverflow(mean, kind, materialIndex);
         result = static_cast<int>(value);
         return true;
     };
@@ -155,10 +154,7 @@ bool APhotonGenerator::sampleFromMean(double mean, double fanoFactor, int & resu
         const double scale = fanoFactor - 1;
         const double shape = mean / scale;
         if (!std::isfinite(shape) || shape <= 0)
-        {
-            AErrorHub::addError("Negative-binomial shape is outside the supported numerical range");
-            return false;
-        }
+            return fail("Negative-binomial shape is outside the supported numerical range.");
         const double lambda = random.gamma(shape, 1.0) * scale;
         return poissonDraw(lambda);
     }
@@ -180,10 +176,7 @@ bool APhotonGenerator::sampleFromMean(double mean, double fanoFactor, int & resu
     constexpr long long baseCap = 1000000000LL;
     constexpr long long maxCap = 2LL * std::numeric_limits<int>::max();
     if (mu > maxCap)
-    {
-        AErrorHub::addError("Sub-Poisson mean is outside the supported numerical range");
-        return false;
-    }
+        return fail("Sub-Poisson mean is outside the supported numerical range.");
     const long long nMin = static_cast<long long>(std::ceil(mu));
     const long long cap = nMin > baseCap ? nMin : baseCap;
     const long double n = mu / (1.0L - fanoFactor);
@@ -216,4 +209,35 @@ bool APhotonGenerator::sampleFromMean(double mean, double fanoFactor, int & resu
     if (lo == hi) return binomialDraw(lo);
     const long double weight = (n - lo) * hi / n;
     return binomialDraw(random.uniform() < weight ? hi : lo);
+}
+
+bool APhotonGenerator::reportCountOverflow(double mean, Multiplicity kind, int materialIndex)
+{
+    const AMaterial * material = AMaterialHub::getConstInstance()[materialIndex];
+    QString quantity;
+    QString settings;
+    switch (kind)
+    {
+    case Multiplicity::PrimaryPhotons:
+        quantity = "primary photons";
+        settings = "the deposited energy, primary photon yield and Fano factor";
+        break;
+    case Multiplicity::IonizationElectrons:
+        quantity = "ionization electrons";
+        settings = "the deposited energy and W";
+        break;
+    case Multiplicity::SecondaryPhotons:
+        quantity = "secondary photons";
+        settings = "the electron count and secondary photon yield";
+        break;
+    case Multiplicity::SecondaryPhotonsPerElectron:
+        quantity = "secondary photons per electron";
+        settings = "the secondary photon yield";
+        break;
+    }
+
+    const QString limit = QLocale(QLocale::English, QLocale::UnitedStates).toString(std::numeric_limits<int>::max());
+    AErrorHub::addQError(QString("The sampled number of %1 (mean %2) exceeds the supported maximum of %3. Check %4 for material %5.")
+                         .arg(quantity, QString::number(mean, 'g', 12), limit, settings, material->Name));
+    return false;
 }

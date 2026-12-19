@@ -32,7 +32,8 @@ bool AS2Generator::generateFromDeposition(ADepoRecord & rec)
     if (w == 0) return true;
 
     int electrons;
-    if (!PhotonGenerator.sampleFromMean(rec.Energy / w, 1.0, electrons)) return false;
+    if (!PhotonGenerator.sampleFromMean(rec.Energy / w, 1.0, electrons,
+                                        APhotonGenerator::Multiplicity::IonizationElectrons, rec.MatIndex)) return false;
     if (electrons == 0) return true;
 
     const bool lrf = SimSet.OptSet.TracingMode == APhotOptSettings::LRF;
@@ -146,10 +147,13 @@ bool AS2Generator::emitLight(const Drift & state, int electrons, const double * 
     const double sigma = std::sqrt(state.timeVariance);
     const int groups = sigma > 0 ? electrons : 1;
     const double mean = sigma > 0 ? yield : electrons * yield;
+    const auto kind = (sigma > 0 || electrons == 1) ?
+                      APhotonGenerator::Multiplicity::SecondaryPhotonsPerElectron :
+                      APhotonGenerator::Multiplicity::SecondaryPhotons;
     for (int i = 0; i < groups; ++i)
     {
         int photons;
-        if (!PhotonGenerator.sampleFromMean(mean, 1.0, photons)) return false;
+        if (!PhotonGenerator.sampleFromMean(mean, 1.0, photons, kind, state.material)) return false;
         if (photons == 0) continue;
         if (lrfPosition)
             Event.generateHitsForLrfMode(photons, lrfPosition);
