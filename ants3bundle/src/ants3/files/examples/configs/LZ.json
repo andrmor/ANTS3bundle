@@ -1,6 +1,6 @@
 {
-    "ConfigDescription": "Perform a particle simulation to generate energy deposition in a specific point, then use this data in photon simulation (coinfigure the folder where to get the deposition data!)",
-    "ConfigName": "LZ dark matter detectgor",
+    "ConfigDescription": "LZ example with secondary scintillation only. Run the particle simulation to generate 100 MeV depositions in liquid xenon alon a line. Select the resulting Deposition.dat in the photon simulation window and run optical simulation, then see obtained sensor signals.\n\nElectrons drift along +Z without diffusion. The 8 mm gas layer emits an average of 2 photons per arriving electron. The effective W of 1 keV in liquid xenon gives about 200,000 S2 photons per event. These illustrative settings are not a calibration of LZ.\nPMT indices 0–252 are in the upper array and 253–493 in the lower array.",
+    "ConfigName": "LZ dark matter detector",
     "Geometry": {
         "GeoConsts": [
         ],
@@ -14324,6 +14324,21 @@
             },
             {
                 "Container": "World",
+                "Name": "UpperPMTs",
+                "Phi": 0,
+                "Psi": 0,
+                "Theta": 0,
+                "Type": {
+                    "Type": "Group"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "fActive": true,
+                "fExpanded": false
+            },
+            {
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_0",
                 "Phi": 0,
@@ -14352,7 +14367,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_1",
                 "Phi": 0,
@@ -14381,7 +14396,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_2",
                 "Phi": 0,
@@ -14410,7 +14425,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_3",
                 "Phi": 0,
@@ -14439,7 +14454,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_4",
                 "Phi": 0,
@@ -14468,7 +14483,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_5",
                 "Phi": 0,
@@ -14497,7 +14512,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_6",
                 "Phi": 0,
@@ -14526,7 +14541,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_7",
                 "Phi": 0,
@@ -14555,7 +14570,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_8",
                 "Phi": 0,
@@ -14584,7 +14599,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_9",
                 "Phi": 0,
@@ -14613,7 +14628,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_10",
                 "Phi": 0,
@@ -14642,7 +14657,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_11",
                 "Phi": 0,
@@ -14671,7 +14686,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_12",
                 "Phi": 0,
@@ -14700,7 +14715,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_13",
                 "Phi": 0,
@@ -14729,7 +14744,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_14",
                 "Phi": 0,
@@ -14758,7 +14773,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_15",
                 "Phi": 0,
@@ -14787,7 +14802,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_16",
                 "Phi": 0,
@@ -14816,7 +14831,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_17",
                 "Phi": 0,
@@ -14845,7 +14860,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_18",
                 "Phi": 0,
@@ -14874,7 +14889,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_19",
                 "Phi": 0,
@@ -14903,7 +14918,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_20",
                 "Phi": 0,
@@ -14932,7 +14947,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_21",
                 "Phi": 0,
@@ -14961,7 +14976,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_22",
                 "Phi": 0,
@@ -14990,7 +15005,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_23",
                 "Phi": 0,
@@ -15019,7 +15034,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_24",
                 "Phi": 0,
@@ -15048,7 +15063,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_25",
                 "Phi": 0,
@@ -15077,7 +15092,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_26",
                 "Phi": 0,
@@ -15106,7 +15121,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_27",
                 "Phi": 0,
@@ -15135,7 +15150,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_28",
                 "Phi": 0,
@@ -15164,7 +15179,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_29",
                 "Phi": 0,
@@ -15193,7 +15208,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_30",
                 "Phi": 0,
@@ -15222,7 +15237,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_31",
                 "Phi": 0,
@@ -15251,7 +15266,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_32",
                 "Phi": 0,
@@ -15280,7 +15295,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_33",
                 "Phi": 0,
@@ -15309,7 +15324,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_34",
                 "Phi": 0,
@@ -15338,7 +15353,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_35",
                 "Phi": 0,
@@ -15367,7 +15382,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_36",
                 "Phi": 0,
@@ -15396,7 +15411,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_37",
                 "Phi": 0,
@@ -15425,7 +15440,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_38",
                 "Phi": 0,
@@ -15454,7 +15469,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_39",
                 "Phi": 0,
@@ -15483,7 +15498,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_40",
                 "Phi": 0,
@@ -15512,7 +15527,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_41",
                 "Phi": 0,
@@ -15541,7 +15556,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_42",
                 "Phi": 0,
@@ -15570,7 +15585,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_43",
                 "Phi": 0,
@@ -15599,7 +15614,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_44",
                 "Phi": 0,
@@ -15628,7 +15643,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_45",
                 "Phi": 0,
@@ -15657,7 +15672,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_46",
                 "Phi": 0,
@@ -15686,7 +15701,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_47",
                 "Phi": 0,
@@ -15715,7 +15730,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_48",
                 "Phi": 0,
@@ -15744,7 +15759,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_49",
                 "Phi": 0,
@@ -15773,7 +15788,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_50",
                 "Phi": 0,
@@ -15802,7 +15817,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_51",
                 "Phi": 0,
@@ -15831,7 +15846,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_52",
                 "Phi": 0,
@@ -15860,7 +15875,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_53",
                 "Phi": 0,
@@ -15889,7 +15904,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_54",
                 "Phi": 0,
@@ -15918,7 +15933,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_55",
                 "Phi": 0,
@@ -15947,7 +15962,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_56",
                 "Phi": 0,
@@ -15976,7 +15991,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_57",
                 "Phi": 0,
@@ -16005,7 +16020,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_58",
                 "Phi": 0,
@@ -16034,7 +16049,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_59",
                 "Phi": 0,
@@ -16063,7 +16078,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_60",
                 "Phi": 0,
@@ -16092,7 +16107,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_61",
                 "Phi": 0,
@@ -16121,7 +16136,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_62",
                 "Phi": 0,
@@ -16150,7 +16165,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_63",
                 "Phi": 0,
@@ -16179,7 +16194,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_64",
                 "Phi": 0,
@@ -16208,7 +16223,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_65",
                 "Phi": 0,
@@ -16237,7 +16252,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_66",
                 "Phi": 0,
@@ -16266,7 +16281,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_67",
                 "Phi": 0,
@@ -16295,7 +16310,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_68",
                 "Phi": 0,
@@ -16324,7 +16339,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_69",
                 "Phi": 0,
@@ -16353,7 +16368,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_70",
                 "Phi": 0,
@@ -16382,7 +16397,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_71",
                 "Phi": 0,
@@ -16411,7 +16426,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_72",
                 "Phi": 0,
@@ -16440,7 +16455,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_73",
                 "Phi": 0,
@@ -16469,7 +16484,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_74",
                 "Phi": 0,
@@ -16498,7 +16513,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_75",
                 "Phi": 0,
@@ -16527,7 +16542,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_76",
                 "Phi": 0,
@@ -16556,7 +16571,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_77",
                 "Phi": 0,
@@ -16585,7 +16600,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_78",
                 "Phi": 0,
@@ -16614,7 +16629,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_79",
                 "Phi": 0,
@@ -16643,7 +16658,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_80",
                 "Phi": 0,
@@ -16672,7 +16687,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_81",
                 "Phi": 0,
@@ -16701,7 +16716,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_82",
                 "Phi": 0,
@@ -16730,7 +16745,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_83",
                 "Phi": 0,
@@ -16759,7 +16774,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_84",
                 "Phi": 0,
@@ -16788,7 +16803,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_85",
                 "Phi": 0,
@@ -16817,7 +16832,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_86",
                 "Phi": 0,
@@ -16846,7 +16861,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_87",
                 "Phi": 0,
@@ -16875,7 +16890,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_88",
                 "Phi": 0,
@@ -16904,7 +16919,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_89",
                 "Phi": 0,
@@ -16933,7 +16948,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_90",
                 "Phi": 0,
@@ -16962,7 +16977,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_91",
                 "Phi": 0,
@@ -16991,7 +17006,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_92",
                 "Phi": 0,
@@ -17020,7 +17035,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_93",
                 "Phi": 0,
@@ -17049,7 +17064,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_94",
                 "Phi": 0,
@@ -17078,7 +17093,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_95",
                 "Phi": 0,
@@ -17107,7 +17122,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_96",
                 "Phi": 0,
@@ -17136,7 +17151,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_97",
                 "Phi": 0,
@@ -17165,7 +17180,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_98",
                 "Phi": 0,
@@ -17194,7 +17209,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_99",
                 "Phi": 0,
@@ -17223,7 +17238,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_100",
                 "Phi": 0,
@@ -17252,7 +17267,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_101",
                 "Phi": 0,
@@ -17281,7 +17296,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_102",
                 "Phi": 0,
@@ -17310,7 +17325,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_103",
                 "Phi": 0,
@@ -17339,7 +17354,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_104",
                 "Phi": 0,
@@ -17368,7 +17383,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_105",
                 "Phi": 0,
@@ -17397,7 +17412,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_106",
                 "Phi": 0,
@@ -17426,7 +17441,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_107",
                 "Phi": 0,
@@ -17455,7 +17470,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_108",
                 "Phi": 0,
@@ -17484,7 +17499,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_109",
                 "Phi": 0,
@@ -17513,7 +17528,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_110",
                 "Phi": 0,
@@ -17542,7 +17557,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_111",
                 "Phi": 0,
@@ -17571,7 +17586,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_112",
                 "Phi": 0,
@@ -17600,7 +17615,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_113",
                 "Phi": 0,
@@ -17629,7 +17644,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_114",
                 "Phi": 0,
@@ -17658,7 +17673,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_115",
                 "Phi": 0,
@@ -17687,7 +17702,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_116",
                 "Phi": 0,
@@ -17716,7 +17731,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_117",
                 "Phi": 0,
@@ -17745,7 +17760,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_118",
                 "Phi": 0,
@@ -17774,7 +17789,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_119",
                 "Phi": 0,
@@ -17803,7 +17818,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_120",
                 "Phi": 0,
@@ -17832,7 +17847,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_121",
                 "Phi": 0,
@@ -17861,7 +17876,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_122",
                 "Phi": 0,
@@ -17890,7 +17905,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_123",
                 "Phi": 0,
@@ -17919,7 +17934,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_124",
                 "Phi": 0,
@@ -17948,7 +17963,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_125",
                 "Phi": 0,
@@ -17977,7 +17992,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_126",
                 "Phi": 0,
@@ -18006,7 +18021,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_127",
                 "Phi": 0,
@@ -18035,7 +18050,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_128",
                 "Phi": 0,
@@ -18064,7 +18079,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_129",
                 "Phi": 0,
@@ -18093,7 +18108,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_130",
                 "Phi": 0,
@@ -18122,7 +18137,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_131",
                 "Phi": 0,
@@ -18151,7 +18166,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_132",
                 "Phi": 0,
@@ -18180,7 +18195,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_133",
                 "Phi": 0,
@@ -18209,7 +18224,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_134",
                 "Phi": 0,
@@ -18238,7 +18253,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_135",
                 "Phi": 0,
@@ -18267,7 +18282,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_136",
                 "Phi": 0,
@@ -18296,7 +18311,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_137",
                 "Phi": 0,
@@ -18325,7 +18340,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_138",
                 "Phi": 0,
@@ -18354,7 +18369,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_139",
                 "Phi": 0,
@@ -18383,7 +18398,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_140",
                 "Phi": 0,
@@ -18412,7 +18427,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_141",
                 "Phi": 0,
@@ -18441,7 +18456,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_142",
                 "Phi": 0,
@@ -18470,7 +18485,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_143",
                 "Phi": 0,
@@ -18499,7 +18514,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_144",
                 "Phi": 0,
@@ -18528,7 +18543,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_145",
                 "Phi": 0,
@@ -18557,7 +18572,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_146",
                 "Phi": 0,
@@ -18586,7 +18601,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_147",
                 "Phi": 0,
@@ -18615,7 +18630,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_148",
                 "Phi": 0,
@@ -18644,7 +18659,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_149",
                 "Phi": 0,
@@ -18673,7 +18688,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_150",
                 "Phi": 0,
@@ -18702,7 +18717,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_151",
                 "Phi": 0,
@@ -18731,7 +18746,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_152",
                 "Phi": 0,
@@ -18760,7 +18775,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_153",
                 "Phi": 0,
@@ -18789,7 +18804,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_154",
                 "Phi": 0,
@@ -18818,7 +18833,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_155",
                 "Phi": 0,
@@ -18847,7 +18862,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_156",
                 "Phi": 0,
@@ -18876,7 +18891,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_157",
                 "Phi": 0,
@@ -18905,7 +18920,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_158",
                 "Phi": 0,
@@ -18934,7 +18949,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_159",
                 "Phi": 0,
@@ -18963,7 +18978,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_160",
                 "Phi": 0,
@@ -18992,7 +19007,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_161",
                 "Phi": 0,
@@ -19021,7 +19036,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_162",
                 "Phi": 0,
@@ -19050,7 +19065,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_163",
                 "Phi": 0,
@@ -19079,7 +19094,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_164",
                 "Phi": 0,
@@ -19108,7 +19123,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_165",
                 "Phi": 0,
@@ -19137,7 +19152,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_166",
                 "Phi": 0,
@@ -19166,7 +19181,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_167",
                 "Phi": 0,
@@ -19195,7 +19210,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_168",
                 "Phi": 0,
@@ -19224,7 +19239,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_169",
                 "Phi": 0,
@@ -19253,7 +19268,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_170",
                 "Phi": 0,
@@ -19282,7 +19297,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_171",
                 "Phi": 0,
@@ -19311,7 +19326,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_172",
                 "Phi": 0,
@@ -19340,7 +19355,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_173",
                 "Phi": 0,
@@ -19369,7 +19384,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_174",
                 "Phi": 0,
@@ -19398,7 +19413,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_175",
                 "Phi": 0,
@@ -19427,7 +19442,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_176",
                 "Phi": 0,
@@ -19456,7 +19471,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_177",
                 "Phi": 0,
@@ -19485,7 +19500,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_178",
                 "Phi": 0,
@@ -19514,7 +19529,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_179",
                 "Phi": 0,
@@ -19543,7 +19558,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_180",
                 "Phi": 0,
@@ -19572,7 +19587,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_181",
                 "Phi": 0,
@@ -19601,7 +19616,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_182",
                 "Phi": 0,
@@ -19630,7 +19645,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_183",
                 "Phi": 0,
@@ -19659,7 +19674,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_184",
                 "Phi": 0,
@@ -19688,7 +19703,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_185",
                 "Phi": 0,
@@ -19717,7 +19732,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_186",
                 "Phi": 0,
@@ -19746,7 +19761,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_187",
                 "Phi": 0,
@@ -19775,7 +19790,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_188",
                 "Phi": 0,
@@ -19804,7 +19819,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_189",
                 "Phi": 0,
@@ -19833,7 +19848,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_190",
                 "Phi": 0,
@@ -19862,7 +19877,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_191",
                 "Phi": 0,
@@ -19891,7 +19906,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_192",
                 "Phi": 0,
@@ -19920,7 +19935,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_193",
                 "Phi": 0,
@@ -19949,7 +19964,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_194",
                 "Phi": 0,
@@ -19978,7 +19993,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_195",
                 "Phi": 0,
@@ -20007,7 +20022,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_196",
                 "Phi": 0,
@@ -20036,7 +20051,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_197",
                 "Phi": 0,
@@ -20065,7 +20080,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_198",
                 "Phi": 0,
@@ -20094,7 +20109,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_199",
                 "Phi": 0,
@@ -20123,7 +20138,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_200",
                 "Phi": 0,
@@ -20152,7 +20167,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_201",
                 "Phi": 0,
@@ -20181,7 +20196,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_202",
                 "Phi": 0,
@@ -20210,7 +20225,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_203",
                 "Phi": 0,
@@ -20239,7 +20254,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_204",
                 "Phi": 0,
@@ -20268,7 +20283,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_205",
                 "Phi": 0,
@@ -20297,7 +20312,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_206",
                 "Phi": 0,
@@ -20326,7 +20341,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_207",
                 "Phi": 0,
@@ -20355,7 +20370,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_208",
                 "Phi": 0,
@@ -20384,7 +20399,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_209",
                 "Phi": 0,
@@ -20413,7 +20428,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_210",
                 "Phi": 0,
@@ -20442,7 +20457,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_211",
                 "Phi": 0,
@@ -20471,7 +20486,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_212",
                 "Phi": 0,
@@ -20500,7 +20515,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_213",
                 "Phi": 0,
@@ -20529,7 +20544,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_214",
                 "Phi": 0,
@@ -20558,7 +20573,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_215",
                 "Phi": 0,
@@ -20587,7 +20602,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_216",
                 "Phi": 0,
@@ -20616,7 +20631,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_217",
                 "Phi": 0,
@@ -20645,7 +20660,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_218",
                 "Phi": 0,
@@ -20674,7 +20689,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_219",
                 "Phi": 0,
@@ -20703,7 +20718,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_220",
                 "Phi": 0,
@@ -20732,7 +20747,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_221",
                 "Phi": 0,
@@ -20761,7 +20776,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_222",
                 "Phi": 0,
@@ -20790,7 +20805,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_223",
                 "Phi": 0,
@@ -20819,7 +20834,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_224",
                 "Phi": 0,
@@ -20848,7 +20863,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_225",
                 "Phi": 0,
@@ -20877,7 +20892,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_226",
                 "Phi": 0,
@@ -20906,7 +20921,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_227",
                 "Phi": 0,
@@ -20935,7 +20950,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_228",
                 "Phi": 0,
@@ -20964,7 +20979,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_229",
                 "Phi": 0,
@@ -20993,7 +21008,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_230",
                 "Phi": 0,
@@ -21022,7 +21037,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_231",
                 "Phi": 0,
@@ -21051,7 +21066,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_232",
                 "Phi": 0,
@@ -21080,7 +21095,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_233",
                 "Phi": 0,
@@ -21109,7 +21124,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_234",
                 "Phi": 0,
@@ -21138,7 +21153,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_235",
                 "Phi": 0,
@@ -21167,7 +21182,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_236",
                 "Phi": 0,
@@ -21196,7 +21211,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_237",
                 "Phi": 0,
@@ -21225,7 +21240,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_238",
                 "Phi": 0,
@@ -21254,7 +21269,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_239",
                 "Phi": 0,
@@ -21283,7 +21298,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_240",
                 "Phi": 0,
@@ -21312,7 +21327,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_241",
                 "Phi": 0,
@@ -21341,7 +21356,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_242",
                 "Phi": 0,
@@ -21370,7 +21385,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_243",
                 "Phi": 0,
@@ -21399,7 +21414,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_244",
                 "Phi": 0,
@@ -21428,7 +21443,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_245",
                 "Phi": 0,
@@ -21457,7 +21472,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_246",
                 "Phi": 0,
@@ -21486,7 +21501,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_247",
                 "Phi": 0,
@@ -21515,7 +21530,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_248",
                 "Phi": 0,
@@ -21544,7 +21559,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_249",
                 "Phi": 0,
@@ -21573,7 +21588,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_250",
                 "Phi": 0,
@@ -21602,7 +21617,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_251",
                 "Phi": 0,
@@ -21631,7 +21646,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "UpperPMTs",
                 "Material": 3,
                 "Name": "PM0_252",
                 "Phi": 0,
@@ -21661,6 +21676,21 @@
             },
             {
                 "Container": "World",
+                "Name": "LowerPMTs",
+                "Phi": 0,
+                "Psi": 0,
+                "Theta": 0,
+                "Type": {
+                    "Type": "Group"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "fActive": true,
+                "fExpanded": false
+            },
+            {
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_253",
                 "Phi": 0,
@@ -21689,7 +21719,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_254",
                 "Phi": 0,
@@ -21718,7 +21748,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_255",
                 "Phi": 0,
@@ -21747,7 +21777,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_256",
                 "Phi": 0,
@@ -21776,7 +21806,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_257",
                 "Phi": 0,
@@ -21805,7 +21835,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_258",
                 "Phi": 0,
@@ -21834,7 +21864,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_259",
                 "Phi": 0,
@@ -21863,7 +21893,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_260",
                 "Phi": 0,
@@ -21892,7 +21922,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_261",
                 "Phi": 0,
@@ -21921,7 +21951,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_262",
                 "Phi": 0,
@@ -21950,7 +21980,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_263",
                 "Phi": 0,
@@ -21979,7 +22009,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_264",
                 "Phi": 0,
@@ -22008,7 +22038,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_265",
                 "Phi": 0,
@@ -22037,7 +22067,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_266",
                 "Phi": 0,
@@ -22066,7 +22096,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_267",
                 "Phi": 0,
@@ -22095,7 +22125,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_268",
                 "Phi": 0,
@@ -22124,7 +22154,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_269",
                 "Phi": 0,
@@ -22153,7 +22183,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_270",
                 "Phi": 0,
@@ -22182,7 +22212,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_271",
                 "Phi": 0,
@@ -22211,7 +22241,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_272",
                 "Phi": 0,
@@ -22240,7 +22270,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_273",
                 "Phi": 0,
@@ -22269,7 +22299,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_274",
                 "Phi": 0,
@@ -22298,7 +22328,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_275",
                 "Phi": 0,
@@ -22327,7 +22357,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_276",
                 "Phi": 0,
@@ -22356,7 +22386,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_277",
                 "Phi": 0,
@@ -22385,7 +22415,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_278",
                 "Phi": 0,
@@ -22414,7 +22444,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_279",
                 "Phi": 0,
@@ -22443,7 +22473,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_280",
                 "Phi": 0,
@@ -22472,7 +22502,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_281",
                 "Phi": 0,
@@ -22501,7 +22531,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_282",
                 "Phi": 0,
@@ -22530,7 +22560,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_283",
                 "Phi": 0,
@@ -22559,7 +22589,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_284",
                 "Phi": 0,
@@ -22588,7 +22618,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_285",
                 "Phi": 0,
@@ -22617,7 +22647,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_286",
                 "Phi": 0,
@@ -22646,7 +22676,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_287",
                 "Phi": 0,
@@ -22675,7 +22705,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_288",
                 "Phi": 0,
@@ -22704,7 +22734,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_289",
                 "Phi": 0,
@@ -22733,7 +22763,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_290",
                 "Phi": 0,
@@ -22762,7 +22792,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_291",
                 "Phi": 0,
@@ -22791,7 +22821,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_292",
                 "Phi": 0,
@@ -22820,7 +22850,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_293",
                 "Phi": 0,
@@ -22849,7 +22879,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_294",
                 "Phi": 0,
@@ -22878,7 +22908,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_295",
                 "Phi": 0,
@@ -22907,7 +22937,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_296",
                 "Phi": 0,
@@ -22936,7 +22966,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_297",
                 "Phi": 0,
@@ -22965,7 +22995,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_298",
                 "Phi": 0,
@@ -22994,7 +23024,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_299",
                 "Phi": 0,
@@ -23023,7 +23053,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_300",
                 "Phi": 0,
@@ -23052,7 +23082,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_301",
                 "Phi": 0,
@@ -23081,7 +23111,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_302",
                 "Phi": 0,
@@ -23110,7 +23140,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_303",
                 "Phi": 0,
@@ -23139,7 +23169,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_304",
                 "Phi": 0,
@@ -23168,7 +23198,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_305",
                 "Phi": 0,
@@ -23197,7 +23227,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_306",
                 "Phi": 0,
@@ -23226,7 +23256,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_307",
                 "Phi": 0,
@@ -23255,7 +23285,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_308",
                 "Phi": 0,
@@ -23284,7 +23314,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_309",
                 "Phi": 0,
@@ -23313,7 +23343,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_310",
                 "Phi": 0,
@@ -23342,7 +23372,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_311",
                 "Phi": 0,
@@ -23371,7 +23401,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_312",
                 "Phi": 0,
@@ -23400,7 +23430,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_313",
                 "Phi": 0,
@@ -23429,7 +23459,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_314",
                 "Phi": 0,
@@ -23458,7 +23488,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_315",
                 "Phi": 0,
@@ -23487,7 +23517,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_316",
                 "Phi": 0,
@@ -23516,7 +23546,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_317",
                 "Phi": 0,
@@ -23545,7 +23575,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_318",
                 "Phi": 0,
@@ -23574,7 +23604,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_319",
                 "Phi": 0,
@@ -23603,7 +23633,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_320",
                 "Phi": 0,
@@ -23632,7 +23662,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_321",
                 "Phi": 0,
@@ -23661,7 +23691,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_322",
                 "Phi": 0,
@@ -23690,7 +23720,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_323",
                 "Phi": 0,
@@ -23719,7 +23749,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_324",
                 "Phi": 0,
@@ -23748,7 +23778,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_325",
                 "Phi": 0,
@@ -23777,7 +23807,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_326",
                 "Phi": 0,
@@ -23806,7 +23836,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_327",
                 "Phi": 0,
@@ -23835,7 +23865,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_328",
                 "Phi": 0,
@@ -23864,7 +23894,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_329",
                 "Phi": 0,
@@ -23893,7 +23923,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_330",
                 "Phi": 0,
@@ -23922,7 +23952,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_331",
                 "Phi": 0,
@@ -23951,7 +23981,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_332",
                 "Phi": 0,
@@ -23980,7 +24010,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_333",
                 "Phi": 0,
@@ -24009,7 +24039,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_334",
                 "Phi": 0,
@@ -24038,7 +24068,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_335",
                 "Phi": 0,
@@ -24067,7 +24097,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_336",
                 "Phi": 0,
@@ -24096,7 +24126,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_337",
                 "Phi": 0,
@@ -24125,7 +24155,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_338",
                 "Phi": 0,
@@ -24154,7 +24184,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_339",
                 "Phi": 0,
@@ -24183,7 +24213,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_340",
                 "Phi": 0,
@@ -24212,7 +24242,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_341",
                 "Phi": 0,
@@ -24241,7 +24271,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_342",
                 "Phi": 0,
@@ -24270,7 +24300,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_343",
                 "Phi": 0,
@@ -24299,7 +24329,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_344",
                 "Phi": 0,
@@ -24328,7 +24358,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_345",
                 "Phi": 0,
@@ -24357,7 +24387,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_346",
                 "Phi": 0,
@@ -24386,7 +24416,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_347",
                 "Phi": 0,
@@ -24415,7 +24445,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_348",
                 "Phi": 0,
@@ -24444,7 +24474,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_349",
                 "Phi": 0,
@@ -24473,7 +24503,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_350",
                 "Phi": 0,
@@ -24502,7 +24532,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_351",
                 "Phi": 0,
@@ -24531,7 +24561,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_352",
                 "Phi": 0,
@@ -24560,7 +24590,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_353",
                 "Phi": 0,
@@ -24589,7 +24619,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_354",
                 "Phi": 0,
@@ -24618,7 +24648,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_355",
                 "Phi": 0,
@@ -24647,7 +24677,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_356",
                 "Phi": 0,
@@ -24676,7 +24706,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_357",
                 "Phi": 0,
@@ -24705,7 +24735,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_358",
                 "Phi": 0,
@@ -24734,7 +24764,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_359",
                 "Phi": 0,
@@ -24763,7 +24793,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_360",
                 "Phi": 0,
@@ -24792,7 +24822,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_361",
                 "Phi": 0,
@@ -24821,7 +24851,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_362",
                 "Phi": 0,
@@ -24850,7 +24880,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_363",
                 "Phi": 0,
@@ -24879,7 +24909,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_364",
                 "Phi": 0,
@@ -24908,7 +24938,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_365",
                 "Phi": 0,
@@ -24937,7 +24967,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_366",
                 "Phi": 0,
@@ -24966,7 +24996,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_367",
                 "Phi": 0,
@@ -24995,7 +25025,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_368",
                 "Phi": 0,
@@ -25024,7 +25054,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_369",
                 "Phi": 0,
@@ -25053,7 +25083,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_370",
                 "Phi": 0,
@@ -25082,7 +25112,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_371",
                 "Phi": 0,
@@ -25111,7 +25141,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_372",
                 "Phi": 0,
@@ -25140,7 +25170,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_373",
                 "Phi": 0,
@@ -25169,7 +25199,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_374",
                 "Phi": 0,
@@ -25198,7 +25228,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_375",
                 "Phi": 0,
@@ -25227,7 +25257,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_376",
                 "Phi": 0,
@@ -25256,7 +25286,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_377",
                 "Phi": 0,
@@ -25285,7 +25315,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_378",
                 "Phi": 0,
@@ -25314,7 +25344,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_379",
                 "Phi": 0,
@@ -25343,7 +25373,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_380",
                 "Phi": 0,
@@ -25372,7 +25402,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_381",
                 "Phi": 0,
@@ -25401,7 +25431,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_382",
                 "Phi": 0,
@@ -25430,7 +25460,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_383",
                 "Phi": 0,
@@ -25459,7 +25489,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_384",
                 "Phi": 0,
@@ -25488,7 +25518,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_385",
                 "Phi": 0,
@@ -25517,7 +25547,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_386",
                 "Phi": 0,
@@ -25546,7 +25576,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_387",
                 "Phi": 0,
@@ -25575,7 +25605,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_388",
                 "Phi": 0,
@@ -25604,7 +25634,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_389",
                 "Phi": 0,
@@ -25633,7 +25663,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_390",
                 "Phi": 0,
@@ -25662,7 +25692,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_391",
                 "Phi": 0,
@@ -25691,7 +25721,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_392",
                 "Phi": 0,
@@ -25720,7 +25750,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_393",
                 "Phi": 0,
@@ -25749,7 +25779,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_394",
                 "Phi": 0,
@@ -25778,7 +25808,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_395",
                 "Phi": 0,
@@ -25807,7 +25837,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_396",
                 "Phi": 0,
@@ -25836,7 +25866,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_397",
                 "Phi": 0,
@@ -25865,7 +25895,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_398",
                 "Phi": 0,
@@ -25894,7 +25924,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_399",
                 "Phi": 0,
@@ -25923,7 +25953,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_400",
                 "Phi": 0,
@@ -25952,7 +25982,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_401",
                 "Phi": 0,
@@ -25981,7 +26011,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_402",
                 "Phi": 0,
@@ -26010,7 +26040,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_403",
                 "Phi": 0,
@@ -26039,7 +26069,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_404",
                 "Phi": 0,
@@ -26068,7 +26098,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_405",
                 "Phi": 0,
@@ -26097,7 +26127,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_406",
                 "Phi": 0,
@@ -26126,7 +26156,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_407",
                 "Phi": 0,
@@ -26155,7 +26185,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_408",
                 "Phi": 0,
@@ -26184,7 +26214,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_409",
                 "Phi": 0,
@@ -26213,7 +26243,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_410",
                 "Phi": 0,
@@ -26242,7 +26272,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_411",
                 "Phi": 0,
@@ -26271,7 +26301,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_412",
                 "Phi": 0,
@@ -26300,7 +26330,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_413",
                 "Phi": 0,
@@ -26329,7 +26359,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_414",
                 "Phi": 0,
@@ -26358,7 +26388,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_415",
                 "Phi": 0,
@@ -26387,7 +26417,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_416",
                 "Phi": 0,
@@ -26416,7 +26446,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_417",
                 "Phi": 0,
@@ -26445,7 +26475,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_418",
                 "Phi": 0,
@@ -26474,7 +26504,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_419",
                 "Phi": 0,
@@ -26503,7 +26533,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_420",
                 "Phi": 0,
@@ -26532,7 +26562,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_421",
                 "Phi": 0,
@@ -26561,7 +26591,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_422",
                 "Phi": 0,
@@ -26590,7 +26620,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_423",
                 "Phi": 0,
@@ -26619,7 +26649,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_424",
                 "Phi": 0,
@@ -26648,7 +26678,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_425",
                 "Phi": 0,
@@ -26677,7 +26707,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_426",
                 "Phi": 0,
@@ -26706,7 +26736,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_427",
                 "Phi": 0,
@@ -26735,7 +26765,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_428",
                 "Phi": 0,
@@ -26764,7 +26794,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_429",
                 "Phi": 0,
@@ -26793,7 +26823,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_430",
                 "Phi": 0,
@@ -26822,7 +26852,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_431",
                 "Phi": 0,
@@ -26851,7 +26881,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_432",
                 "Phi": 0,
@@ -26880,7 +26910,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_433",
                 "Phi": 0,
@@ -26909,7 +26939,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_434",
                 "Phi": 0,
@@ -26938,7 +26968,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_435",
                 "Phi": 0,
@@ -26967,7 +26997,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_436",
                 "Phi": 0,
@@ -26996,7 +27026,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_437",
                 "Phi": 0,
@@ -27025,7 +27055,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_438",
                 "Phi": 0,
@@ -27054,7 +27084,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_439",
                 "Phi": 0,
@@ -27083,7 +27113,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_440",
                 "Phi": 0,
@@ -27112,7 +27142,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_441",
                 "Phi": 0,
@@ -27141,7 +27171,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_442",
                 "Phi": 0,
@@ -27170,7 +27200,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_443",
                 "Phi": 0,
@@ -27199,7 +27229,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_444",
                 "Phi": 0,
@@ -27228,7 +27258,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_445",
                 "Phi": 0,
@@ -27257,7 +27287,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_446",
                 "Phi": 0,
@@ -27286,7 +27316,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_447",
                 "Phi": 0,
@@ -27315,7 +27345,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_448",
                 "Phi": 0,
@@ -27344,7 +27374,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_449",
                 "Phi": 0,
@@ -27373,7 +27403,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_450",
                 "Phi": 0,
@@ -27402,7 +27432,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_451",
                 "Phi": 0,
@@ -27431,7 +27461,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_452",
                 "Phi": 0,
@@ -27460,7 +27490,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_453",
                 "Phi": 0,
@@ -27489,7 +27519,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_454",
                 "Phi": 0,
@@ -27518,7 +27548,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_455",
                 "Phi": 0,
@@ -27547,7 +27577,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_456",
                 "Phi": 0,
@@ -27576,7 +27606,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_457",
                 "Phi": 0,
@@ -27605,7 +27635,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_458",
                 "Phi": 0,
@@ -27634,7 +27664,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_459",
                 "Phi": 0,
@@ -27663,7 +27693,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_460",
                 "Phi": 0,
@@ -27692,7 +27722,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_461",
                 "Phi": 0,
@@ -27721,7 +27751,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_462",
                 "Phi": 0,
@@ -27750,7 +27780,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_463",
                 "Phi": 0,
@@ -27779,7 +27809,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_464",
                 "Phi": 0,
@@ -27808,7 +27838,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_465",
                 "Phi": 0,
@@ -27837,7 +27867,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_466",
                 "Phi": 0,
@@ -27866,7 +27896,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_467",
                 "Phi": 0,
@@ -27895,7 +27925,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_468",
                 "Phi": 0,
@@ -27924,7 +27954,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_469",
                 "Phi": 0,
@@ -27953,7 +27983,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_470",
                 "Phi": 0,
@@ -27982,7 +28012,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_471",
                 "Phi": 0,
@@ -28011,7 +28041,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_472",
                 "Phi": 0,
@@ -28040,7 +28070,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_473",
                 "Phi": 0,
@@ -28069,7 +28099,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_474",
                 "Phi": 0,
@@ -28098,7 +28128,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_475",
                 "Phi": 0,
@@ -28127,7 +28157,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_476",
                 "Phi": 0,
@@ -28156,7 +28186,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_477",
                 "Phi": 0,
@@ -28185,7 +28215,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_478",
                 "Phi": 0,
@@ -28214,7 +28244,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_479",
                 "Phi": 0,
@@ -28243,7 +28273,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_480",
                 "Phi": 0,
@@ -28272,7 +28302,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_481",
                 "Phi": 0,
@@ -28301,7 +28331,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_482",
                 "Phi": 0,
@@ -28330,7 +28360,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_483",
                 "Phi": 0,
@@ -28359,7 +28389,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_484",
                 "Phi": 0,
@@ -28388,7 +28418,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_485",
                 "Phi": 0,
@@ -28417,7 +28447,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_486",
                 "Phi": 0,
@@ -28446,7 +28476,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_487",
                 "Phi": 0,
@@ -28475,7 +28505,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_488",
                 "Phi": 0,
@@ -28504,7 +28534,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_489",
                 "Phi": 0,
@@ -28533,7 +28563,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_490",
                 "Phi": 0,
@@ -28562,7 +28592,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_491",
                 "Phi": 0,
@@ -28591,7 +28621,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_492",
                 "Phi": 0,
@@ -28620,7 +28650,7 @@
                 "width": 1
             },
             {
-                "Container": "World",
+                "Container": "LowerPMTs",
                 "Material": 3,
                 "Name": "PM0_493",
                 "Phi": 0,
@@ -28663,7 +28693,11 @@
                 "SurfaceProperties": {
                     "KillPhotonsRefractedBackward": false,
                     "Model": "Polished",
-                    "OrientationProbabilityCorrection": true
+                    "NormalDeviation": [
+                    ],
+                    "OrientationProbabilityCorrection": true,
+                    "Polish": 0.85,
+                    "SigmaAlpha": 0.1
                 },
                 "Symmetric": false
             },
@@ -28678,7 +28712,11 @@
                 "SurfaceProperties": {
                     "KillPhotonsRefractedBackward": false,
                     "Model": "Polished",
-                    "OrientationProbabilityCorrection": true
+                    "NormalDeviation": [
+                    ],
+                    "OrientationProbabilityCorrection": true,
+                    "Polish": 0.85,
+                    "SigmaAlpha": 0.1
                 },
                 "Symmetric": false
             },
@@ -28693,7 +28731,11 @@
                 "SurfaceProperties": {
                     "KillPhotonsRefractedBackward": false,
                     "Model": "Polished",
-                    "OrientationProbabilityCorrection": true
+                    "NormalDeviation": [
+                    ],
+                    "OrientationProbabilityCorrection": true,
+                    "Polish": 0.85,
+                    "SigmaAlpha": 0.1
                 },
                 "Symmetric": false
             },
@@ -28708,7 +28750,11 @@
                 "SurfaceProperties": {
                     "KillPhotonsRefractedBackward": false,
                     "Model": "Polished",
-                    "OrientationProbabilityCorrection": true
+                    "NormalDeviation": [
+                    ],
+                    "OrientationProbabilityCorrection": true,
+                    "Polish": 0.85,
+                    "SigmaAlpha": 0.1
                 },
                 "Symmetric": false
             },
@@ -28723,13 +28769,20 @@
                 "SurfaceProperties": {
                     "KillPhotonsRefractedBackward": false,
                     "Model": "Polished",
-                    "OrientationProbabilityCorrection": true
+                    "NormalDeviation": [
+                    ],
+                    "OrientationProbabilityCorrection": true,
+                    "Polish": 0.85,
+                    "SigmaAlpha": 0.1
                 },
                 "Symmetric": false
             }
         ],
         "VolumeRules": [
         ]
+    },
+    "LightResponse": {
+        "Model": ""
     },
     "Materials": [
         {
@@ -28760,8 +28813,8 @@
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
             "ElDriftVelo": 1,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 1,
             "PrimScintDecay": [
                 [
@@ -28797,6 +28850,7 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 1
@@ -28829,8 +28883,8 @@
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
             "ElDriftVelo": 1,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -28866,6 +28920,7 @@
             ],
             "SecScint_PhYield": 2,
             "SecScint_Tau": 5,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 25
@@ -28898,8 +28953,8 @@
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
             "ElDriftVelo": 0,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -28935,6 +28990,7 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 0
@@ -28967,8 +29023,8 @@
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
             "ElDriftVelo": 0,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -29004,6 +29060,7 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 0
@@ -29036,8 +29093,8 @@
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
             "ElDriftVelo": 0,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -29073,6 +29130,7 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 0
@@ -29105,8 +29163,8 @@
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
             "ElDriftVelo": 0,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -29142,18 +29200,24 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 0
         }
     ],
     "ParticleSim": {
-        "Events": 1,
+        "Events": 100,
         "Geant4Settings": {
+            "AcolinearityFWHM": 0.55,
+            "AcolinearityModel": 0,
+            "AcolinearityVolumes": [
+            ],
             "Commands": [
                 "/run/setCut 0.7 mm"
             ],
             "PhysicsList": "QGSP_BIC_HP",
+            "SimulateAnnihilAcolinearity": false,
             "StepLimits": [
             ],
             "UseNCrystal": false,
@@ -29227,19 +29291,27 @@
                             "Material": ""
                         },
                         "Orientation": [
-                            0,
-                            0,
+                            45,
+                            90,
                             0
                         ],
                         "Position": [
-                            50,
+                            0,
                             0,
                             0
                         ],
-                        "Shape": "Point",
-                        "Size1": 10,
+                        "PositionStr": [
+                            "",
+                            "",
+                            ""
+                        ],
+                        "Shape": "Line",
+                        "Size1": 125,
+                        "Size1Str": "",
                         "Size2": 10,
-                        "Size3": 10
+                        "Size2Str": "",
+                        "Size3": 10,
+                        "Size3Str": ""
                     },
                     "Time": {
                         "ByEventPeriod": 10,
@@ -29280,6 +29352,18 @@
             "FileNameDeposition": "Deposition.dat",
             "FileNameSaveConfig": "Config_ParticleSim.json",
             "FileNameTrackingHistory": "TrackingData.dat",
+            "InteractionLogger": {
+                "Enabled": false,
+                "FileName": "InteractionLog.dat",
+                "Particles": [
+                ],
+                "Primary": true,
+                "Processes": [
+                ],
+                "Secondary": true,
+                "Volumes": [
+                ]
+            },
             "MonitorSettings": {
                 "Enabled": false,
                 "FileName": "ParticleMonitors.json"
@@ -29289,6 +29373,7 @@
             "SaveDeposition": true,
             "SaveDepositionIncludeScintillators": true,
             "SaveDepositionScintVolumes": [
+                "PrScint"
             ],
             "SaveDepositionVolumes": [
             ],
@@ -29311,43 +29396,46 @@
     },
     "PhotonSim": {
         "Deposition": {
-            "FileFormat": "Undefined",
+            "FileFormat": "Ascii",
             "FileName": "",
-            "LastModified": 0,
-            "NumEvents": 0,
-            "Primary": true,
-            "Secondary": false
+            "LastModified": 1797684225930,
+            "NumEvents": 100
         },
         "Optimization": {
-            "CheckQeBeforeTracking": false,
-            "MaxPhotonTransitions": 500
+            "LRF": {
+                "PhotoElectrons": 1,
+                "PhotonsPerNode": 20000
+            },
+            "MaxPhotonTransitions": 500,
+            "TracingMode": "Normal"
+        },
+        "PhGenOverrides": {
+            "Direction": {
+                "ConeAngle": 10,
+                "DirectionMode": "Isotropic",
+                "DirectionVector": [
+                    0,
+                    0,
+                    1
+                ]
+            },
+            "Time": {
+                "DecayTime": 5,
+                "Enabled": false
+            },
+            "Wave": {
+                "Enabled": false,
+                "FixedWavelength": 550
+            }
         },
         "PhotonBombs": {
             "Advanced": {
-                "Direction": {
-                    "ConeAngle": 10,
-                    "DirectionMode": "Isotropic",
-                    "DirectionVector": [
-                        0,
-                        0,
-                        1
-                    ]
-                },
-                "SecondaryScintillation": false,
                 "SkipBombs": {
                     "EnableOnlyMat": false,
                     "EnableOnlyVol": false,
                     "Material": "",
                     "MaxNodeAttempts": 1000,
                     "Volume": ""
-                },
-                "Time": {
-                    "DecayTime": 5,
-                    "Enabled": false
-                },
-                "Wave": {
-                    "Enabled": false,
-                    "FixedWavelength": 550
                 }
             },
             "File": {
@@ -29357,20 +29445,121 @@
                 "NumEvents": 0
             },
             "Flood": {
+                "Axis": "Z",
                 "CenterX": 0,
+                "CenterXStr": "",
                 "CenterY": 0,
+                "CenterYStr": "",
+                "CenterZ": 0,
+                "CenterZStr": "",
                 "InnerDiameter": 0,
+                "InnerDiameterStr": "",
+                "Length": 0,
+                "LengthStr": "",
                 "Number": 100,
                 "OuterDiameter": 300,
-                "Shape": "rectangle",
-                "Xfrom": -15,
-                "Xto": 15,
-                "Yfrom": -15,
-                "Yto": 15,
-                "Zfixed": 0,
-                "Zfrom": 0,
-                "Zmode": "fixed",
-                "Zto": 0
+                "OuterDiameterStr": "",
+                "ProfileAxial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileSphereRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileX": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileY": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileZ": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "Shape": "box",
+                "SizeX": 30,
+                "SizeXStr": "",
+                "SizeY": 30,
+                "SizeYStr": "",
+                "SizeZ": 0,
+                "SizeZStr": "",
+                "SphereInnerDiameter": 0,
+                "SphereInnerDiameterStr": "",
+                "SphereOuterDiameter": 300,
+                "SphereOuterDiameterStr": ""
             },
             "GenerationMode": "single",
             "Grid": {
@@ -29380,29 +29569,41 @@
                         "Enabled": true,
                         "Nodes": 10,
                         "dX": 10,
+                        "dXStr": "",
                         "dY": 0,
-                        "dZ": 0
+                        "dYStr": "",
+                        "dZ": 0,
+                        "dZStr": ""
                     },
                     {
                         "BiDirect": false,
                         "Enabled": false,
                         "Nodes": 10,
                         "dX": 0,
+                        "dXStr": "",
                         "dY": 10,
-                        "dZ": 0
+                        "dYStr": "",
+                        "dZ": 0,
+                        "dZStr": ""
                     },
                     {
                         "BiDirect": false,
                         "Enabled": false,
                         "Nodes": 10,
                         "dX": 0,
+                        "dXStr": "",
                         "dY": 0,
-                        "dZ": 10
+                        "dYStr": "",
+                        "dZ": 10,
+                        "dZStr": ""
                     }
                 ],
                 "ScanX0": 0,
+                "ScanX0Str": "",
                 "ScanY0": 0,
-                "ScanZ0": 0
+                "ScanY0Str": "",
+                "ScanZ0": 0,
+                "ScanZ0Str": ""
             },
             "PhotonsPerBomb": {
                 "CustomDist": [
@@ -29420,6 +29621,11 @@
                     50,
                     0,
                     0
+                ],
+                "PositionStr": [
+                    "",
+                    "",
+                    ""
                 ]
             }
         },
@@ -29432,7 +29638,8 @@
         "Run": {
             "BinaryFormat": false,
             "FileNameConfig": "Config_OpticalSim.json",
-            "FileNameMonitors": "PhotonMonitors.txt",
+            "FileNameMonitorLog": "PhotonMonitorLog.dat",
+            "FileNameMonitors": "PhotonMonitors.json",
             "FileNamePhotonBombs": "PhotonBombs.txt",
             "FileNameReceipt": "DummyReceipt.txt",
             "FileNameSensorLog": "SensorLog.dat",
@@ -29455,18 +29662,23 @@
                 ]
             },
             "SaveConfig": false,
+            "SaveMonitorLog": false,
             "SaveMonitors": false,
-            "SavePhotonBombs": true,
+            "SavePhotonBombs": false,
             "SaveSensorLog": false,
             "SaveSensorSignals": true,
             "SaveStatistics": true,
-            "SaveTracks": false,
+            "SaveTracks": true,
             "Seed": 0,
             "SensorLogAngle": false,
             "SensorLogTime": true,
             "SensorLogWave": false,
             "SensorLogXY": false,
             "UpperTimeLimit": 1000000000
+        },
+        "Scintillation": {
+            "Primary": false,
+            "Secondary": true
         },
         "SimulationType": "depo",
         "WaveResolved": {
@@ -29477,11 +29689,15 @@
         }
     },
     "Sensors": {
-        "ModelAssignment": [
-        ],
+        "CustomModelAssignment": {
+            "Enabled": false,
+            "ModelAssignment": [
+            ]
+        },
         "Models": [
             {
                 "AngularResponse": {
+                    "Angular_Wavelength": 600,
                     "Data": [
                     ]
                 },
@@ -29496,6 +29712,7 @@
                 "Name": "Type0",
                 "PDE": {
                     "Effective": 0.3,
+                    "PDE_model": 0,
                     "Spectral": [
                     ]
                 },
@@ -29508,6 +29725,14 @@
                     ]
                 },
                 "PreampSigma": 0,
+                "PromptCrosstalk": {
+                    "BorelProbability": 0,
+                    "CustomMultiplicity": [
+                    ],
+                    "FourNeighboursProbability": 0,
+                    "LinearProbability": 0,
+                    "Model": "None"
+                },
                 "SiPM": {
                     "PixelSizeX": 3,
                     "PixelSizeY": 3,
@@ -29527,6 +29752,56 @@
     },
     "gui": {
         "GeometryWindow": {
+            "GeoMarkProps": {
+                "PropertiesByType": [
+                    {
+                        "Properties": [
+                            2,
+                            1.5,
+                            860,
+                            1
+                        ],
+                        "Type": "PointOfOrigin"
+                    },
+                    {
+                        "Properties": [
+                            2,
+                            2,
+                            2,
+                            1
+                        ],
+                        "Type": "PosReconstructed"
+                    },
+                    {
+                        "Properties": [
+                            5,
+                            2,
+                            860,
+                            1
+                        ],
+                        "Type": "PosTrue"
+                    },
+                    {
+                        "Properties": [
+                            3,
+                            3,
+                            51,
+                            1
+                        ],
+                        "Type": "PrimarySource"
+                    },
+                    {
+                        "Properties": [
+                            1,
+                            2,
+                            1,
+                            1
+                        ],
+                        "Type": "Undefined"
+                    }
+                ],
+                "SizeMultiplier": 1
+            },
             "GeoWriter": {
                 "SizeForAnalyzers": 10,
                 "SizeForCalorimeters": 10,
@@ -29596,6 +29871,55 @@
                 }
             },
             "AutoLoadAllResults": true,
+            "ParticleTrackAttributes": {
+                "CustomAttribtes": [
+                    [
+                        "e+",
+                        {
+                            "color": 6,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "e-",
+                        {
+                            "color": 9,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "gamma",
+                        {
+                            "color": 1,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "neutron",
+                        {
+                            "color": 3,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "proton",
+                        {
+                            "color": 2,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ]
+                ],
+                "DefaultAttributes": {
+                    "color": 15,
+                    "style": 1,
+                    "width": 2
+                }
+            },
             "Seed": {
                 "FixedSeed": 1000,
                 "Random": true
@@ -29603,6 +29927,26 @@
         },
         "PhotonSimWindow": {
             "AutoLoadAllResults": true,
+            "FloodTester": {
+            },
+            "PhotonTrackAttributes": {
+                "HitSensorPhotonTracks": {
+                    "color": 2,
+                    "style": 1,
+                    "width": 1
+                },
+                "PrimaryPhotonTracks": {
+                    "color": 7,
+                    "style": 1,
+                    "width": 1
+                },
+                "SecondaryPhotonTracks": {
+                    "color": 6,
+                    "style": 1,
+                    "width": 1
+                },
+                "UseHitSensorAttributes": true
+            },
             "Seed": {
                 "FixedSeed": 1000,
                 "Random": true
@@ -29615,6 +29959,11 @@
                 "G2Enabled": false,
                 "G3": "",
                 "G3Enabled": false
+            },
+            "SensorTable": {
+                "ColumnNumber": 1,
+                "HideIndex": false,
+                "Swap": false
             }
         }
     }
