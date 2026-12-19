@@ -1,12 +1,12 @@
 #ifndef APHOTONSIMULATOR_H
 #define APHOTONSIMULATOR_H
 
-#include "aphoton.h"
+#include <utility>
+#include <vector>
 
 #include <QObject>
 #include <QString>
 
-#include "TVector3.h"
 #include "TString.h"
 
 class APhotonSimSettings;
@@ -44,8 +44,6 @@ protected:
 
     APhotonTracer      * Tracer = nullptr;
     ALightSensorEvent  * Event  = nullptr;
-
-    APhoton Photon;
 
     int CurrentEvent = 0;
     int  EventsToDo  = 0;
@@ -96,7 +94,6 @@ private:
     void    doBeforeEvent();
     void    simulatePhotonBomb(ANodeRecord & node, bool overrideNumPhotons);
     void    doAfterEvent();
-    void    generateAndTracePhotons_primary(const ANodeRecord & node);
     bool    isInsideLimitingVolume(const double * r);    // no optimization: assuming they will not be used together \|
     bool    isInsideLimitingMaterial(const double * r);  // no optimization: assuming they will not be used together /|
 
@@ -117,8 +114,6 @@ private:
     void    checkReadyForLrfMode();
 
 private:
-    //TVector3 ColDirUnitary;
-    //double   CosConeAngle;
     TString  LimitToVolume;
     int      LimitToMaterial;
 };

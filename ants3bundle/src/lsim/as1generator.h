@@ -3,7 +3,6 @@
 
 class APhotonTracer;
 class APhotonSimSettings;
-class ARandomHub;
 class AMaterialHub;
 class ADepoRecord;
 class ALightSensorEvent;
@@ -14,15 +13,17 @@ class AS1Generator
 public:
     AS1Generator(APhotonGenerator & photonGenerator, APhotonTracer & photonTracer, ALightSensorEvent & event);
 
-    bool generate(ADepoRecord & rec);
+    bool generateFromDeposition(ADepoRecord & rec);
+    void generateFromBomb(const double * position, double time, int photons);
 
 private:
     APhotonGenerator         & PhotonGenerator;
     APhotonTracer            & PhotonTracer;
     const APhotonSimSettings & SimSet;
-    ARandomHub               & RandomHub;
     const AMaterialHub       & MatHub;
     ALightSensorEvent        & Event;    // only used in LRF mode
+
+    void generatePhotons(const double * position, double time, int photons, int material);
 };
 
 #endif // AS1GENERATOR_H

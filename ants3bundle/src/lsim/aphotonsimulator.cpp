@@ -18,7 +18,7 @@
 #include "aerrorhub.h"
 #include "as1generator.h"
 #include "as2generator.h"
-#include "ageometryhub.h"
+#include "aphoton.h"
 #include "aphotongenerator.h"
 #include "aphotonfunctionalhub.h"
 
@@ -279,25 +279,12 @@ void APhotonSimulator::reportProgress()
 #include "TH1D.h"
 void APhotonSimulator::setupPhotonBombs()
 {
+    if (SimSet.PrimaryScint)   S1Gen = new AS1Generator(*PhotonGenerator, *Tracer, *Event);
     if (SimSet.SecondaryScint) S2Gen = new AS2Generator(*PhotonGenerator, *Tracer, *Event);
 
     CurrentEvent = SimSet.RunSet.EventFrom;
 
-    const APhGenOverrideSettings & PhGenOverSet = SimSet.PhGenOverrideSet;
     const APhotonBombAdvancedSettings & SkipSet = SimSet.BombSet.AdvancedSettings;
-
-    // Direction inits
-    Photon.v[0] = PhGenOverSet.DirDX;
-    Photon.v[1] = PhGenOverSet.DirDY;
-    Photon.v[2] = PhGenOverSet.DirDZ;
-    Photon.ensureUnitaryLength();    // if fixed direction, it will be this always. otherwise override later
-    //ColDirUnitary = TVector3(Photon.v);
-    //CosConeAngle = cos(PhGenOverSet.ConeAngle * TMath::Pi() / 180.0);
-
-    // Wavelength
-    Photon.waveIndex = -1;
-    if (PhGenOverSet.bFixWave)
-        Photon.waveIndex = SimSet.WaveSet.toIndex(PhGenOverSet.FixedWavelength);
 
     // Limiters
     if (SimSet.BombSet.GenerationMode == EBombGen::Single)
@@ -425,10 +412,10 @@ void APhotonSimulator::simulateFromDepo()
         {
             if (depoRec.MatIndex < 0 || depoRec.MatIndex >= AMaterialHub::getConstInstance().countMaterials())
                 terminate(QString("Invalid deposition material index %1 in event %2").arg(depoRec.MatIndex).arg(CurrentEvent));
-            if (SimSet.PrimaryScint && !S1Gen->generate(depoRec))
+            if (SimSet.PrimaryScint && !S1Gen->generateFromDeposition(depoRec))
                 terminate(QString("Primary scintillation in event %1, material %2: %3")
                           .arg(CurrentEvent).arg(depoRec.MatIndex).arg(AErrorHub::getQError()));
-            if (SimSet.SecondaryScint && !S2Gen->generate(depoRec))
+            if (SimSet.SecondaryScint && !S2Gen->generateFromDeposition(depoRec))
                 terminate(QString("Secondary scintillation in event %1, material %2: %3")
                           .arg(CurrentEvent).arg(depoRec.MatIndex).arg(AErrorHub::getQError()));
         }
@@ -852,48 +839,11 @@ void APhotonSimulator::simulatePhotonBomb(ANodeRecord & node, bool overrideNumPh
         if (overrideNumPhotons) node.NumPhot = getNumPhotonsThisBomb();
     }
 
-    if (SimSet.PrimaryScint)   generateAndTracePhotons_primary(node);
-    if (SimSet.SecondaryScint && node.NumPhot > 0 && !S2Gen->generateBomb(node.R, node.Time, node.NumPhot))
+    if (SimSet.PrimaryScint)   S1Gen->generateFromBomb(node.R, node.Time, node.NumPhot);
+    if (SimSet.SecondaryScint && node.NumPhot > 0 && !S2Gen->generateFromBomb(node.R, node.Time, node.NumPhot))
         terminate(QString("Secondary photon bomb in event %1: %2").arg(CurrentEvent).arg(AErrorHub::getQError()));
 
     if (SimSet.RunSet.SavePhotonBombs) savePhotonBomb(node);
-}
-
-void APhotonSimulator::generateAndTracePhotons_primary(const ANodeRecord & node)
-{
-    if (SimSet.OptSet.TracingMode == APhotOptSettings::LRF)
-    {
-        Event->generateHitsForLrfMode(node.NumPhot, node.R);
-        return;
-    }
-
-    const APhGenOverrideSettings & PhGenOverSet = SimSet.PhGenOverrideSet;
-
-    Photon.SecondaryScint = false;
-    Photon.waveIndex = -1;
-    for (int i = 0; i < 3; i++) Photon.r[i] = node.R[i];
-
-    // Material at the emission position
-    int MatIndex = 0;
-    TGeoNavigator * navigator = AGeometryHub::getInstance().GeoManager->GetCurrentNavigator();
-    TGeoNode * GeoNode = navigator->FindNode(Photon.r[0], Photon.r[1], Photon.r[2]);
-    if (GeoNode) MatIndex = GeoNode->GetVolume()->GetMaterial()->GetIndex();
-    else
-    {
-        MatIndex = AGeometryHub::getInstance().Top->GetMaterial()->GetIndex(); //get material of the world
-        qWarning() << "Node not found when generating photons, using material of the world";
-    }
-
-    for (int i = 0; i < node.NumPhot; i++)
-    {
-        PhotonGenerator->generateDirection(Photon);
-        PhotonGenerator->generateWave(Photon, MatIndex);
-
-        Photon.time = node.Time;
-        PhotonGenerator->generateTime(Photon, MatIndex);
-
-        Tracer->tracePhoton(Photon);
-    }
 }
 
 void APhotonSimulator::terminate(const QString & reason)

@@ -26,7 +26,7 @@ AS2Generator::AS2Generator(APhotonGenerator & photonGenerator, APhotonTracer & p
     GeoManager(AGeometryHub::getInstance().GeoManager),
     Event(event) {}
 
-bool AS2Generator::generate(ADepoRecord & rec)
+bool AS2Generator::generateFromDeposition(ADepoRecord & rec)
 {
     const double w = MatHub[rec.MatIndex]->W;
     if (w == 0) return true;
@@ -53,13 +53,13 @@ bool AS2Generator::generate(ADepoRecord & rec)
     return true;
 }
 
-bool AS2Generator::generateBomb(const double * position, double time, int photons)
+bool AS2Generator::generateFromBomb(const double * position, double time, int photons)
 {
     Drift bomb{{position[0], position[1], position[2]}, time};
     const Result result = drift(bomb, Mode::Direct);
     if (result == Result::Error) return false;
     if (result == Result::Lost) return true;
-    return trace(bomb, bomb.time, photons);
+    return generatePhotons(bomb, bomb.time, photons);
 }
 
 AS2Generator::Result AS2Generator::drift(Drift & state, Mode mode)
@@ -156,13 +156,13 @@ bool AS2Generator::emitLight(const Drift & state, int electrons, const double * 
         else
         {
             const double arrival = state.time + (sigma > 0 ? RandomHub.gauss(0, sigma) : 0);
-            if (!trace(state, arrival, photons)) return false;
+            if (!generatePhotons(state, arrival, photons)) return false;
         }
     }
     return true;
 }
 
-bool AS2Generator::trace(const Drift & state, double arrivalTime, int photons)
+bool AS2Generator::generatePhotons(const Drift & state, double arrivalTime, int photons)
 {
     APhoton photon;
     photon.r[0] = state.pos[0];

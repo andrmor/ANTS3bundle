@@ -15,8 +15,8 @@ class AS2Generator
 public:
     AS2Generator(APhotonGenerator & photonGenerator, APhotonTracer & photonTracer, ALightSensorEvent & event);
 
-    bool generate(ADepoRecord & rec);
-    bool generateBomb(const double * position, double time, int photons);
+    bool generateFromDeposition(ADepoRecord & rec);
+    bool generateFromBomb(const double * position, double time, int photons);
 
 private:
     APhotonGenerator         & PhotonGenerator;
@@ -41,7 +41,7 @@ private:
 
     Result drift(Drift & state, Mode mode);
     bool emitLight(const Drift & state, int electrons, const double * lrfPosition);
-    bool trace(const Drift & state, double arrivalTime, int photons);
+    bool generatePhotons(const Drift & state, double arrivalTime, int photons);
 };
 
 #endif // as2generator_H
