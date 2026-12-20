@@ -2,7 +2,7 @@
 #include "ajsontools.h"
 #include "aerrorhub.h"
 
-AGeoSpecial * GeoRoleFactory::make(const QJsonObject & json)
+AGeoSpecial * GeoRoleFactory::make(const QJsonObject & json, const QString & objectName)
 {
     QString Type;
     jstools::parseJson(json, "Type", Type);
@@ -34,7 +34,7 @@ AGeoSpecial * GeoRoleFactory::make(const QJsonObject & json)
     if (Type == "PhotonFunctional")
     {
         AGeoPhotonFunctional * th = new AGeoPhotonFunctional();
-        th->readFromJson(json);
+        th->readFromJson(json, objectName);
         return th;
     }
     if (Type == "ParticleAnalyzer")
@@ -169,12 +169,18 @@ AGeoPhotonFunctional::~AGeoPhotonFunctional()
 
 void AGeoPhotonFunctional::readFromJson(const QJsonObject & json)
 {
+    readFromJson(json, QString());
+}
+
+void AGeoPhotonFunctional::readFromJson(const QJsonObject & json, const QString & objectName)
+{
     QJsonObject js;
     jstools::parseJson(json, "Model", js);
     const QString error = APhotonFunctionalModel::validateJson(js);
     if (!error.isEmpty())
     {
-        AErrorHub::addQError(error);
+        if (objectName.isEmpty()) AErrorHub::addQError(error);
+        else AErrorHub::addQError(QString("Photon functional \"%1\": %2").arg(objectName, error));
         return;
     }
     delete DefaultModel;

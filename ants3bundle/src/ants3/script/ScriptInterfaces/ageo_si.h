@@ -25,6 +25,9 @@ public:
 
     std::vector<AGeoObject*> GeoObjects;
 
+    enum class EIndexRole {Sensor, PhotonFunctional};
+    static QString indexLookupError(const QString & name, const QString & instance, EIndexRole role);
+
 public slots:
     void clearWorld();  // +
     void updateGeometry(bool CheckOverlaps = false);  // +

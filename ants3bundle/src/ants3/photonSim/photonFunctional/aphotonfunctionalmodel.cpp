@@ -27,36 +27,47 @@ APhotonFunctionalModel * APhotonFunctionalModel::factory(const QString & type)
     if (type == "OpticalFiber") return new APFM_OpticalFiber();
     if (type == "Filter")       return new APFM_Filter();
 
-    AErrorHub::addQError("Unknown photom functional model type: " + type);
-    qWarning() << "Photom functional model type (" << type << ") is unknown, returning Dummy model";
+    AErrorHub::addQError("Unknown photon functional model type: " + type);
+    qWarning() << "Photon functional model type (" << type << ") is unknown, returning Dummy model";
     return new APFM_Dummy();
 }
 
 QString APhotonFunctionalModel::validateJson(const QJsonObject & json)
 {
     const QString type = json.value("Type").toString();
-    if (!getKnownModels().contains(type)) return "Unknown or missing photon functional model: " + type;
-    if (!json.value("Settings").isObject()) return "Missing or malformed settings for " + type;
+    if (json.contains("Type") && !json.value("Type").isString()) return "Photon functional model field \"Type\" must be a string.";
+    if (type.isEmpty()) return "Photon functional model type is not specified.";
+    if (!getKnownModels().contains(type)) return QString("Unknown photon functional model \"%1\".").arg(type);
+    if (!json.contains("Settings")) return QString("Photon functional model %1 has no \"Settings\" field.").arg(type);
+    if (!json.value("Settings").isObject()) return QString("Photon functional model %1: \"Settings\" must be a JSON object.").arg(type);
 
     const QJsonObject settings = json.value("Settings").toObject();
     for (auto it = settings.constBegin(); it != settings.constEnd(); ++it)
     {
         const QString key = it.key();
         const QJsonValue value = it.value();
-        const QString error = "Invalid " + type + " setting: " + key;
-        if (key == "Gray" && !value.isBool()) return error;
+        const QString field = QString("%1 setting \"%2\"").arg(type, key);
+        if (key == "Gray" && !value.isBool()) return field + " must be a Boolean (true or false).";
         if (key == "Length_mm" || key == "CutOffAngle_deg" || key == "FocalLength_mm" || key == "GrayTransmission")
         {
-            if (!value.isDouble() || !std::isfinite(value.toDouble())) return error;
+            if (!value.isDouble() || !std::isfinite(value.toDouble())) return field + " must be a finite number.";
         }
         if (key == "CutOffAngleSpectrum_deg" || key == "FocalLengthSpectrum_mm" || key == "TransmissionSpectrum")
         {
-            if (!value.isArray()) return error;
-            for (const QJsonValue entry : value.toArray())
+            if (!value.isArray()) return field + " must be an array.";
+            const QJsonArray spectrum = value.toArray();
+            for (int i = 0; i < spectrum.size(); ++i)
             {
+                const QJsonValue entry = spectrum.at(i);
                 const QJsonArray pair = entry.toArray();
                 if (pair.size() != 2 || !pair.at(0).isDouble() || !pair.at(1).isDouble() ||
-                    !std::isfinite(pair.at(0).toDouble()) || !std::isfinite(pair.at(1).toDouble())) return error;
+                    !std::isfinite(pair.at(0).toDouble()) || !std::isfinite(pair.at(1).toDouble()))
+                {
+                    const QString quantity = key == "TransmissionSpectrum" ? "transmission" :
+                                             key == "FocalLengthSpectrum_mm" ? "focal length in mm" : "cut-off angle in degrees";
+                    return QString("%1: entry %2 of \"%3\" must contain two finite numbers [wavelength in nm, %4].")
+                            .arg(type).arg(i).arg(key, quantity);
+                }
             }
         }
     }
@@ -102,12 +113,12 @@ void APhotonFunctionalModel::readFromJson(const QJsonObject & json)
 
 QString APFM_OpticalFiber::checkModel() const
 {
-    if (Length_mm < 0) return "Fiber length cannot be negative";
+    if (Length_mm < 0) return QString("Fiber length cannot be negative. Received %1 mm.").arg(Length_mm);
 
-    if (CutOffAngle_deg < 0) return "Cut-off angle cannot be negative";
+    if (CutOffAngle_deg < 0) return QString("Cut-off angle cannot be negative. Received %1 degrees.").arg(CutOffAngle_deg);
 
     for (const auto & p : CutOffAngleSpectrum_deg)
-        if (p.second < 0) return "Cut-off angle cannot be negative! Check wavelength-resolved data.";
+        if (p.second < 0) return QString("Cut-off angle at %1 nm cannot be negative. Received %2 degrees.").arg(p.first).arg(p.second);
 
     return "";
 }
@@ -154,6 +165,16 @@ QString APFM_OpticalFiber::printSettingsToString() const
 #include "ageoobject.h"
 #include "ageoshape.h"
 #include "amaterialhub.h"
+static QString checkFiberShape(const AGeoObject * obj)
+{
+    if (!obj->Shape) return "The geometry object has no shape.";
+    const auto * tube = dynamic_cast<const AGeoTube*>(obj->Shape);
+    if (!tube) return "The geometry object must be a solid cylinder.";
+    if (tube->rmin != 0)
+        return QString("The cylinder must have zero inner radius. Received %1 mm.").arg(tube->rmin);
+    return "";
+}
+
 QString APFM_OpticalFiber::updateRuntimeProperties(int iModel)
 {
     QString err = APFM_OpticalFiber::checkModel();
@@ -173,18 +194,11 @@ QString APFM_OpticalFiber::updateRuntimeProperties(int iModel)
     {
         const AGeometryHub & GeoHub = AGeometryHub::getConstInstance();
         const AGeoObject * obj = std::get<0>(GeoHub.PhotonFunctionals[iModel]);
-        if (!obj->Shape) return "Shape is not defined";
-        AGeoTube * tube = dynamic_cast<AGeoTube*>(obj->Shape);
-        if (tube)
-        {
-            _radius = tube->rmax;
-            _halfLength = tube->dz;
-            if (tube->rmin != 0) return "Photon fiber model cannot accept tube with non-zero inner radius";
-        }
-        else
-        {
-            return "Photon fiber model can be assigned only to 'tube' (cylinder) shaped objects";
-        }
+        err = checkFiberShape(obj);
+        if (!err.isEmpty()) return err;
+        const auto * tube = static_cast<const AGeoTube*>(obj->Shape);
+        _radius = tube->rmax;
+        _halfLength = tube->dz;
 
         const int iMat = obj->Material;
         _material = AMaterialHub::getConstInstance()[iMat];
@@ -199,17 +213,23 @@ QString APFM_OpticalFiber::checkLinkingConsistency(size_t iModelFrom, size_t iMo
 
     const AGeoObject * objFrom = std::get<0>(GeoHub.PhotonFunctionals[iModelFrom]);
     const AGeoObject * objTo   = std::get<0>(GeoHub.PhotonFunctionals[iModelTo]);
-    if (!objFrom->Shape) return "Shape 'from' is not defined";
-    if (!objTo  ->Shape) return "Shape 'to' is not defined";
-    const AGeoTube * tubeFrom = dynamic_cast<AGeoTube*>(objFrom->Shape);
-    const AGeoTube * tubeTo   = dynamic_cast<AGeoTube*>(objTo  ->Shape);
-    if (!tubeFrom || !tubeTo) return "Both linked objects of the photon fiber should have tube shape!";
-    if (tubeFrom->rmin != 0 || tubeTo->rmin != 0) return "In/out of the photon fiber cannot have non-zero internal radius";
-    if (tubeFrom->rmax != tubeTo->rmax) return "In/out of the photon fiber should have the same radius";
+    QString error = checkFiberShape(objFrom);
+    if (!error.isEmpty()) return QString("Photon functional %1 (OpticalFiber): %2").arg(iModelFrom).arg(error);
+    error = checkFiberShape(objTo);
+    if (!error.isEmpty()) return QString("Photon functional %1 (OpticalFiber): %2").arg(iModelTo).arg(error);
 
-    const int iMatFrom = objFrom->Material;
-    const int iMatTo   = objTo  ->Material;
-    if (iMatFrom != iMatTo) return "In/out of the photon fiber should have the same material";
+    const double rFrom = static_cast<const AGeoTube*>(objFrom->Shape)->rmax;
+    const double rTo   = static_cast<const AGeoTube*>(objTo->Shape)->rmax;
+    if (rFrom != rTo)
+        return QString("OpticalFiber connection %1 → %2: incompatible cylinder radii (%3 mm and %4 mm). Both endpoints must have the same radius.")
+                .arg(iModelFrom).arg(iModelTo).arg(rFrom, 0, 'g', 17).arg(rTo, 0, 'g', 17);
+
+    if (objFrom->Material != objTo->Material)
+    {
+        const QStringList names = AMaterialHub::getConstInstance().getListOfMaterialNames();
+        return QString("OpticalFiber connection %1 → %2: incompatible materials (\"%3\" and \"%4\"). Both endpoints must have the same material.")
+                .arg(iModelFrom).arg(iModelTo).arg(names.value(objFrom->Material), names.value(objTo->Material));
+    }
 
     return "";
 }
@@ -431,10 +451,10 @@ bool APFM_OpticalFiber::applyModel(APhotonExchangeData & photonData, int index, 
 
 QString APFM_ThinLens::checkModel() const
 {
-    if (FocalLength_mm == 0) return "Focal length cannot be zero!";
+    if (FocalLength_mm == 0) return "Focal length cannot be zero.";
 
     for (const auto & p : FocalLengthSpectrum_mm)
-        if (p.second == 0) return "Focal length cannot be zero! Check wavelength-resolved data.";
+        if (p.second == 0) return QString("Focal length at %1 nm cannot be zero.").arg(p.first);
 
     return "";
 }
@@ -563,10 +583,10 @@ bool APFM_ThinLens::applyModel(APhotonExchangeData & photonData, int index, int 
 
 QString APFM_Filter::checkModel() const
 {
-    if (GrayTransmission < 0 || GrayTransmission > 1.0) return "Filter transmission values should be within [0, 1] range";
+    if (GrayTransmission < 0 || GrayTransmission > 1.0) return QString("Transmission must be between 0 and 1. Received %1.").arg(GrayTransmission, 0, 'g', 16);
 
     for (const auto & p : TransmissionSpectrum)
-        if (p.second < 0 || p.second > 1.0) return "Filter transmission values should be within [0, 1] range. Check wavelength-resolved data";
+        if (p.second < 0 || p.second > 1.0) return QString("Transmission at %1 nm is %2, outside the allowed range [0, 1].").arg(p.first).arg(p.second, 0, 'g', 16);
 
     return "";
 }

@@ -271,7 +271,7 @@ void APhotFunctWindow::on_pbAddModify_clicked()
         const QString error = LastWidget->updateModel(LocalModel);
         if (!error.isEmpty())
         {
-            guitools::message(error, this);
+            guitools::message(QString("Photon functional %1 (%2): %3").arg(index).arg(LocalModel->getType(), error), this);
             return;
         }
         // Finishing an edit without changing a value must not break inheritance.

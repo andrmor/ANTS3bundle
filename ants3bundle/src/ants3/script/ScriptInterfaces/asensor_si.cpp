@@ -1,4 +1,5 @@
 #include "asensor_si.h"
+#include "ageo_si.h"
 #include "asensorhub.h"
 #include "ageoobject.h"
 #include "ascripthub.h"
@@ -24,7 +25,7 @@ QVariantList ASensor_SI::getSensorIndices(QString objectName, QString instanceNa
         if (obj && obj->matchesTemplate(objectName, instanceName)) indices.append(i);
     }
     if (indices.isEmpty())
-        abort("No registered sensors for " + objectName + (instanceName.isEmpty() ? QString() : " in Instance " + instanceName));
+        abort(AGeo_SI::indexLookupError(objectName, instanceName, AGeo_SI::EIndexRole::Sensor));
     return indices;
 }
 

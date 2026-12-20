@@ -64,7 +64,7 @@ private:
     std::vector<APhotonFunctionalRecord> OverritenRecords;
     APhotonFunctionalRecord & edit(int index);
     void prune();
-    QString checkConnection(int from, int to) const;
+    QString checkConnection(int from, int to, bool reverse = false) const;
 };
 
 #endif // APHOTONFUNCTIONALHUB_H

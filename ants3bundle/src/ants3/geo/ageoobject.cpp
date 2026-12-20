@@ -388,7 +388,7 @@ void AGeoObject::readFromJson(const QJsonObject & json)
     delete Role; Role = nullptr;
     QJsonObject jsRole;
     if (jstools::parseJson(json, "SpecialRole", jsRole))
-        Role = GeoRoleFactory::make(jsRole);
+        Role = GeoRoleFactory::make(jsRole, Name);
     if (Role && Type->isGroup())
     {
         AErrorHub::addQError("Special role is not allowed for a group, ignored for object " + Name);

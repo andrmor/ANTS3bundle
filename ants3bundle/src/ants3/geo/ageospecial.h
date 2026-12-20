@@ -8,7 +8,7 @@ class AGeoSpecial;
 
 namespace GeoRoleFactory
 {
-    AGeoSpecial * make(const QJsonObject & json);
+    AGeoSpecial * make(const QJsonObject & json, const QString & objectName = QString());
 }
 
 class AGeoSpecial
@@ -95,6 +95,8 @@ public:
     QString getType() const override {return QStringLiteral("PhotonFunctional");}
 
     APhotonFunctionalModel * DefaultModel = nullptr;
+
+    void readFromJson(const QJsonObject & json, const QString & objectName);
 
     void readFromJson(const QJsonObject & json) override;
 protected:

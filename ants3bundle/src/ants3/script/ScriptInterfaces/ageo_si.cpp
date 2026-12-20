@@ -1895,26 +1895,28 @@ QVariantList AGeo_SI::getLightSensorPositions()
 static QString makeFunctionalModel(const QString & name, const QVariantMap & settings,
                                    std::unique_ptr<APhotonFunctionalModel> & model)
 {
-    if (name == "Dummy") return "Dummy is an internal placeholder";
+    if (name == "Dummy") return "Photon functional model \"Dummy\" cannot be assigned.";
     QJsonObject js;
         js["Type"] = name;
         js["Settings"] = QJsonObject::fromVariantMap(settings);
     QString error = APhotonFunctionalModel::validateJson(js);
     if (!error.isEmpty()) return error;
     model.reset(APhotonFunctionalModel::factory(js));
-    return model->checkModel();
+    error = model->checkModel();
+    if (!error.isEmpty()) return name + ": " + error;
+    return "";
 }
 
 void AGeo_SI::setPhotonFunctional(QString objectName, QString modelName, QVariantMap settings)
 {
     std::unique_ptr<APhotonFunctionalModel> model;
     const QString error = makeFunctionalModel(modelName, settings, model);
-    if (!error.isEmpty()) return abort(error);
+    if (!error.isEmpty()) return abort(QString("Cannot assign a photon functional to geometry object \"%1\". %2").arg(objectName, error));
 
     AGeoObject * obj = findObjectForRole(objectName);
     if (!obj) return;
     if (!obj->Type->isSingle() && !obj->Type->isComposite())
-        return abort("Photon functional requires a physical volume: " + objectName);
+        return abort(QString("Geometry object \"%1\" cannot be a photon functional. A physical volume is required.").arg(objectName));
 
     delete obj->Role;
     obj->Role = new AGeoPhotonFunctional(*model);
@@ -1924,7 +1926,9 @@ QVariantMap AGeo_SI::getDefaultConfigObjectForPhotonFunctionalModel(QString mode
 {
     if (modelName == "Dummy" || !APhotonFunctionalModel::getKnownModels().contains(modelName))
     {
-        abort("Bad photon functional model type: " + modelName);
+        if (modelName == "Dummy") abort("Photon functional model \"Dummy\" cannot be assigned.");
+        else if (modelName.isEmpty()) abort("Photon functional model type is not specified.");
+        else abort(QString("Unknown photon functional model \"%1\".").arg(modelName));
         return {};
     }
     std::unique_ptr<APhotonFunctionalModel> model(APhotonFunctionalModel::factory(modelName));
@@ -1937,10 +1941,53 @@ bool AGeo_SI::checkRegistration()
 {
     if (!GeoObjects.empty())
     {
-        abort("Call geo.updateGeometry() before using registered indices");
+        abort("New geometry objects have been created. Call geo.updateGeometry() before using photon functional indices.");
         return false;
     }
     return !AScriptHub::getInstance().abortIfJsonNotApplied(Lang);
+}
+
+// Called only after a search of the physical copies returned no indices.
+QString AGeo_SI::indexLookupError(const QString & name, const QString & instance, EIndexRole role)
+{
+    const bool sensor = role == EIndexRole::Sensor;
+    const QString target = sensor ? "light sensor" : "photon functional";
+    const QString operation = QString("Cannot determine %1 indices").arg(target);
+    AGeoObject * world = AGeometryHub::getConstInstance().World;
+    AGeoObject * obj = world->findObjectByName(name);
+    if (!obj) return operation + QString(". Geometry object \"%1\" does not exist.").arg(name);
+
+    if (obj->templateName() != name)
+        for (const AGeoObject * parent = obj->Container; parent; parent = parent->Container)
+            if (parent->Type->isInstance())
+                return operation + QString(". \"%1\" is an expanded Instance member. Use the original object name \"%2\" and Instance name \"%3\".")
+                        .arg(name, obj->templateName(), parent->Name);
+
+    const QString object = QString("Geometry object \"%1\"").arg(name);
+    if (sensor && !obj->isSensor())
+    {
+        if (obj->getDefaultPhotonFunctionalModel()) return object + " is a photon functional, but a light sensor was requested.";
+        return object + " is not a light sensor.";
+    }
+    if (!sensor && !obj->getDefaultPhotonFunctionalModel())
+    {
+        if (obj->isSensor()) return object + " is a light sensor, but a photon functional was requested.";
+        return object + " is not a photon functional.";
+    }
+
+    const QString label = QString("%1 \"%2\"").arg(sensor ? "Light sensor" : "Photon functional", name);
+    if (instance.isEmpty()) return label + " has no active physical copies.";
+
+    const QString context = operation + QString(" for \"%1\". ").arg(name);
+    const AGeoObject * section = world->findObjectByName(instance);
+    if (!section) return context + QString("Instance \"%1\" does not exist.").arg(instance);
+    if (!section->Type->isInstance()) return context + QString("Geometry object \"%1\" is not an Instance.").arg(instance);
+
+    const auto * type = static_cast<const ATypeInstanceObject*>(section->Type);
+    for (const AGeoObject * parent = obj->Container; parent; parent = parent->Container)
+        if (parent->Type->isPrototype() && parent->Name == type->PrototypeName)
+            return label + QString(" has no active physical copies in Instance \"%1\".").arg(instance);
+    return label + QString(" does not belong to Instance \"%1\".").arg(instance);
 }
 
 QVariantList AGeo_SI::getPhotonFunctionalIndices(QString objectName, QString instanceName)
@@ -1952,7 +1999,7 @@ QVariantList AGeo_SI::getPhotonFunctionalIndices(QString objectName, QString ins
             indices.append(i);
 
     if (indices.isEmpty())
-        abort("No registered photon functionals for " + objectName + (instanceName.isEmpty() ? QString() : " in Instance " + instanceName));
+        abort(indexLookupError(objectName, instanceName, EIndexRole::PhotonFunctional));
     return indices;
 }
 
@@ -1999,13 +2046,13 @@ void AGeo_SI::configureFunctional(const QString & name, const QVariantMap & sett
     if (!checkRegistration()) return;
     std::unique_ptr<APhotonFunctionalModel> model;
     const QString error = makeFunctionalModel(name, settings, model);
-    if (!error.isEmpty()) return abort(error);
+    if (!error.isEmpty()) return abort(QString("Photon functional %1: %2").arg(index).arg(error));
     finishFunctionalEdit(APhotonFunctionalHub::getInstance().apply(index, model.get(), to));
 }
 
 void AGeo_SI::configurePhotonFunctional(QString modelName, QVariantMap configObject, int index, int linkedIndex)
 {
-    if (linkedIndex < 0) return abort("Negative photon functional destination");
+    if (linkedIndex < 0) return abort(QString("Photon functional %1: invalid destination index %2. The index must be nonnegative.").arg(index).arg(linkedIndex));
     configureFunctional(modelName, configObject, index, linkedIndex);
 }
 
@@ -2054,7 +2101,7 @@ int AGeo_SI::disableUnconnectedFunctionals(QString objectName)
     const auto * model = hub.findModel(indices.first().toInt());
     if (!model || !model->isLink())
     {
-        abort("Expected a linking model for " + objectName);
+        abort(QString("Photon functional \"%1\" cannot be disabled. Its model does not support outgoing connections.").arg(objectName));
         return 0;
     }
     int count = hub.disableUnconnected(objectName);

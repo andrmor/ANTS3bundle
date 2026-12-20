@@ -679,7 +679,7 @@ bool AGeoObjectDelegate::updateObject(AGeoObject * obj) const  //react to false 
         {
             if (lePhFunModelName->text().isEmpty())
             {
-                QMessageBox::warning(ParentWidget, "Warning", "Select default model!");
+                QMessageBox::warning(ParentWidget, "Warning", QString("No photon functional model selected for geometry object \"%1\".").arg(newName));
                 return false;
             }
 
@@ -687,7 +687,7 @@ bool AGeoObjectDelegate::updateObject(AGeoObject * obj) const  //react to false 
             QString err = LocalPhFunModel->updateRuntimeProperties(-1);
             if (!err.isEmpty())
             {
-                QMessageBox::warning(ParentWidget, "Warning", "Error in functional model:\n" + err);
+                QMessageBox::warning(ParentWidget, "Warning", QString("Photon functional \"%1\" (%2): %3").arg(newName, LocalPhFunModel->getType(), err));
                 return false;
             }
         }

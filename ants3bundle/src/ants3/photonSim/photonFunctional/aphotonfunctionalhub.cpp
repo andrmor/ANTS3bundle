@@ -4,6 +4,7 @@
 #include "aerrorhub.h"
 
 #include <QJsonArray>
+#include <QJsonDocument>
 #include <QJsonObject>
 #include <QSet>
 
@@ -41,22 +42,30 @@ void APhotonFunctionalRecord::writeToJson(QJsonObject & json) const
     }
 }
 
+static QString invalidField(const QString & key, const QJsonValue & value, const QString & expected)
+{
+    if (value.isUndefined()) return QString("Missing field \"%1\".").arg(key);
+    const QByteArray json = QJsonDocument(QJsonArray{value}).toJson(QJsonDocument::Compact);
+    return QString("\"%1\" must be %2. Received %3.").arg(key, expected, QString::fromUtf8(json.mid(1, json.size()-2)));
+}
+
 QString APhotonFunctionalRecord::readFromJson(const QJsonObject & json)
 {
     Index = json.value("Index").toInt(-1);
-    if (Index < 0) return "Expected a nonnegative integer Index";
+    if (Index < 0) return invalidField("Index", json.value("Index"), "a nonnegative integer");
     if (json.contains("LinkedTo"))
     {
         LinkedTo = json.value("LinkedTo").toInt(-1);
-        if (LinkedTo < 0) return "Expected a nonnegative integer LinkedTo";
+        if (LinkedTo < 0) return invalidField("LinkedTo", json.value("LinkedTo"), "a nonnegative integer");
     }
     if (json.contains("Disabled") && !json.value("Disabled").isBool())
-        return "Disabled must be a boolean";
+        return invalidField("Disabled", json.value("Disabled"), "a Boolean (true or false)");
     Disabled = json.value("Disabled").toBool();
-    if (Disabled && LinkedTo >= 0) return "A disabled endpoint cannot have an outgoing connection";
+    if (Disabled && LinkedTo >= 0) return QString("Disabled status conflicts with the outgoing connection to photon functional %1.").arg(LinkedTo);
 
     if (json.contains("Model"))
     {
+        if (!json.value("Model").isObject()) return "\"Model\" must be a JSON object.";
         QJsonObject js = json.value("Model").toObject();
         QString error = APhotonFunctionalModel::validateJson(js);
         if (!error.isEmpty()) return error;
@@ -64,7 +73,7 @@ QString APhotonFunctionalRecord::readFromJson(const QJsonObject & json)
         // Older writers always stored LinkedTo for local models. The tracer ignored it.
         if (!Model->isLink()) LinkedTo = -1;
     }
-    if (!Model && !Disabled && LinkedTo < 0) return "Empty assignment";
+    if (!Model && !Disabled && LinkedTo < 0) return "The assignment specifies no model, connection or disabled status.";
     return "";
 }
 
@@ -85,19 +94,25 @@ void APhotonFunctionalHub::writeToJson(QJsonObject & json) const
 QString APhotonFunctionalHub::readFromJson(const QJsonObject & json)
 {
     const QJsonValue section = json.value("PhotonFunctional");
-    if (!section.isUndefined() && !section.isObject()) return "PhotonFunctional must be an object";
+    if (!section.isUndefined() && !section.isObject()) return "Invalid photon functional configuration. \"PhotonFunctional\" must be a JSON object.";
     const QJsonValue records = section.toObject().value("OverritenRecords");
-    if (!records.isUndefined() && !records.isArray()) return "PhotonFunctional.OverritenRecords must be an array";
+    if (!records.isUndefined() && !records.isArray()) return "Invalid photon functional configuration. \"OverritenRecords\" must be an array.";
 
     std::vector<APhotonFunctionalRecord> parsed;
     QSet<int> seen;
     const QJsonArray ar = records.toArray();
     for (int i = 0; i < ar.size(); ++i)
     {
+        if (!ar.at(i).isObject())
+            return QString("Photon functional assignment at array position %1 must be a JSON object.").arg(i);
         APhotonFunctionalRecord rec;
         const QString error = rec.readFromJson(ar.at(i).toObject());
-        if (!error.isEmpty()) return QString("Photon functional record %1: %2").arg(i).arg(error);
-        if (seen.contains(rec.Index)) return QString("Duplicate photon functional index %1").arg(rec.Index);
+        if (!error.isEmpty())
+        {
+            if (rec.Index < 0) return QString("Photon functional assignment at array position %1: %2").arg(i).arg(error);
+            return QString("Photon functional %1: %2").arg(rec.Index).arg(error);
+        }
+        if (seen.contains(rec.Index)) return QString("Photon functional %1 has multiple assignments. Only one assignment per photon functional is allowed.").arg(rec.Index);
         seen.insert(rec.Index);
         parsed.push_back(std::move(rec));
     }
@@ -149,36 +164,66 @@ void APhotonFunctionalHub::prune()
                            OverritenRecords.end());
 }
 
-QString APhotonFunctionalHub::checkConnection(int from, int to) const
+static QString invalidIndex(int index, int from = -1)
+{
+    const int count = int(AGeometryHub::getConstInstance().PhotonFunctionals.size());
+    QString error = from < 0 ? QString("Invalid photon functional index %1.").arg(index)
+                             : QString("Photon functional %1: invalid destination index %2.").arg(from).arg(index);
+    if (count == 0) return error + " The geometry contains no photon functionals.";
+    if (index >= 0 && index < count)
+        return QString("Photon functional %1 has no geometry-defined model.").arg(index);
+    if (count == 1) return error + " The only photon functional has index 0.";
+    return error + QString(" The geometry contains %1 photon functionals with indices 0–%2.").arg(count).arg(count-1);
+}
+
+static QString modelMismatch(int index, const QString & assigned, const QString & required)
+{
+    return QString("Photon functional %1: model type mismatch. The assigned model is %2, while the geometry requires %3.")
+            .arg(index).arg(assigned, required);
+}
+
+static QString connections(bool incoming, bool outgoing)
+{
+    if (incoming && outgoing) return "both incoming and outgoing connections";
+    return incoming ? "an incoming connection" : "an outgoing connection";
+}
+
+QString APhotonFunctionalHub::checkConnection(int from, int to, bool reverse) const
 {
     auto * source = geometryModel(from);
-    if (!source || !source->isLink()) return QString("Functional %1 is not a linking object").arg(from);
-    if (!geometryModel(to)) return QString("Invalid destination index %1").arg(to);
+    if (!source) return invalidIndex(from);
+    if (!source->isLink())
+        return QString("Photon functional %1: model %2 does not support outgoing connections.").arg(from).arg(source->getType());
+    if (!geometryModel(to)) return invalidIndex(to, from);
     const auto * rec = findRecord(from);
     if (rec && rec->LinkedTo >= 0 && rec->LinkedTo != to)
-        return QString("Functional %1 is already linked to %2. Disconnect it first.").arg(from).arg(rec->LinkedTo);
+    {
+        const QString request = reverse ? "requested reverse connection" : "requested connection";
+        return QString("Photon functional %1: the %2 to %3 conflicts with the existing connection to %4. Only one outgoing connection is allowed.")
+                .arg(from).arg(request).arg(to).arg(rec->LinkedTo);
+    }
     return source->checkLinkingConsistency(from, to);
 }
 
 QString APhotonFunctionalHub::apply(int index, const APhotonFunctionalModel * model, int to, bool bidirectional)
 {
     const auto * base = geometryModel(index);
-    if (!base) return QString("Invalid photon functional index %1").arg(index);
+    if (!base) return invalidIndex(index);
     if (model)
     {
         if (model->getType() != base->getType())
-            return QString("Functional %1 requires model %2").arg(index).arg(base->getType());
+            return modelMismatch(index, model->getType(), base->getType());
         QString error = model->checkModel();
-        if (!error.isEmpty()) return error;
+        if (!error.isEmpty()) return QString("Photon functional %1 (%2): %3").arg(index).arg(model->getType(), error);
     }
-    if (to < 0 && (!model || bidirectional || to != -1)) return "Invalid destination index";
+    if (to < 0 && (!model || bidirectional || to != -1)) return invalidIndex(to, index);
     if (to >= 0)
     {
         QString error = checkConnection(index, to);
         if (!error.isEmpty()) return error;
         if (bidirectional)
         {
-            error = checkConnection(to, index);
+            error = checkConnection(to, index, true);
             if (!error.isEmpty()) return error;
         }
     }
@@ -203,7 +248,7 @@ QString APhotonFunctionalHub::apply(int index, const APhotonFunctionalModel * mo
 
 QString APhotonFunctionalHub::disconnect(int index)
 {
-    if (!geometryModel(index)) return QString("Invalid photon functional index %1").arg(index);
+    if (!geometryModel(index)) return invalidIndex(index);
     if (findRecord(index)) edit(index).LinkedTo = -1;
     prune();
     return "";
@@ -211,7 +256,7 @@ QString APhotonFunctionalHub::disconnect(int index)
 
 QString APhotonFunctionalHub::resetModel(int index)
 {
-    if (!geometryModel(index)) return QString("Invalid photon functional index %1").arg(index);
+    if (!geometryModel(index)) return invalidIndex(index);
     if (findRecord(index)) edit(index).Model.reset();
     prune();
     return "";
@@ -220,10 +265,17 @@ QString APhotonFunctionalHub::resetModel(int index)
 QString APhotonFunctionalHub::setDisabled(int index, bool disabled)
 {
     auto * model = geometryModel(index);
-    if (!model || !model->isLink()) return QString("Functional %1 is not a linking object").arg(index);
+    if (!model) return invalidIndex(index);
+    if (!model->isLink())
+        return QString("Photon functional %1: model %2 does not support the Disabled state.").arg(index).arg(model->getType());
     const auto * rec = findRecord(index);
-    if (disabled && ((rec && rec->LinkedTo >= 0) || hasIncoming(index)))
-        return QString("Disconnect all links to and from functional %1 before disabling it").arg(index);
+    if (disabled)
+    {
+        const bool incoming = hasIncoming(index);
+        const bool outgoing = rec && rec->LinkedTo >= 0;
+        if (incoming || outgoing)
+            return QString("Photon functional %1 cannot be disabled because it has %2.").arg(index).arg(connections(incoming, outgoing));
+    }
     if (disabled || rec) edit(index).Disabled = disabled;
     prune();
     return "";
@@ -292,37 +344,43 @@ void APhotonFunctionalHub::removeInvalidRecords()
 QString APhotonFunctionalHub::checkAssignment(int index) const
 {
     auto * base = geometryModel(index);
-    if (!base) return QString("Unknown functional index %1").arg(index);
+    if (!base) return invalidIndex(index);
     const auto * rec = findRecord(index);
     auto * model = rec && rec->Model ? rec->Model.get() : base;
     if (model->getType() != base->getType())
-        return QString("Model %1 cannot override %2").arg(model->getType(), base->getType());
+        return modelMismatch(index, model->getType(), base->getType());
 
     const int to = rec ? rec->LinkedTo : -1;
     if (rec && rec->Disabled)
     {
-        if (!base->isLink()) return "Only linking models can be disabled";
-        if (to >= 0 || hasIncoming(index)) return "Disabled functional has a connection";
+        if (!base->isLink())
+            return QString("Photon functional %1: model %2 does not support the Disabled state.").arg(index).arg(base->getType());
+        const bool incoming = hasIncoming(index);
+        if (to >= 0 || incoming)
+            return QString("Photon functional %1: disabled status conflicts with %2.").arg(index).arg(connections(incoming, to >= 0));
         return "";
     }
 
-    QString error = model->checkModel();
-    if (!error.isEmpty()) return error;
-    if (!model->isLink()) return to < 0 ? QString() : QString("Unexpected outgoing link");
-    if (to < 0) return "Missing outgoing connection";
+    const QString error = model->checkModel();
+    if (!error.isEmpty()) return QString("Photon functional %1 (%2): %3").arg(index).arg(model->getType(), error);
+    if (to < 0)
+    {
+        if (!model->isLink()) return "";
+        return QString("Photon functional %1: model %2 requires an outgoing connection, but none is defined.").arg(index).arg(model->getType());
+    }
     return checkConnection(index, to);
 }
 
 QString APhotonFunctionalHub::checkRecordsReadyForRun() const
 {
     for (const auto & rec : OverritenRecords)
-        if (!geometryModel(rec.Index)) return QString("Unknown photon functional index %1").arg(rec.Index);
+        if (!geometryModel(rec.Index)) return invalidIndex(rec.Index);
 
     const int count = int(AGeometryHub::getConstInstance().PhotonFunctionals.size());
     for (int i = 0; i < count; ++i)
     {
         const QString error = checkAssignment(i);
-        if (!error.isEmpty()) return QString("Photon functional %1: %2").arg(i).arg(error);
+        if (!error.isEmpty()) return error;
     }
     return "";
 }
@@ -351,7 +409,7 @@ bool APhotonFunctionalHub::updateRuntimeProperties()
         const QString err = data.Model->updateRuntimeProperties(int(i));
         if (!err.isEmpty())
         {
-            AErrorHub::addQError(QString("Photon functional %1: %2").arg(i).arg(err));
+            AErrorHub::addQError(QString("Photon functional %1 (%2): %3").arg(i).arg(data.Model->getType(), err));
             RuntimeData.clear();
             return false;
         }
