@@ -8,6 +8,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QLocale>
 #include <QDoubleValidator>
 #include <QPushButton>
 #include <QCheckBox>
@@ -96,7 +97,7 @@ AFunctionalModelWidget_ThinLens::AFunctionalModelWidget_ThinLens(const APFM_Thin
     lay->addStretch(1);
     MainLayout->addLayout(lay);
 
-    leFocalLength->setText(QString::number(model->FocalLength_mm));
+    leFocalLength->setText(QString::number(model->FocalLength_mm, 'g', QLocale::FloatingPointShortest));
     Spectrum = model->FocalLengthSpectrum_mm;
     updateButtons();
 }
@@ -273,8 +274,8 @@ AFunctionalModelWidget_OpticalFiber::AFunctionalModelWidget_OpticalFiber(const A
     //lay->addStretch();
     //MainLayout->addLayout(lay);
 
-    leLength->setText(QString::number(model->Length_mm));
-    leMaxAngle->setText(QString::number(model->CutOffAngle_deg));
+    leLength->setText(QString::number(model->Length_mm, 'g', QLocale::FloatingPointShortest));
+    leMaxAngle->setText(QString::number(model->CutOffAngle_deg, 'g', QLocale::FloatingPointShortest));
     AngSpectrum = model->CutOffAngleSpectrum_deg;
     //leAbs->setText(QString::number(model->AbsCoeff));
     //AbsorbSpectrum = model->AbsCoeffSpectrum;
@@ -515,7 +516,7 @@ AFunctionalModelWidget_Filter::AFunctionalModelWidget_Filter(const APFM_Filter *
     }
     MainLayout->addWidget(frTrVsLambda);
 
-    leTransmission->setText(QString::number(model->GrayTransmission));
+    leTransmission->setText(QString::number(model->GrayTransmission, 'g', QLocale::FloatingPointShortest));
     cbGray->setChecked(model->Gray);
     Spectrum = model->TransmissionSpectrum;
     updateButtons();

@@ -45,6 +45,7 @@ public:
     // true = continue tracing; false = kill this photon
 
     static QStringList getKnownModels();
+    static QString validateJson(const QJsonObject & json);
     static APhotonFunctionalModel * factory(const QString & type);
     static APhotonFunctionalModel * factory(QJsonObject & json);
     static APhotonFunctionalModel * clone(const APhotonFunctionalModel * other);

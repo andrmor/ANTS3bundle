@@ -30,12 +30,13 @@ private slots:
 
     void on_pbAddModify_clicked();
     void on_pbResetToDefault_clicked();
-    void on_tabwConnections_cellClicked(int row, int column);
+    void on_tabwConnections_currentCellChanged(int row, int column, int previousRow, int previousColumn);
+    void on_actionClearConnections_triggered();
+    void on_actionDisableUnconnected_triggered();
     void on_actionShow_all_linked_pairs_triggered();
     void on_cbShowConnection_clicked(bool checked);
-    void on_sbTo_textChanged(const QString &arg1);
-    void on_sbFrom_textChanged(const QString &arg1);
-    void on_leModelTypeName_textChanged(const QString &arg1);
+    void updateControls();
+    void showLink();
     void on_actionReset_all_to_default_triggered();
     void on_actionRemove_records_with_invalid_index_triggered();
     void on_actionCheck_all_records_triggered();
@@ -47,7 +48,7 @@ private:
 
     Ui::APhotFunctWindow * ui = nullptr;
 
-    APhotonFunctionalModel * LocalModel = nullptr; // always clone to/fromn this pointer!
+    APhotonFunctionalModel * LocalModel = nullptr; // editable copy
     AFunctionalModelWidget * LastWidget = nullptr;
 
     QBrush DefaultBrush;
@@ -58,7 +59,8 @@ private:
     QPixmap RedCircle;
 
     void fillCell(int iRow, int iColumn, const QString & txt, bool markNotValid, bool bold);
-    void onModelChanged();
+    void finishEdit(const QString & error);
+    bool SettingsEdited = false;
 
 signals:
     void requestShowConnection(int from, int to);
@@ -73,12 +75,13 @@ class ASortableTableWidgetItem : public QTableWidgetItem
 public:
     bool operator< (const QTableWidgetItem & other) const
     {
-        int lhs = 0, rhs = 0;
+        double lhs = 0, rhs = 0;
         bool ok1, ok2;
         lhs = text().toDouble(&ok1);
         rhs = other.text().toDouble(&ok2);
         if (ok1 && ok2) return (lhs < rhs);
-        else return (text() < other.text());
+        if (ok1 != ok2) return ok1;
+        return text() < other.text();
     }
 };
 

@@ -28,6 +28,13 @@
        </widget>
       </item>
       <item>
+       <widget class="QCheckBox" name="cbNames">
+        <property name="text">
+         <string>Show object names</string>
+        </property>
+       </widget>
+      </item>
+      <item>
        <spacer name="horizontalSpacer">
         <property name="orientation">
          <enum>Qt::Orientation::Horizontal</enum>
@@ -63,6 +70,11 @@
       <column>
        <property name="text">
         <string>Index</string>
+       </property>
+      </column>
+      <column>
+       <property name="text">
+        <string>Object</string>
        </property>
       </column>
       <column>
@@ -156,6 +168,20 @@
           </widget>
          </item>
          <item>
+          <widget class="QCheckBox" name="cbDisabled">
+           <property name="text">
+            <string>Disable model</string>
+           </property>
+           <property name="toolTip">
+            <string>For isolated endpoints only. The volume retains its material and ordinary optical transport.</string>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="linkLayout">
+         <item>
           <widget class="QLabel" name="labLinked">
            <property name="text">
             <string>Linked to:</string>
@@ -169,6 +195,16 @@
            </property>
            <property name="maximum">
             <number>9999</number>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QCheckBox" name="cbBoth">
+           <property name="text">
+            <string>Bidirectional</string>
+           </property>
+           <property name="toolTip">
+            <string>Also establish the reverse connection on Modify. Clearing this box does not disconnect an existing link.</string>
            </property>
           </widget>
          </item>
@@ -216,7 +252,7 @@
          <item>
           <widget class="QPushButton" name="pbResetToDefault">
            <property name="text">
-            <string>Reset to default</string>
+            <string>Restore default settings</string>
            </property>
           </widget>
          </item>
@@ -247,6 +283,8 @@
      <string>Operations</string>
     </property>
     <addaction name="actionReset_all_to_default"/>
+    <addaction name="actionClearConnections"/>
+    <addaction name="actionDisableUnconnected"/>
     <addaction name="actionRemove_records_with_invalid_index"/>
    </widget>
    <widget class="QMenu" name="menuCheck">
@@ -261,7 +299,7 @@
   </widget>
   <action name="actionShow_all_linked_pairs">
    <property name="text">
-    <string>Show all linked pairs</string>
+    <string>Show all connections</string>
    </property>
   </action>
   <action name="actionReset_all_to_default">
@@ -272,6 +310,16 @@
   <action name="actionRemove_records_with_invalid_index">
    <property name="text">
     <string>Remove records with invalid index</string>
+   </property>
+  </action>
+  <action name="actionClearConnections">
+   <property name="text">
+    <string>Clear all connections</string>
+   </property>
+  </action>
+  <action name="actionDisableUnconnected">
+   <property name="text">
+    <string>Disable unconnected functionals...</string>
    </property>
   </action>
   <action name="actionCheck_all_records">

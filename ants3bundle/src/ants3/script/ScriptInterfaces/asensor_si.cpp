@@ -1,5 +1,6 @@
 #include "asensor_si.h"
 #include "asensorhub.h"
+#include "ageoobject.h"
 #include "ascripthub.h"
 #include <cmath>
 #include <utility>
@@ -7,9 +8,24 @@
 ASensor_SI::ASensor_SI() :
     SensHub(ASensorHub::getInstance())
 {
+    Help["getSensorIndices"] = "Global indices in registration order for this sensor template, optionally within one named Instance. Call geo.updateGeometry() after geometry edits. No match aborts.";
     Help["setAreaFactors"] = "Set the matrix of relative area sensitivity factors and the X/Y steps in mm.";
     Help["setGains"] = "Set one finite, nonnegative relative gain per physical sensor, in global sensor-index order. Zero suppresses the hit-generated signal but not output-referred electronic noise. Does not enable sensor gains.";
     Help["setArearFactors"] = "Compatibility alias for setAreaFactors(). Prefer setAreaFactors().";
+}
+
+QVariantList ASensor_SI::getSensorIndices(QString objectName, QString instanceName)
+{
+    QVariantList indices;
+    if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return indices;
+    for (int i = 0; i < SensHub.countSensors(); ++i)
+    {
+        const AGeoObject * obj = SensHub.getGeoObject(i);
+        if (obj && obj->matchesTemplate(objectName, instanceName)) indices.append(i);
+    }
+    if (indices.isEmpty())
+        abort("No registered sensors for " + objectName + (instanceName.isEmpty() ? QString() : " in Instance " + instanceName));
+    return indices;
 }
 
 int ASensor_SI::countSensors()

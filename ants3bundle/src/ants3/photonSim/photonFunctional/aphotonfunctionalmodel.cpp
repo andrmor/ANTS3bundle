@@ -8,6 +8,8 @@
 
 #include "TGeoNode.h"
 
+#include <QJsonArray>
+#include <QStringList>
 #include <algorithm>
 #include <cmath>
 
@@ -28,6 +30,37 @@ APhotonFunctionalModel * APhotonFunctionalModel::factory(const QString & type)
     AErrorHub::addQError("Unknown photom functional model type: " + type);
     qWarning() << "Photom functional model type (" << type << ") is unknown, returning Dummy model";
     return new APFM_Dummy();
+}
+
+QString APhotonFunctionalModel::validateJson(const QJsonObject & json)
+{
+    const QString type = json.value("Type").toString();
+    if (!getKnownModels().contains(type)) return "Unknown or missing photon functional model: " + type;
+    if (!json.value("Settings").isObject()) return "Missing or malformed settings for " + type;
+
+    const QJsonObject settings = json.value("Settings").toObject();
+    for (auto it = settings.constBegin(); it != settings.constEnd(); ++it)
+    {
+        const QString key = it.key();
+        const QJsonValue value = it.value();
+        const QString error = "Invalid " + type + " setting: " + key;
+        if (key == "Gray" && !value.isBool()) return error;
+        if (key == "Length_mm" || key == "CutOffAngle_deg" || key == "FocalLength_mm" || key == "GrayTransmission")
+        {
+            if (!value.isDouble() || !std::isfinite(value.toDouble())) return error;
+        }
+        if (key == "CutOffAngleSpectrum_deg" || key == "FocalLengthSpectrum_mm" || key == "TransmissionSpectrum")
+        {
+            if (!value.isArray()) return error;
+            for (const QJsonValue entry : value.toArray())
+            {
+                const QJsonArray pair = entry.toArray();
+                if (pair.size() != 2 || !pair.at(0).isDouble() || !pair.at(1).isDouble() ||
+                    !std::isfinite(pair.at(0).toDouble()) || !std::isfinite(pair.at(1).toDouble())) return error;
+            }
+        }
+    }
+    return "";
 }
 
 APhotonFunctionalModel * APhotonFunctionalModel::factory(QJsonObject & json)

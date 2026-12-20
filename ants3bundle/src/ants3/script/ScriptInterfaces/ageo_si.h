@@ -95,14 +95,21 @@ public slots:
 
     // !!!*** check adding functionals from script
     // !!!*** check auto-generation script
-    void setPhotonFunctional(QString objectName); // +
+    void setPhotonFunctional(QString objectName, QString modelName, QVariantMap settings);
+    QVariantList getPhotonFunctionalIndices(QString objectName, QString instanceName = "");
     QVariantMap getDefaultConfigObjectForPhotonFunctionalModel(QString modelName); // +
     QVariantMap getConfigObjectForPhotonFunctional(int index); // +
     int countPhotonFunctionals(); // +
     void clearPhotonFunctionalAttribution(); // +
     void configurePhotonFunctional(QString modelName, QVariantMap configObject, int index, int linkedIndex); // +
     void configurePhotonFunctional(QString modelName, QVariantMap configObject, int index); // +
-    int overrideUnconnectedLinkFunctionals(); // +
+    void connectPhotonFunctionals(int from, int to, bool bidirectional = false);
+    void disconnectPhotonFunctional(int from);
+    void clearPhotonFunctionalConnections();
+    void resetPhotonFunctionalModel(int index);
+    void setPhotonFunctionalDisabled(int index, bool disabled);
+    int disableUnconnectedFunctionals();
+    int disableUnconnectedFunctionals(QString objectName);
 
     void setParticleAnalyzer(QString objectName); // +
     QVariantMap getDefaultParticleAnalyzerProperties(); // +
@@ -137,6 +144,9 @@ private:
 
     const QString ProrotypeContainerName = "_#_Prototype_#_";
 
+    bool checkRegistration();
+    void finishFunctionalEdit(const QString & error);
+    void configureFunctional(const QString & name, const QVariantMap & settings, int index, int to);
     void clearGeoObjects();
     bool getSectionsPoly(const QVariantList & sections, std::vector<std::array<double, 3> > & vecSections);
 

@@ -198,7 +198,7 @@ QString AConfig::tryReadFromJson(const QJsonObject & json)
     if (AErrorHub::isError()) return AErrorHub::getQError();
 
     Error = APhotonFunctionalHub::getInstance().readFromJson(json);
-    if (!Error.isEmpty()) return AErrorHub::getQError();
+    if (!Error.isEmpty()) return Error;
 
     AParticleAnalyzerHub::getInstance().clear(); // only need to clear loaded data, the config is in the geometry tree
 

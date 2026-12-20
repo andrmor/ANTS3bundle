@@ -18,6 +18,7 @@ public:
 
 public slots:
     int countSensors();
+    QVariantList getSensorIndices(QString objectName, QString instanceName = "");
     int countModels();
 
     QVariantList getGains();

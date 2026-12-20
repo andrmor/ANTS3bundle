@@ -89,7 +89,7 @@ protected:
 
     QLineEdit * lePhFunModelName = nullptr;
     QPushButton * pbSelectPhFunModel = nullptr;
-    APhotonFunctionalModel * LocalPhFunModel = nullptr;  // !!!*** add to destructor?
+    APhotonFunctionalModel * LocalPhFunModel = nullptr;
     AFunctionalModelWidget * PhFunModelWidget = nullptr; // !!!*** add to destructor?
     QVBoxLayout * vblPhFun = nullptr;
 

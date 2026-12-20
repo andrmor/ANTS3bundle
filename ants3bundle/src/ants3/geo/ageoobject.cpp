@@ -121,6 +121,7 @@ AGeoObject::~AGeoObject()
 {
     delete Shape;
     delete Type;
+    delete Role;
 }
 
 bool AGeoObject::readShapeFromString(const QString & GenerationString, bool OnlyCheck)
@@ -1490,6 +1491,15 @@ bool AGeoObject::isContainInstanceRecursive() const
     for (AGeoObject * obj : HostedObjects)
         if (obj->isContainInstanceRecursive()) return true;
 
+    return false;
+}
+
+bool AGeoObject::matchesTemplate(const QString & name, const QString & instance) const
+{
+    if (templateName() != name) return false;
+    if (instance.isEmpty()) return true;
+    for (const AGeoObject * parent = Container; parent; parent = parent->Container)
+        if (parent->Type->isInstance()) return parent->Name == instance;
     return false;
 }
 

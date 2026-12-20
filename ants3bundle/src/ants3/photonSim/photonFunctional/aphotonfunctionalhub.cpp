@@ -1,10 +1,14 @@
 #include "aphotonfunctionalhub.h"
-#include "aphotonfunctionalmodel.h"
 #include "ageometryhub.h"
+#include "ageoobject.h"
 #include "aerrorhub.h"
-#include "ajsontools.h"
 
-APhotonFunctionalHub::APhotonFunctionalHub() {}
+#include <QJsonArray>
+#include <QJsonObject>
+#include <QSet>
+
+#include <algorithm>
+#include <utility>
 
 APhotonFunctionalHub & APhotonFunctionalHub::getInstance()
 {
@@ -17,334 +21,340 @@ const APhotonFunctionalHub & APhotonFunctionalHub::getConstInstance()
     return getInstance();
 }
 
+static APhotonFunctionalModel * geometryModel(int index)
+{
+    const auto & objects = AGeometryHub::getConstInstance().PhotonFunctionals;
+    if (index < 0 || size_t(index) >= objects.size()) return nullptr;
+    return std::get<0>(objects[index])->getDefaultPhotonFunctionalModel();
+}
+
+void APhotonFunctionalRecord::writeToJson(QJsonObject & json) const
+{
+    json["Index"] = Index;
+    if (LinkedTo >= 0) json["LinkedTo"] = LinkedTo;
+    if (Disabled) json["Disabled"] = true;
+    if (Model)
+    {
+        QJsonObject js;
+            Model->writeToJson(js);
+        json["Model"] = js;
+    }
+}
+
+QString APhotonFunctionalRecord::readFromJson(const QJsonObject & json)
+{
+    Index = json.value("Index").toInt(-1);
+    if (Index < 0) return "Expected a nonnegative integer Index";
+    if (json.contains("LinkedTo"))
+    {
+        LinkedTo = json.value("LinkedTo").toInt(-1);
+        if (LinkedTo < 0) return "Expected a nonnegative integer LinkedTo";
+    }
+    if (json.contains("Disabled") && !json.value("Disabled").isBool())
+        return "Disabled must be a boolean";
+    Disabled = json.value("Disabled").toBool();
+    if (Disabled && LinkedTo >= 0) return "A disabled endpoint cannot have an outgoing connection";
+
+    if (json.contains("Model"))
+    {
+        QJsonObject js = json.value("Model").toObject();
+        QString error = APhotonFunctionalModel::validateJson(js);
+        if (!error.isEmpty()) return error;
+        Model.reset(APhotonFunctionalModel::factory(js));
+        // Older writers always stored LinkedTo for local models. The tracer ignored it.
+        if (!Model->isLink()) LinkedTo = -1;
+    }
+    if (!Model && !Disabled && LinkedTo < 0) return "Empty assignment";
+    return "";
+}
+
 void APhotonFunctionalHub::writeToJson(QJsonObject & json) const
 {
     QJsonObject js;
-
+        QJsonArray ar;
+        for (const APhotonFunctionalRecord & rec : OverritenRecords)
         {
-            QJsonArray ar;
-            for (const APhotonFunctionalRecord & rec : OverritenRecords)
-            {
-                QJsonObject jse;
-                    rec.writeToJson(jse);
-                ar.push_back(jse);
-            }
-            js["OverritenRecords"] = ar;
+            QJsonObject entry;
+                rec.writeToJson(entry);
+            ar.append(entry);
         }
-
+        js["OverritenRecords"] = ar;
     json["PhotonFunctional"] = js;
 }
 
 QString APhotonFunctionalHub::readFromJson(const QJsonObject & json)
 {
-    clearAllRecords();
+    const QJsonValue section = json.value("PhotonFunctional");
+    if (!section.isUndefined() && !section.isObject()) return "PhotonFunctional must be an object";
+    const QJsonValue records = section.toObject().value("OverritenRecords");
+    if (!records.isUndefined() && !records.isArray()) return "PhotonFunctional.OverritenRecords must be an array";
 
-    QJsonObject js;
-    bool ok = jstools::parseJson(json, "PhotonFunctional", js);
-    if (!ok) return ""; // cannot enforce, some old configs do not have this field
-
+    std::vector<APhotonFunctionalRecord> parsed;
+    QSet<int> seen;
+    const QJsonArray ar = records.toArray();
+    for (int i = 0; i < ar.size(); ++i)
     {
-        QJsonArray ar;
-        jstools::parseJson(js, "OverritenRecords", ar);
-        for (int i = 0; i < ar.size(); i++)
+        APhotonFunctionalRecord rec;
+        const QString error = rec.readFromJson(ar.at(i).toObject());
+        if (!error.isEmpty()) return QString("Photon functional record %1: %2").arg(i).arg(error);
+        if (seen.contains(rec.Index)) return QString("Duplicate photon functional index %1").arg(rec.Index);
+        seen.insert(rec.Index);
+        parsed.push_back(std::move(rec));
+    }
+    RuntimeData.clear();
+    OverritenRecords = std::move(parsed);
+    return "";
+}
+
+const APhotonFunctionalRecord * APhotonFunctionalHub::findRecord(int index) const
+{
+    for (const auto & rec : OverritenRecords)
+        if (rec.Index == index) return &rec;
+    return nullptr;
+}
+
+APhotonFunctionalModel * APhotonFunctionalHub::findModel(int index) const
+{
+    const auto * rec = findRecord(index);
+    if (rec && rec->Model) return rec->Model.get();
+    return geometryModel(index);
+}
+
+bool APhotonFunctionalHub::hasIncoming(int index) const
+{
+    for (const auto & rec : OverritenRecords)
+        if (rec.LinkedTo == index) return true;
+    return false;
+}
+
+APhotonFunctionalRecord & APhotonFunctionalHub::edit(int index)
+{
+    RuntimeData.clear();
+    for (auto & rec : OverritenRecords)
+        if (rec.Index == index) return rec;
+
+    OverritenRecords.emplace_back();
+    OverritenRecords.back().Index = index;
+    return OverritenRecords.back();
+}
+
+void APhotonFunctionalHub::prune()
+{
+    RuntimeData.clear();
+    auto empty = [](const APhotonFunctionalRecord & rec)
+    {
+        return !rec.Model && rec.LinkedTo < 0 && !rec.Disabled;
+    };
+    OverritenRecords.erase(std::remove_if(OverritenRecords.begin(), OverritenRecords.end(), empty),
+                           OverritenRecords.end());
+}
+
+QString APhotonFunctionalHub::checkConnection(int from, int to) const
+{
+    auto * source = geometryModel(from);
+    if (!source || !source->isLink()) return QString("Functional %1 is not a linking object").arg(from);
+    if (!geometryModel(to)) return QString("Invalid destination index %1").arg(to);
+    const auto * rec = findRecord(from);
+    if (rec && rec->LinkedTo >= 0 && rec->LinkedTo != to)
+        return QString("Functional %1 is already linked to %2. Disconnect it first.").arg(from).arg(rec->LinkedTo);
+    return source->checkLinkingConsistency(from, to);
+}
+
+QString APhotonFunctionalHub::apply(int index, const APhotonFunctionalModel * model, int to, bool bidirectional)
+{
+    const auto * base = geometryModel(index);
+    if (!base) return QString("Invalid photon functional index %1").arg(index);
+    if (model)
+    {
+        if (model->getType() != base->getType())
+            return QString("Functional %1 requires model %2").arg(index).arg(base->getType());
+        QString error = model->checkModel();
+        if (!error.isEmpty()) return error;
+    }
+    if (to < 0 && (!model || bidirectional || to != -1)) return "Invalid destination index";
+    if (to >= 0)
+    {
+        QString error = checkConnection(index, to);
+        if (!error.isEmpty()) return error;
+        if (bidirectional)
         {
-            QJsonObject jse = ar[i].toObject();
-            APhotonFunctionalRecord rec;
-                rec.readFromJson(jse);
-            OverritenRecords.push_back(rec);
+            error = checkConnection(to, index);
+            if (!error.isEmpty()) return error;
         }
     }
 
+    // Commit only after checking both directions. Adding a record may reallocate the vector.
+    if (model) edit(index).Model.reset(APhotonFunctionalModel::clone(model));
+    if (to >= 0)
+    {
+        auto & source = edit(index);
+        source.LinkedTo = to;
+        source.Disabled = false;
+        if (bidirectional) edit(to).LinkedTo = index;
+        const auto * destination = findRecord(to);
+        if (destination && destination->Disabled)
+        {
+            edit(to).Disabled = false;
+            prune();
+        }
+    }
     return "";
+}
+
+QString APhotonFunctionalHub::disconnect(int index)
+{
+    if (!geometryModel(index)) return QString("Invalid photon functional index %1").arg(index);
+    if (findRecord(index)) edit(index).LinkedTo = -1;
+    prune();
+    return "";
+}
+
+QString APhotonFunctionalHub::resetModel(int index)
+{
+    if (!geometryModel(index)) return QString("Invalid photon functional index %1").arg(index);
+    if (findRecord(index)) edit(index).Model.reset();
+    prune();
+    return "";
+}
+
+QString APhotonFunctionalHub::setDisabled(int index, bool disabled)
+{
+    auto * model = geometryModel(index);
+    if (!model || !model->isLink()) return QString("Functional %1 is not a linking object").arg(index);
+    const auto * rec = findRecord(index);
+    if (disabled && ((rec && rec->LinkedTo >= 0) || hasIncoming(index)))
+        return QString("Disconnect all links to and from functional %1 before disabling it").arg(index);
+    if (disabled || rec) edit(index).Disabled = disabled;
+    prune();
+    return "";
+}
+
+std::vector<int> APhotonFunctionalHub::unconnected(const QString & name) const
+{
+    QSet<int> connected;
+    for (const auto & rec : OverritenRecords)
+        if (rec.LinkedTo >= 0)
+        {
+            connected.insert(rec.Index);
+            connected.insert(rec.LinkedTo);
+        }
+
+    std::vector<int> result;
+    const auto & objects = AGeometryHub::getConstInstance().PhotonFunctionals;
+    for (int i = 0; i < int(objects.size()); ++i)
+    {
+        const auto * model = geometryModel(i);
+        if (!model || !model->isLink() || connected.contains(i)) continue;
+        if (name.isEmpty() || std::get<0>(objects[i])->templateName() == name)
+            result.push_back(i);
+    }
+    return result;
+}
+
+int APhotonFunctionalHub::disableUnconnected(const QString & name)
+{
+    const auto indices = unconnected(name);
+    for (int index : indices) edit(index).Disabled = true;
+    return int(indices.size());
+}
+
+void APhotonFunctionalHub::clearConnections()
+{
+    for (auto & rec : OverritenRecords)
+    {
+        rec.LinkedTo = -1;
+        rec.Disabled = false;
+    }
+    prune();
 }
 
 void APhotonFunctionalHub::clearAllRecords()
 {
-    for (APhotonFunctionalRecord & rec : OverritenRecords)
-    {
-        delete rec.Model;
-        rec.Model = nullptr;
-    }
-
+    RuntimeData.clear();
     OverritenRecords.clear();
 }
 
-#include "ageoobject.h"
-bool APhotonFunctionalHub::isValidRecord(const APhotonFunctionalRecord & rec, QString & error) const
+void APhotonFunctionalHub::removeInvalidRecords()
 {
-    const AGeometryHub & GeoHub = AGeometryHub::getConstInstance();
-
-    if (!rec.Model)
+    for (auto & rec : OverritenRecords)
     {
-        error = "Empty model in photon functional record";
-        return false;
-    }
-
-    if (rec.Index < 0)
-    {
-        error = "Found negative index";
-        return false;
-    }
-    if (rec.Index >= GeoHub.PhotonFunctionals.size())
-    {
-        error = "Found out of range index: " + QString::number(rec.Index);
-        return false;
-    }
-
-    const APhotonFunctionalModel * defaultModel = std::get<0>(GeoHub.PhotonFunctionals[rec.Index])->getDefaultPhotonFunctionalModel();
-    if (!defaultModel)
-    {
-        error = "Not found default model!";
-        return false;
-    }
-    const QString defaultModelType = defaultModel->getType();
-    if (rec.Model->getType() != defaultModelType)
-    {
-        error = "Not matching model type: " + rec.Model->getType() + " overrides " + defaultModelType;
-        return false;
-    }
-
-    // !!!*** clone model, run updateRuntimeProperties, report error if found
-
-    if (rec.Model->isLink())
-    {
-        if (rec.LinkedTo < 0)
+        if (rec.LinkedTo >= 0 && !geometryModel(rec.LinkedTo)) rec.LinkedTo = -1;
+        if (!geometryModel(rec.Index))
         {
-            error = "Found negative linked object index";
-            return false;
+            rec.Model.reset();
+            rec.LinkedTo = -1;
+            rec.Disabled = false;
         }
-        if (rec.LinkedTo >= GeoHub.PhotonFunctionals.size())
-        {
-            error = "Found out of range index of the linked object: " + QString::number(rec.LinkedTo);
-            return false;
-        }
-        // if (rec.Index == rec.LinkedTo)
-        // {
-        //     error = "Linked object should not have the same index: check records with index " + QString::number(rec.Index);
-        //     return false;
-        // }
     }
-
-    QString modErr = rec.Model->checkModel();
-    if (!modErr.isEmpty())
-    {
-        error = "Model for the photon functional record is not valid:\n" + modErr;
-        return false;
-    }
-
-    return true;
+    prune();
 }
 
-/*
-APhotonFunctionalModel * APhotonFunctionalHub::findModel(int trigger, int target)
+QString APhotonFunctionalHub::checkAssignment(int index) const
 {
-    for (APhotonFunctionalRecord & rec : OverritenRecords)
+    auto * base = geometryModel(index);
+    if (!base) return QString("Unknown functional index %1").arg(index);
+    const auto * rec = findRecord(index);
+    auto * model = rec && rec->Model ? rec->Model.get() : base;
+    if (model->getType() != base->getType())
+        return QString("Model %1 cannot override %2").arg(model->getType(), base->getType());
+
+    const int to = rec ? rec->LinkedTo : -1;
+    if (rec && rec->Disabled)
     {
-        if (rec.Index != trigger) continue;
-        if (rec.LinkedTo != target) continue;
-        return rec.Model;
-    }
-    return nullptr;
-}
-*/
-
-APhotonFunctionalModel * APhotonFunctionalHub::findModel(int index)
-{
-    if (index < 0) return nullptr;
-
-    for (APhotonFunctionalRecord & rec : OverritenRecords)
-    {
-        if (rec.Index != index) continue;
-        return rec.Model;
-    }
-
-    AGeometryHub & GeoHub = AGeometryHub::getInstance();
-    if (index >= GeoHub.PhotonFunctionals.size()) return nullptr;
-
-    return std::get<0>(GeoHub.PhotonFunctionals[index])->getDefaultPhotonFunctionalModel();
-}
-
-APhotonFunctionalRecord * APhotonFunctionalHub::findOverritenRecord(int index)
-{
-    for (APhotonFunctionalRecord & rec : OverritenRecords)
-    {
-        if (rec.Index != index) continue;
-        return &rec;
-    }
-    return nullptr;
-}
-
-QString APhotonFunctionalHub::modifyOrAddRecord(int index, int linkedTo, APhotonFunctionalModel * model)
-{
-    for (APhotonFunctionalRecord & rec : OverritenRecords)
-    {
-        if (rec.Index != index) continue;
-
-        rec.LinkedTo = linkedTo;
-        rec.Model    = model;
+        if (!base->isLink()) return "Only linking models can be disabled";
+        if (to >= 0 || hasIncoming(index)) return "Disabled functional has a connection";
         return "";
     }
 
-    OverritenRecords.push_back({index, linkedTo, model});
-    return "";
+    QString error = model->checkModel();
+    if (!error.isEmpty()) return error;
+    if (!model->isLink()) return to < 0 ? QString() : QString("Unexpected outgoing link");
+    if (to < 0) return "Missing outgoing connection";
+    return checkConnection(index, to);
 }
 
-void APhotonFunctionalHub::removeRecord(int index)
+QString APhotonFunctionalHub::checkRecordsReadyForRun() const
 {
-    for (auto it = OverritenRecords.begin(); it < OverritenRecords.end(); ++it)
+    for (const auto & rec : OverritenRecords)
+        if (!geometryModel(rec.Index)) return QString("Unknown photon functional index %1").arg(rec.Index);
+
+    const int count = int(AGeometryHub::getConstInstance().PhotonFunctionals.size());
+    for (int i = 0; i < count; ++i)
     {
-        if (it->Index != index) continue;
-
-        OverritenRecords.erase(it);
-        return;
+        const QString error = checkAssignment(i);
+        if (!error.isEmpty()) return QString("Photon functional %1: %2").arg(i).arg(error);
     }
-}
-
-QString APhotonFunctionalHub::checkRecordsReadyForRun()
-{
-    QString error;
-    for (const APhotonFunctionalRecord & rec : OverritenRecords)
-    {
-        bool ok = isValidRecord(rec, error);
-        if (!ok) return error;
-    }
-
-    // !!!*** check there are tunnels without link (not in overriden records)
-
-    QSet<int> seenIndexes;
-    QSet<int> seenLinks;
-    for (const APhotonFunctionalRecord & rec : OverritenRecords)
-    {
-        int index = rec.Index;
-        if (seenIndexes.contains(index)) return QString("Multiple references to index %0").arg(index);
-        seenIndexes << index;
-
-        if (rec.Model->isLink())
-        {
-            int linked = rec.LinkedTo;
-            if (seenLinks.contains(linked)) return QString("Multiple references to linked index %0").arg(linked);
-            seenLinks << linked;
-        }
-    }
-
     return "";
 }
 
 bool APhotonFunctionalHub::updateRuntimeProperties()
 {
     RuntimeData.clear();
-
-    QString error = checkRecordsReadyForRun();
+    const QString error = checkRecordsReadyForRun();
     if (!error.isEmpty())
     {
-        AErrorHub::addQError("Error in assigned functional models:\n" + error);
+        AErrorHub::addQError(error);
         return false;
     }
 
-    // updating
-
-    const AGeometryHub & GeoHub = AGeometryHub::getConstInstance();
-
-    RuntimeData.resize(GeoHub.PhotonFunctionals.size());
-    for (ATunnelRuntimeData & dr : RuntimeData) dr.isTrigger = false; // obsolete?
-
-    for (size_t iDR = 0; iDR < RuntimeData.size(); iDR++)
+    const size_t count = AGeometryHub::getConstInstance().PhotonFunctionals.size();
+    RuntimeData.resize(count);
+    for (size_t i = 0; i < count; ++i)
     {
-        ATunnelRuntimeData & runTimeRec = RuntimeData[iDR];
+        const auto * rec = findRecord(int(i));
+        if (rec && rec->Disabled) continue; // normal material and boundary transport
 
-        APhotonFunctionalModel * defaultModel = std::get<0>(GeoHub.PhotonFunctionals[iDR])->getDefaultPhotonFunctionalModel();
-        if (!defaultModel)
+        ATunnelRuntimeData & data = RuntimeData[i];
+        data.isTrigger = true;
+        data.Model = rec && rec->Model ? rec->Model.get() : geometryModel(int(i));
+        data.LinkedIndex = data.Model->isLink() ? size_t(rec->LinkedTo) : i;
+        const QString err = data.Model->updateRuntimeProperties(int(i));
+        if (!err.isEmpty())
         {
-            AErrorHub::addQError("Not found default functional model");
-            return false;
-        }
-
-        APhotonFunctionalRecord * rec = findOverritenRecord(iDR);
-        if (rec)
-        {
-            runTimeRec.isTrigger = true;   // obsolete
-            runTimeRec.Model = rec->Model;
-            if (runTimeRec.Model->isLink())
-                runTimeRec.LinkedIndex = rec->LinkedTo;
-            else
-                runTimeRec.LinkedIndex = iDR;
-        }
-        else
-        {
-            runTimeRec.isTrigger = true;   // obsolete
-            runTimeRec.Model = defaultModel;
-            if (runTimeRec.Model->isLink()) // paranoic
-            {
-                AErrorHub::addQError("Photon functional model requires a link, which is not defined");
-                return false;
-            }
-            runTimeRec.LinkedIndex = iDR;
-        }
-
-        QString err = runTimeRec.Model->updateRuntimeProperties(iDR);
-        if (!err.isEmpty()) // paranoic
-        {
-            AErrorHub::addQError(QString("Functional model for index %0 error:\n").arg(iDR) + err);
+            AErrorHub::addQError(QString("Photon functional %1: %2").arg(i).arg(err));
+            RuntimeData.clear();
             return false;
         }
     }
-
-    // checking consistency for linking
-    for (size_t iDR = 0; iDR < RuntimeData.size(); iDR++)
-    {
-        ATunnelRuntimeData & runTimeRec = RuntimeData[iDR];
-        if (runTimeRec.Model->isLink())
-        {
-            size_t linkedTo = RuntimeData[iDR].LinkedIndex;
-            QString err = runTimeRec.Model->checkLinkingConsistency(iDR, linkedTo);
-            if (!err.isEmpty())
-            {
-                AErrorHub::addQError(QString("Functional model link error for indexes %0 and %1:\n").arg(iDR).arg(linkedTo) + err);
-                return false;
-            }
-        }
-    }
-
     return true;
-}
-
-#include "ageoobject.h"
-int APhotonFunctionalHub::overrideUnconnectedLinkFunctionals()
-{
-    AGeometryHub & GeoHub = AGeometryHub::getInstance();
-    size_t num = GeoHub.PhotonFunctionals.size();
-
-    int counter = 0;
-    for (size_t iR = 0; iR < num; iR++)
-    {
-        APhotonFunctionalRecord * rec = findOverritenRecord(iR);
-        if (rec) continue;
-
-        APhotonFunctionalModel * model = std::get<0>(GeoHub.PhotonFunctionals[iR])->getDefaultPhotonFunctionalModel();
-        if (!model->isLink()) continue;
-
-        modifyOrAddRecord(iR, iR, APhotonFunctionalModel::factory("OpticalFiber"));
-        counter++;
-    }
-    return counter;
-}
-
-void APhotonFunctionalRecord::writeToJson(QJsonObject & json) const
-{
-    json["Index"]    = Index;
-    json["LinkedTo"] = LinkedTo;
-
-    QJsonObject js;
-    Model->writeToJson(js);
-    json["Model"] = js;
-}
-
-void APhotonFunctionalRecord::readFromJson(const QJsonObject & json)
-{
-    jstools::parseJson(json, "Index",    Index);
-    jstools::parseJson(json, "LinkedTo", LinkedTo);
-
-    QJsonObject js;
-    jstools::parseJson(json, "Model", js);
-    Model = APhotonFunctionalModel::factory(js);
 }

@@ -3,6 +3,7 @@
 #include "ageotype.h"
 #include "ageoshape.h"
 #include "ageospecial.h"
+#include "aphotonfunctionalmodel.h"
 #include "ageoconsts.h"
 #include "guitools.h"
 #include "aonelinetextedit.h"
@@ -191,6 +192,7 @@ AGeoObjectDelegate::~AGeoObjectDelegate()
     //qDebug() << "deleted---------------";
     blockSignals(true);
     delete ShapeCopy; ShapeCopy = nullptr;
+    delete LocalPhFunModel;
 
     //delete PartAnWidget; PartAnWidget = nullptr; // removed by the layout!
 }
@@ -466,7 +468,6 @@ QFrame * AGeoObjectDelegate::createCalorimeterGui()
     return frCal;
 }
 
-#include "aphotonfunctionalmodel.h"
 #include "afunctionalmodelwidget.h"
 QFrame * AGeoObjectDelegate::createFunctionalModelGui()
 {
@@ -527,7 +528,11 @@ void AGeoObjectDelegate::onSelectPhFunModelClicked()
     if (res == QDialog::Accepted)
     {
         APhotonFunctionalModel * model = APhotonFunctionalModel::factory(dialog.SelectedItem);
-        if (model) LocalPhFunModel = model;
+        if (model)
+        {
+            delete LocalPhFunModel;
+            LocalPhFunModel = model;
+        }
         else guitools::message("Model selection resulted in unknown model name");
 
         updatePhFunModelGui();

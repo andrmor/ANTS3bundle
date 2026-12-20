@@ -154,6 +154,8 @@ public:
   void findAllInstancesRecursive(std::vector<AGeoObject*> & Instances);
   bool isContainInstanceRecursive() const;
   bool isInstanceMember() const;
+  const QString & templateName() const {return NameWithoutSuffix.isEmpty() ? Name : NameWithoutSuffix;}
+  bool matchesTemplate(const QString & name, const QString & instance) const;
 
   bool    isPossiblePrototype(QString * sReason = nullptr) const;
   QString makeItPrototype(AGeoObject * Prototypes);

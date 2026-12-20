@@ -13285,2292 +13285,708 @@
                 }
             },
             {
-                "Index": 403,
-                "LinkedTo": 403,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 404,
-                "LinkedTo": 404,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 405,
-                "LinkedTo": 405,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 406,
-                "LinkedTo": 406,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 407,
-                "LinkedTo": 407,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 408,
-                "LinkedTo": 408,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 413,
-                "LinkedTo": 413,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 414,
-                "LinkedTo": 414,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 415,
-                "LinkedTo": 415,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 416,
-                "LinkedTo": 416,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 417,
-                "LinkedTo": 417,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 422,
-                "LinkedTo": 422,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 423,
-                "LinkedTo": 423,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 424,
-                "LinkedTo": 424,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 425,
-                "LinkedTo": 425,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 426,
-                "LinkedTo": 426,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 431,
-                "LinkedTo": 431,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 432,
-                "LinkedTo": 432,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 433,
-                "LinkedTo": 433,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 434,
-                "LinkedTo": 434,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 435,
-                "LinkedTo": 435,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 440,
-                "LinkedTo": 440,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 441,
-                "LinkedTo": 441,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 442,
-                "LinkedTo": 442,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 443,
-                "LinkedTo": 443,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 444,
-                "LinkedTo": 444,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 449,
-                "LinkedTo": 449,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 450,
-                "LinkedTo": 450,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 451,
-                "LinkedTo": 451,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 452,
-                "LinkedTo": 452,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 453,
-                "LinkedTo": 453,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 458,
-                "LinkedTo": 458,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 459,
-                "LinkedTo": 459,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 460,
-                "LinkedTo": 460,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 461,
-                "LinkedTo": 461,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 462,
-                "LinkedTo": 462,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 467,
-                "LinkedTo": 467,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 468,
-                "LinkedTo": 468,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 469,
-                "LinkedTo": 469,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 470,
-                "LinkedTo": 470,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 471,
-                "LinkedTo": 471,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 476,
-                "LinkedTo": 476,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 477,
-                "LinkedTo": 477,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 478,
-                "LinkedTo": 478,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 479,
-                "LinkedTo": 479,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 480,
-                "LinkedTo": 480,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 488,
-                "LinkedTo": 488,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 489,
-                "LinkedTo": 489,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 496,
-                "LinkedTo": 496,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 497,
-                "LinkedTo": 497,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 498,
-                "LinkedTo": 498,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 505,
-                "LinkedTo": 505,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 506,
-                "LinkedTo": 506,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 507,
-                "LinkedTo": 507,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 514,
-                "LinkedTo": 514,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 515,
-                "LinkedTo": 515,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 516,
-                "LinkedTo": 516,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 523,
-                "LinkedTo": 523,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 524,
-                "LinkedTo": 524,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 525,
-                "LinkedTo": 525,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 532,
-                "LinkedTo": 532,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 533,
-                "LinkedTo": 533,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 534,
-                "LinkedTo": 534,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 541,
-                "LinkedTo": 541,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 542,
-                "LinkedTo": 542,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 543,
-                "LinkedTo": 543,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 550,
-                "LinkedTo": 550,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 551,
-                "LinkedTo": 551,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 552,
-                "LinkedTo": 552,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 559,
-                "LinkedTo": 559,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 560,
-                "LinkedTo": 560,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 561,
-                "LinkedTo": 561,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 569,
-                "LinkedTo": 569,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 570,
-                "LinkedTo": 570,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 579,
-                "LinkedTo": 579,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 588,
-                "LinkedTo": 588,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 597,
-                "LinkedTo": 597,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 606,
-                "LinkedTo": 606,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 615,
-                "LinkedTo": 615,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 624,
-                "LinkedTo": 624,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 633,
-                "LinkedTo": 633,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 642,
-                "LinkedTo": 642,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 651,
-                "LinkedTo": 651,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 660,
-                "LinkedTo": 660,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 669,
-                "LinkedTo": 669,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 678,
-                "LinkedTo": 678,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 686,
-                "LinkedTo": 686,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 687,
-                "LinkedTo": 687,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 696,
-                "LinkedTo": 696,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 705,
-                "LinkedTo": 705,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 714,
-                "LinkedTo": 714,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 723,
-                "LinkedTo": 723,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 730,
-                "LinkedTo": 730,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 731,
-                "LinkedTo": 731,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 732,
-                "LinkedTo": 732,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 739,
-                "LinkedTo": 739,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 740,
-                "LinkedTo": 740,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 741,
-                "LinkedTo": 741,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 748,
-                "LinkedTo": 748,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 749,
-                "LinkedTo": 749,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 750,
-                "LinkedTo": 750,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 757,
-                "LinkedTo": 757,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 758,
-                "LinkedTo": 758,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 759,
-                "LinkedTo": 759,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 766,
-                "LinkedTo": 766,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 767,
-                "LinkedTo": 767,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 768,
-                "LinkedTo": 768,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 775,
-                "LinkedTo": 775,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 776,
-                "LinkedTo": 776,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 777,
-                "LinkedTo": 777,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 784,
-                "LinkedTo": 784,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 785,
-                "LinkedTo": 785,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 786,
-                "LinkedTo": 786,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 793,
-                "LinkedTo": 793,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 794,
-                "LinkedTo": 794,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 795,
-                "LinkedTo": 795,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 802,
-                "LinkedTo": 802,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 803,
-                "LinkedTo": 803,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 804,
-                "LinkedTo": 804,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 811,
-                "LinkedTo": 811,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 812,
-                "LinkedTo": 812,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 813,
-                "LinkedTo": 813,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 820,
-                "LinkedTo": 820,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 821,
-                "LinkedTo": 821,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 822,
-                "LinkedTo": 822,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 829,
-                "LinkedTo": 829,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 830,
-                "LinkedTo": 830,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 831,
-                "LinkedTo": 831,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 838,
-                "LinkedTo": 838,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 839,
-                "LinkedTo": 839,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 840,
-                "LinkedTo": 840,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 847,
-                "LinkedTo": 847,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 848,
-                "LinkedTo": 848,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 849,
-                "LinkedTo": 849,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 856,
-                "LinkedTo": 856,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 857,
-                "LinkedTo": 857,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 858,
-                "LinkedTo": 858,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 865,
-                "LinkedTo": 865,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 866,
-                "LinkedTo": 866,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 867,
-                "LinkedTo": 867,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 874,
-                "LinkedTo": 874,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 875,
-                "LinkedTo": 875,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 876,
-                "LinkedTo": 876,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 883,
-                "LinkedTo": 883,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 884,
-                "LinkedTo": 884,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 885,
-                "LinkedTo": 885,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 892,
-                "LinkedTo": 892,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 893,
-                "LinkedTo": 893,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 894,
-                "LinkedTo": 894,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 901,
-                "LinkedTo": 901,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 902,
-                "LinkedTo": 902,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 903,
-                "LinkedTo": 903,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 910,
-                "LinkedTo": 910,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 911,
-                "LinkedTo": 911,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 912,
-                "LinkedTo": 912,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 919,
-                "LinkedTo": 919,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 920,
-                "LinkedTo": 920,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 921,
-                "LinkedTo": 921,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 928,
-                "LinkedTo": 928,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 929,
-                "LinkedTo": 929,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 930,
-                "LinkedTo": 930,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 937,
-                "LinkedTo": 937,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 938,
-                "LinkedTo": 938,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 939,
-                "LinkedTo": 939,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 946,
-                "LinkedTo": 946,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 947,
-                "LinkedTo": 947,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 948,
-                "LinkedTo": 948,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 955,
-                "LinkedTo": 955,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 956,
-                "LinkedTo": 956,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 957,
-                "LinkedTo": 957,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 964,
-                "LinkedTo": 964,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 965,
-                "LinkedTo": 965,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 966,
-                "LinkedTo": 966,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 973,
-                "LinkedTo": 973,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 974,
-                "LinkedTo": 974,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
-            },
-            {
-                "Index": 975,
-                "LinkedTo": 975,
-                "Model": {
-                    "Settings": {
-                        "Length_mm": 100,
-                        "MaxAngleSpectrum_deg": [
-                        ],
-                        "MaxAngle_deg": 30
-                    },
-                    "Type": "OpticalFiber"
-                }
+                "Disabled": true,
+                "Index": 403
+            },
+            {
+                "Disabled": true,
+                "Index": 404
+            },
+            {
+                "Disabled": true,
+                "Index": 405
+            },
+            {
+                "Disabled": true,
+                "Index": 406
+            },
+            {
+                "Disabled": true,
+                "Index": 407
+            },
+            {
+                "Disabled": true,
+                "Index": 408
+            },
+            {
+                "Disabled": true,
+                "Index": 413
+            },
+            {
+                "Disabled": true,
+                "Index": 414
+            },
+            {
+                "Disabled": true,
+                "Index": 415
+            },
+            {
+                "Disabled": true,
+                "Index": 416
+            },
+            {
+                "Disabled": true,
+                "Index": 417
+            },
+            {
+                "Disabled": true,
+                "Index": 422
+            },
+            {
+                "Disabled": true,
+                "Index": 423
+            },
+            {
+                "Disabled": true,
+                "Index": 424
+            },
+            {
+                "Disabled": true,
+                "Index": 425
+            },
+            {
+                "Disabled": true,
+                "Index": 426
+            },
+            {
+                "Disabled": true,
+                "Index": 431
+            },
+            {
+                "Disabled": true,
+                "Index": 432
+            },
+            {
+                "Disabled": true,
+                "Index": 433
+            },
+            {
+                "Disabled": true,
+                "Index": 434
+            },
+            {
+                "Disabled": true,
+                "Index": 435
+            },
+            {
+                "Disabled": true,
+                "Index": 440
+            },
+            {
+                "Disabled": true,
+                "Index": 441
+            },
+            {
+                "Disabled": true,
+                "Index": 442
+            },
+            {
+                "Disabled": true,
+                "Index": 443
+            },
+            {
+                "Disabled": true,
+                "Index": 444
+            },
+            {
+                "Disabled": true,
+                "Index": 449
+            },
+            {
+                "Disabled": true,
+                "Index": 450
+            },
+            {
+                "Disabled": true,
+                "Index": 451
+            },
+            {
+                "Disabled": true,
+                "Index": 452
+            },
+            {
+                "Disabled": true,
+                "Index": 453
+            },
+            {
+                "Disabled": true,
+                "Index": 458
+            },
+            {
+                "Disabled": true,
+                "Index": 459
+            },
+            {
+                "Disabled": true,
+                "Index": 460
+            },
+            {
+                "Disabled": true,
+                "Index": 461
+            },
+            {
+                "Disabled": true,
+                "Index": 462
+            },
+            {
+                "Disabled": true,
+                "Index": 467
+            },
+            {
+                "Disabled": true,
+                "Index": 468
+            },
+            {
+                "Disabled": true,
+                "Index": 469
+            },
+            {
+                "Disabled": true,
+                "Index": 470
+            },
+            {
+                "Disabled": true,
+                "Index": 471
+            },
+            {
+                "Disabled": true,
+                "Index": 476
+            },
+            {
+                "Disabled": true,
+                "Index": 477
+            },
+            {
+                "Disabled": true,
+                "Index": 478
+            },
+            {
+                "Disabled": true,
+                "Index": 479
+            },
+            {
+                "Disabled": true,
+                "Index": 480
+            },
+            {
+                "Disabled": true,
+                "Index": 488
+            },
+            {
+                "Disabled": true,
+                "Index": 489
+            },
+            {
+                "Disabled": true,
+                "Index": 496
+            },
+            {
+                "Disabled": true,
+                "Index": 497
+            },
+            {
+                "Disabled": true,
+                "Index": 498
+            },
+            {
+                "Disabled": true,
+                "Index": 505
+            },
+            {
+                "Disabled": true,
+                "Index": 506
+            },
+            {
+                "Disabled": true,
+                "Index": 507
+            },
+            {
+                "Disabled": true,
+                "Index": 514
+            },
+            {
+                "Disabled": true,
+                "Index": 515
+            },
+            {
+                "Disabled": true,
+                "Index": 516
+            },
+            {
+                "Disabled": true,
+                "Index": 523
+            },
+            {
+                "Disabled": true,
+                "Index": 524
+            },
+            {
+                "Disabled": true,
+                "Index": 525
+            },
+            {
+                "Disabled": true,
+                "Index": 532
+            },
+            {
+                "Disabled": true,
+                "Index": 533
+            },
+            {
+                "Disabled": true,
+                "Index": 534
+            },
+            {
+                "Disabled": true,
+                "Index": 541
+            },
+            {
+                "Disabled": true,
+                "Index": 542
+            },
+            {
+                "Disabled": true,
+                "Index": 543
+            },
+            {
+                "Disabled": true,
+                "Index": 550
+            },
+            {
+                "Disabled": true,
+                "Index": 551
+            },
+            {
+                "Disabled": true,
+                "Index": 552
+            },
+            {
+                "Disabled": true,
+                "Index": 559
+            },
+            {
+                "Disabled": true,
+                "Index": 560
+            },
+            {
+                "Disabled": true,
+                "Index": 561
+            },
+            {
+                "Disabled": true,
+                "Index": 569
+            },
+            {
+                "Disabled": true,
+                "Index": 570
+            },
+            {
+                "Disabled": true,
+                "Index": 579
+            },
+            {
+                "Disabled": true,
+                "Index": 588
+            },
+            {
+                "Disabled": true,
+                "Index": 597
+            },
+            {
+                "Disabled": true,
+                "Index": 606
+            },
+            {
+                "Disabled": true,
+                "Index": 615
+            },
+            {
+                "Disabled": true,
+                "Index": 624
+            },
+            {
+                "Disabled": true,
+                "Index": 633
+            },
+            {
+                "Disabled": true,
+                "Index": 642
+            },
+            {
+                "Disabled": true,
+                "Index": 651
+            },
+            {
+                "Disabled": true,
+                "Index": 660
+            },
+            {
+                "Disabled": true,
+                "Index": 669
+            },
+            {
+                "Disabled": true,
+                "Index": 678
+            },
+            {
+                "Disabled": true,
+                "Index": 686
+            },
+            {
+                "Disabled": true,
+                "Index": 687
+            },
+            {
+                "Disabled": true,
+                "Index": 696
+            },
+            {
+                "Disabled": true,
+                "Index": 705
+            },
+            {
+                "Disabled": true,
+                "Index": 714
+            },
+            {
+                "Disabled": true,
+                "Index": 723
+            },
+            {
+                "Disabled": true,
+                "Index": 730
+            },
+            {
+                "Disabled": true,
+                "Index": 731
+            },
+            {
+                "Disabled": true,
+                "Index": 732
+            },
+            {
+                "Disabled": true,
+                "Index": 739
+            },
+            {
+                "Disabled": true,
+                "Index": 740
+            },
+            {
+                "Disabled": true,
+                "Index": 741
+            },
+            {
+                "Disabled": true,
+                "Index": 748
+            },
+            {
+                "Disabled": true,
+                "Index": 749
+            },
+            {
+                "Disabled": true,
+                "Index": 750
+            },
+            {
+                "Disabled": true,
+                "Index": 757
+            },
+            {
+                "Disabled": true,
+                "Index": 758
+            },
+            {
+                "Disabled": true,
+                "Index": 759
+            },
+            {
+                "Disabled": true,
+                "Index": 766
+            },
+            {
+                "Disabled": true,
+                "Index": 767
+            },
+            {
+                "Disabled": true,
+                "Index": 768
+            },
+            {
+                "Disabled": true,
+                "Index": 775
+            },
+            {
+                "Disabled": true,
+                "Index": 776
+            },
+            {
+                "Disabled": true,
+                "Index": 777
+            },
+            {
+                "Disabled": true,
+                "Index": 784
+            },
+            {
+                "Disabled": true,
+                "Index": 785
+            },
+            {
+                "Disabled": true,
+                "Index": 786
+            },
+            {
+                "Disabled": true,
+                "Index": 793
+            },
+            {
+                "Disabled": true,
+                "Index": 794
+            },
+            {
+                "Disabled": true,
+                "Index": 795
+            },
+            {
+                "Disabled": true,
+                "Index": 802
+            },
+            {
+                "Disabled": true,
+                "Index": 803
+            },
+            {
+                "Disabled": true,
+                "Index": 804
+            },
+            {
+                "Disabled": true,
+                "Index": 811
+            },
+            {
+                "Disabled": true,
+                "Index": 812
+            },
+            {
+                "Disabled": true,
+                "Index": 813
+            },
+            {
+                "Disabled": true,
+                "Index": 820
+            },
+            {
+                "Disabled": true,
+                "Index": 821
+            },
+            {
+                "Disabled": true,
+                "Index": 822
+            },
+            {
+                "Disabled": true,
+                "Index": 829
+            },
+            {
+                "Disabled": true,
+                "Index": 830
+            },
+            {
+                "Disabled": true,
+                "Index": 831
+            },
+            {
+                "Disabled": true,
+                "Index": 838
+            },
+            {
+                "Disabled": true,
+                "Index": 839
+            },
+            {
+                "Disabled": true,
+                "Index": 840
+            },
+            {
+                "Disabled": true,
+                "Index": 847
+            },
+            {
+                "Disabled": true,
+                "Index": 848
+            },
+            {
+                "Disabled": true,
+                "Index": 849
+            },
+            {
+                "Disabled": true,
+                "Index": 856
+            },
+            {
+                "Disabled": true,
+                "Index": 857
+            },
+            {
+                "Disabled": true,
+                "Index": 858
+            },
+            {
+                "Disabled": true,
+                "Index": 865
+            },
+            {
+                "Disabled": true,
+                "Index": 866
+            },
+            {
+                "Disabled": true,
+                "Index": 867
+            },
+            {
+                "Disabled": true,
+                "Index": 874
+            },
+            {
+                "Disabled": true,
+                "Index": 875
+            },
+            {
+                "Disabled": true,
+                "Index": 876
+            },
+            {
+                "Disabled": true,
+                "Index": 883
+            },
+            {
+                "Disabled": true,
+                "Index": 884
+            },
+            {
+                "Disabled": true,
+                "Index": 885
+            },
+            {
+                "Disabled": true,
+                "Index": 892
+            },
+            {
+                "Disabled": true,
+                "Index": 893
+            },
+            {
+                "Disabled": true,
+                "Index": 894
+            },
+            {
+                "Disabled": true,
+                "Index": 901
+            },
+            {
+                "Disabled": true,
+                "Index": 902
+            },
+            {
+                "Disabled": true,
+                "Index": 903
+            },
+            {
+                "Disabled": true,
+                "Index": 910
+            },
+            {
+                "Disabled": true,
+                "Index": 911
+            },
+            {
+                "Disabled": true,
+                "Index": 912
+            },
+            {
+                "Disabled": true,
+                "Index": 919
+            },
+            {
+                "Disabled": true,
+                "Index": 920
+            },
+            {
+                "Disabled": true,
+                "Index": 921
+            },
+            {
+                "Disabled": true,
+                "Index": 928
+            },
+            {
+                "Disabled": true,
+                "Index": 929
+            },
+            {
+                "Disabled": true,
+                "Index": 930
+            },
+            {
+                "Disabled": true,
+                "Index": 937
+            },
+            {
+                "Disabled": true,
+                "Index": 938
+            },
+            {
+                "Disabled": true,
+                "Index": 939
+            },
+            {
+                "Disabled": true,
+                "Index": 946
+            },
+            {
+                "Disabled": true,
+                "Index": 947
+            },
+            {
+                "Disabled": true,
+                "Index": 948
+            },
+            {
+                "Disabled": true,
+                "Index": 955
+            },
+            {
+                "Disabled": true,
+                "Index": 956
+            },
+            {
+                "Disabled": true,
+                "Index": 957
+            },
+            {
+                "Disabled": true,
+                "Index": 964
+            },
+            {
+                "Disabled": true,
+                "Index": 965
+            },
+            {
+                "Disabled": true,
+                "Index": 966
+            },
+            {
+                "Disabled": true,
+                "Index": 973
+            },
+            {
+                "Disabled": true,
+                "Index": 974
+            },
+            {
+                "Disabled": true,
+                "Index": 975
             }
         ]
     },

@@ -89,6 +89,7 @@ class AGeoPhotonFunctional : public AGeoSpecial
 {
 public:
     AGeoPhotonFunctional();
+    ~AGeoPhotonFunctional() override;
     AGeoPhotonFunctional(const APhotonFunctionalModel & model);
 
     QString getType() const override {return QStringLiteral("PhotonFunctional");}

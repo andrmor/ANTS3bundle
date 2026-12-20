@@ -76,6 +76,16 @@ AGeo_SI::AGeo_SI() :
                                 "and return array of [X Y Z MaterualIndex VolumeName NodeIndex] for all volumes on the way until final exit to the World\n"
                                 "the X Y Z are coordinates of the entrance points";
 
+    Help["setPhotonFunctional"] = "Assign a model and its settings to a geometry template before geo.updateGeometry().";
+    Help["getPhotonFunctionalIndices"] = "Global indices in registration order for this template across all Instances or within one named Instance. Call geo.updateGeometry() after geometry edits and before using indices. No match aborts.";
+    Help["configurePhotonFunctional"] = "Override settings of the same model type. The optional target also establishes a directional link. Use connectPhotonFunctionals alone to inherit settings.";
+    Help["connectPhotonFunctionals"] = "Connect source to destination, optionally both ways. Reactivates endpoints. Disconnect conflicting outgoing links first. Fiber self-links are deprecated.";
+    Help["disconnectPhotonFunctional"] = "Remove only the outgoing link. Retain the model settings.";
+    Help["clearPhotonFunctionalAttribution"] = "Remove all overrides, connections and disabled states.";
+    Help["clearPhotonFunctionalConnections"] = "Clear all links and disabled states, retaining overrides.";
+    Help["resetPhotonFunctionalModel"] = "Restore inherited settings without changing connections or disabled state.";
+    Help["setPhotonFunctionalDisabled"] = "Disable or re-enable a linking model with neither incoming nor outgoing links. Material transport remains active.";
+    Help["disableUnconnectedFunctionals"] = "Disable isolated linking models, optionally for one template. Return total disabled in the selection, including those already disabled.";
     Help["getGeoConstValue"] = "Get value of the GeoConstant identified by the provided name";
     Help["setGeoConstValue"] = "Set value of the GeoConstant identified by the provided name to the new value.\n"
                                "Note that if an expression was previously defined for that GeoConstant, it will be cleared.\n"
@@ -1878,108 +1888,178 @@ QVariantList AGeo_SI::getLightSensorPositions()
     return vl;
 }
 
-void AGeo_SI::setPhotonFunctional(QString objectName)
+#include "aphotonfunctionalhub.h"
+#include <QJsonObject>
+#include <QStringList>
+
+static QString makeFunctionalModel(const QString & name, const QVariantMap & settings,
+                                   std::unique_ptr<APhotonFunctionalModel> & model)
 {
-    AGeoObject * obj = findObjectForRole(objectName);
-    if (!obj) return;
-    delete obj->Role; obj->Role = new AGeoPhotonFunctional();
+    if (name == "Dummy") return "Dummy is an internal placeholder";
+    QJsonObject js;
+        js["Type"] = name;
+        js["Settings"] = QJsonObject::fromVariantMap(settings);
+    QString error = APhotonFunctionalModel::validateJson(js);
+    if (!error.isEmpty()) return error;
+    model.reset(APhotonFunctionalModel::factory(js));
+    return model->checkModel();
 }
 
-#include "aphotonfunctionalhub.h"
-#include "aphotonfunctionalmodel.h"
-#include <QJsonObject>
+void AGeo_SI::setPhotonFunctional(QString objectName, QString modelName, QVariantMap settings)
+{
+    std::unique_ptr<APhotonFunctionalModel> model;
+    const QString error = makeFunctionalModel(modelName, settings, model);
+    if (!error.isEmpty()) return abort(error);
+
+    AGeoObject * obj = findObjectForRole(objectName);
+    if (!obj) return;
+    if (!obj->Type->isSingle() && !obj->Type->isComposite())
+        return abort("Photon functional requires a physical volume: " + objectName);
+
+    delete obj->Role;
+    obj->Role = new AGeoPhotonFunctional(*model);
+}
+
 QVariantMap AGeo_SI::getDefaultConfigObjectForPhotonFunctionalModel(QString modelName)
 {
-    APhotonFunctionalModel * model = APhotonFunctionalModel::factory(modelName);
-    if ( dynamic_cast<APFM_Dummy*>(model))
+    if (modelName == "Dummy" || !APhotonFunctionalModel::getKnownModels().contains(modelName))
     {
         abort("Bad photon functional model type: " + modelName);
-        delete model;
-        return QVariantMap();
+        return {};
     }
-
+    std::unique_ptr<APhotonFunctionalModel> model(APhotonFunctionalModel::factory(modelName));
     QJsonObject js;
     model->writeSettingsToJson(js);
-    delete model;
     return js.toVariantMap();
+}
+
+bool AGeo_SI::checkRegistration()
+{
+    if (!GeoObjects.empty())
+    {
+        abort("Call geo.updateGeometry() before using registered indices");
+        return false;
+    }
+    return !AScriptHub::getInstance().abortIfJsonNotApplied(Lang);
+}
+
+QVariantList AGeo_SI::getPhotonFunctionalIndices(QString objectName, QString instanceName)
+{
+    QVariantList indices;
+    if (!checkRegistration()) return indices;
+    for (int i = 0; i < int(GeoHub.PhotonFunctionals.size()); ++i)
+        if (std::get<0>(GeoHub.PhotonFunctionals[i])->matchesTemplate(objectName, instanceName))
+            indices.append(i);
+
+    if (indices.isEmpty())
+        abort("No registered photon functionals for " + objectName + (instanceName.isEmpty() ? QString() : " in Instance " + instanceName));
+    return indices;
 }
 
 QVariantMap AGeo_SI::getConfigObjectForPhotonFunctional(int index)
 {
-    if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return QVariantMap();
-
-    APhotonFunctionalModel * model = APhotonFunctionalHub::getInstance().findModel(index);
-    if (!model) return QVariantMap();
+    if (!checkRegistration()) return {};
+    if (index < 0 || size_t(index) >= GeoHub.PhotonFunctionals.size()) return {};
+    const auto * model = APhotonFunctionalHub::getInstance().findModel(index);
+    if (!model) return {};
 
     QJsonObject js;
     model->writeSettingsToJson(js);
-    QVariantMap res = js.toVariantMap();
-    return res;
+    return js.toVariantMap();
 }
 
 int AGeo_SI::countPhotonFunctionals()
 {
-    if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return 0;
+    if (!checkRegistration()) return 0;
+    return int(GeoHub.PhotonFunctionals.size());
+}
 
-    if (!GeoObjects.empty())
-    {
-        abort("countPhotonFunctionals() method cannot be called: new objects were added by script and geo.updateGeometry() was not yet called");
-        return 0;
-    }
-
-    return GeoHub.PhotonFunctionals.size();
+void AGeo_SI::finishFunctionalEdit(const QString & error)
+{
+    if (!error.isEmpty()) return abort(error);
+    AScriptHub::getInstance().markHubsModified();
 }
 
 void AGeo_SI::clearPhotonFunctionalAttribution()
 {
-    if (!GeoObjects.empty())
-    {
-        abort("clearPhotonFunctionalAttribution() method cannot be called: new objects were added by script and geo.updateGeometry() was not yet called");
-        return;
-    }
-
     if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return;
     APhotonFunctionalHub::getInstance().clearAllRecords();
     AScriptHub::getInstance().markHubsModified();
 }
 
-void AGeo_SI::configurePhotonFunctional(QString modelName, QVariantMap configObject, int index, int linkedIndex)
+void AGeo_SI::clearPhotonFunctionalConnections()
 {
     if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return;
-
-    APhotonFunctionalModel * model = APhotonFunctionalModel::factory(modelName);
-    if ( dynamic_cast<APFM_Dummy*>(model))
-    {
-        abort("Bad photon functional model type: " + modelName);
-        return;
-    }
-
-    QJsonObject js = QJsonObject::fromVariantMap(configObject);
-    qDebug() << configObject << js;
-    model->readSettingsFromJson(js);
-
-    QString err = APhotonFunctionalHub::getInstance().modifyOrAddRecord(index, linkedIndex, model);
-    if (!err.isEmpty()) abort(err);
+    APhotonFunctionalHub::getInstance().clearConnections();
     AScriptHub::getInstance().markHubsModified();
+}
+
+void AGeo_SI::configureFunctional(const QString & name, const QVariantMap & settings, int index, int to)
+{
+    if (!checkRegistration()) return;
+    std::unique_ptr<APhotonFunctionalModel> model;
+    const QString error = makeFunctionalModel(name, settings, model);
+    if (!error.isEmpty()) return abort(error);
+    finishFunctionalEdit(APhotonFunctionalHub::getInstance().apply(index, model.get(), to));
+}
+
+void AGeo_SI::configurePhotonFunctional(QString modelName, QVariantMap configObject, int index, int linkedIndex)
+{
+    if (linkedIndex < 0) return abort("Negative photon functional destination");
+    configureFunctional(modelName, configObject, index, linkedIndex);
 }
 
 void AGeo_SI::configurePhotonFunctional(QString modelName, QVariantMap configObject, int index)
 {
-    configurePhotonFunctional(modelName, configObject, index, index); // sync related things are there
+    configureFunctional(modelName, configObject, index, -1);
 }
 
-int AGeo_SI::overrideUnconnectedLinkFunctionals()
+void AGeo_SI::connectPhotonFunctionals(int from, int to, bool bidirectional)
 {
-    if (!GeoObjects.empty())
+    if (!checkRegistration()) return;
+    finishFunctionalEdit(APhotonFunctionalHub::getInstance().apply(from, nullptr, to, bidirectional));
+}
+
+void AGeo_SI::disconnectPhotonFunctional(int from)
+{
+    if (!checkRegistration()) return;
+    finishFunctionalEdit(APhotonFunctionalHub::getInstance().disconnect(from));
+}
+
+void AGeo_SI::resetPhotonFunctionalModel(int index)
+{
+    if (!checkRegistration()) return;
+    finishFunctionalEdit(APhotonFunctionalHub::getInstance().resetModel(index));
+}
+
+void AGeo_SI::setPhotonFunctionalDisabled(int index, bool disabled)
+{
+    if (!checkRegistration()) return;
+    finishFunctionalEdit(APhotonFunctionalHub::getInstance().setDisabled(index, disabled));
+}
+
+int AGeo_SI::disableUnconnectedFunctionals()
+{
+    if (!checkRegistration()) return 0;
+    int count = APhotonFunctionalHub::getInstance().disableUnconnected();
+    AScriptHub::getInstance().markHubsModified();
+    return count;
+}
+
+int AGeo_SI::disableUnconnectedFunctionals(QString objectName)
+{
+    const QVariantList indices = getPhotonFunctionalIndices(objectName);
+    if (indices.isEmpty()) return 0;
+    auto & hub = APhotonFunctionalHub::getInstance();
+    const auto * model = hub.findModel(indices.first().toInt());
+    if (!model || !model->isLink())
     {
-        abort("overrideUnconnectedLinkFunctionals() method cannot be called: new objects were added by script and geo.updateGeometry() was not yet called");
+        abort("Expected a linking model for " + objectName);
         return 0;
     }
-
-    if (AScriptHub::getInstance().abortIfJsonNotApplied(Lang)) return 0;
-    int num = APhotonFunctionalHub::getInstance().overrideUnconnectedLinkFunctionals();
+    int count = hub.disableUnconnected(objectName);
     AScriptHub::getInstance().markHubsModified();
-    return num;
+    return count;
 }
 
 void AGeo_SI::setParticleAnalyzer(QString objectName)

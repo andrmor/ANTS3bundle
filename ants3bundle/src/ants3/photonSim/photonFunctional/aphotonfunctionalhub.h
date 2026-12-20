@@ -1,41 +1,36 @@
 #ifndef APHOTONFUNCTIONALHUB_H
 #define APHOTONFUNCTIONALHUB_H
 
-#include <QString>
+#include "aphotonfunctionalmodel.h"
 
+#include <memory>
 #include <vector>
-
-class APhotonFunctionalModel;
-class QJsonObject;
 
 class APhotonFunctionalRecord
 {
 public:
-    int Index = 0;
-    int LinkedTo = 0;
-    APhotonFunctionalModel * Model = nullptr;
+    int Index = -1;
+    int LinkedTo = -1; // no outgoing connection
+    bool Disabled = false;
+    std::unique_ptr<APhotonFunctionalModel> Model; // empty means use geometry settings
 
     void writeToJson(QJsonObject & json) const;
-    void readFromJson(const QJsonObject & json);
+    QString readFromJson(const QJsonObject & json);
 };
 
 class ATunnelRuntimeData
 {
 public:
     bool   isTrigger = false;
-    size_t LinkedIndex;
-    APhotonFunctionalModel * Model = nullptr;
+    size_t LinkedIndex = 0;
+    APhotonFunctionalModel * Model = nullptr; // borrowed during a run
 };
 
 class APhotonFunctionalHub
 {
-    APhotonFunctionalHub();
-    ~APhotonFunctionalHub(){}
-
-    APhotonFunctionalHub(const APhotonFunctionalHub&)            = delete;
-    APhotonFunctionalHub(APhotonFunctionalHub&&)                 = delete;
-    APhotonFunctionalHub& operator=(const APhotonFunctionalHub&) = delete;
-    APhotonFunctionalHub& operator=(APhotonFunctionalHub&&)      = delete;
+    APhotonFunctionalHub() = default;
+    APhotonFunctionalHub(const APhotonFunctionalHub&) = delete;
+    APhotonFunctionalHub & operator=(const APhotonFunctionalHub&) = delete;
 
 public:
     static       APhotonFunctionalHub & getInstance();
@@ -44,23 +39,32 @@ public:
     void writeToJson(QJsonObject & json) const;
     QString readFromJson(const QJsonObject & json);
 
+    const std::vector<APhotonFunctionalRecord> & records() const {return OverritenRecords;}
+    const APhotonFunctionalRecord * findRecord(int index) const;
+    APhotonFunctionalModel * findModel(int index) const;
+    bool hasIncoming(int index) const;
+
+    // Apply optional settings and connection together. A missing argument leaves that part unchanged.
+    QString apply(int index, const APhotonFunctionalModel * model, int to = -1, bool bidirectional = false);
+    QString disconnect(int index);
+    QString resetModel(int index);
+    QString setDisabled(int index, bool disabled);
+    std::vector<int> unconnected(const QString & name = QString()) const;
+    int disableUnconnected(const QString & name = QString());
+    void clearConnections();
     void clearAllRecords();
+    void removeInvalidRecords();
 
-    bool isValidRecord(const APhotonFunctionalRecord & rec, QString & error) const;
+    QString checkAssignment(int index) const;
+    QString checkRecordsReadyForRun() const;
+    bool updateRuntimeProperties();
+    std::vector<ATunnelRuntimeData> RuntimeData;
 
-    APhotonFunctionalModel * findModel(int trigger);          // returns nullptr if not found
-    APhotonFunctionalRecord * findOverritenRecord(int index); // returns nullptr if not found
-    QString modifyOrAddRecord(int index, int linkedTo, APhotonFunctionalModel * model); // transfers model! make clone if need to keep it!
-    void removeRecord(int index); // !!!*** delete model?
-
-    QString checkRecordsReadyForRun(); // returns error string
-    bool updateRuntimeProperties(); // !!!***  // generate AErrorHub error if there are problems
-
-    int overrideUnconnectedLinkFunctionals();
-
+private:
     std::vector<APhotonFunctionalRecord> OverritenRecords;
-
-    std::vector<ATunnelRuntimeData> RuntimeData; // does not own the models: do not delete!
+    APhotonFunctionalRecord & edit(int index);
+    void prune();
+    QString checkConnection(int from, int to) const;
 };
 
 #endif // APHOTONFUNCTIONALHUB_H

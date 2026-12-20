@@ -6,6 +6,7 @@
 #include "ageoshape.h"
 #include "ageotype.h"
 #include "ageospecial.h"
+#include "aphotonfunctionalhub.h"
 
 #include <QJsonObject>
 #include <QJsonDocument>
@@ -26,6 +27,19 @@ void AGeoScriptMaker::init()
     VariableStr = (Language == JavaScript ? "var "  : "");
     ArrBeginStr = (Language == JavaScript ? "["     : "(");
     ArrEndStr   = (Language == JavaScript ? "]"     : ")");
+}
+
+static QString functionalSettings(const APhotonFunctionalModel & model, bool python)
+{
+    QJsonObject js;
+    model.writeSettingsToJson(js);
+    QString settings = QString::fromUtf8(QJsonDocument(js).toJson(QJsonDocument::Compact));
+    if (python)
+    {
+        settings.replace(":true", ":True");
+        settings.replace(":false", ":False");
+    }
+    return settings;
 }
 
 void AGeoScriptMaker::createScript(QString & script)
@@ -55,6 +69,7 @@ void AGeoScriptMaker::createScript(QString & script)
     }
 
     script += indentStr + "geo.clearWorld()\n";
+    script += indentStr + "geo.clearPhotonFunctionalAttribution()\n";
     script += "\n";
 
     QString protoString;
@@ -70,6 +85,18 @@ void AGeoScriptMaker::createScript(QString & script)
     objectMembersToScript(World, script, indent, true, true);
 
     script += "\n\n" + indentStr + "geo.updateGeometry(" + TrueStr + ")";
+    const auto & records = APhotonFunctionalHub::getConstInstance().records();
+    if (!records.empty()) script += "\n\n" + CommentStr + "Individual photon functional assignments";
+    for (const auto & rec : records)
+    {
+        if (rec.Model)
+            script += QString("\ngeo.configurePhotonFunctional('%1', %2, %3)")
+                      .arg(rec.Model->getType(), functionalSettings(*rec.Model, Language == Python)).arg(rec.Index);
+        if (rec.LinkedTo >= 0)
+            script += QString("\ngeo.connectPhotonFunctionals(%1, %2)").arg(rec.Index).arg(rec.LinkedTo);
+        if (rec.Disabled)
+            script += QString("\ngeo.setPhotonFunctionalDisabled(%1, %2)").arg(rec.Index).arg(TrueStr);
+    }
 }
 
 void AGeoScriptMaker::objectMembersToScript(AGeoObject * Master, QString & script, int ident, bool useStrings, bool bRecursive)
@@ -619,7 +646,9 @@ void AGeoScriptMaker::addRoleIfApplicable(QString & script, AGeoObject *obj, int
     AGeoPhotonFunctional * tunIn = dynamic_cast<AGeoPhotonFunctional*>(obj->Role);
     if (tunIn)
     {
-        QString str = QString("geo.setPhotonFunctional( '%1' )").arg(obj->Name);
+        const auto & model = *tunIn->DefaultModel;
+        QString str = QString("geo.setPhotonFunctional('%1', '%2', %3)")
+                      .arg(obj->Name, model.getType(), functionalSettings(model, Language == Python));
         script += "\n" + QString(" ").repeated(ident) + str;
         return;
     }

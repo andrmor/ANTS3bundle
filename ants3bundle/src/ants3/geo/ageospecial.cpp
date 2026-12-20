@@ -162,10 +162,22 @@ AGeoPhotonFunctional::AGeoPhotonFunctional(const APhotonFunctionalModel & model)
     DefaultModel = APhotonFunctionalModel::factory(js);
 }
 
+AGeoPhotonFunctional::~AGeoPhotonFunctional()
+{
+    delete DefaultModel;
+}
+
 void AGeoPhotonFunctional::readFromJson(const QJsonObject & json)
 {
     QJsonObject js;
     jstools::parseJson(json, "Model", js);
+    const QString error = APhotonFunctionalModel::validateJson(js);
+    if (!error.isEmpty())
+    {
+        AErrorHub::addQError(error);
+        return;
+    }
+    delete DefaultModel;
     DefaultModel = APhotonFunctionalModel::factory(js);
 }
 
