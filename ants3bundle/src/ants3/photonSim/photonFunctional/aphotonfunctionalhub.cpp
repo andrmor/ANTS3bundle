@@ -246,6 +246,70 @@ QString APhotonFunctionalHub::apply(int index, const APhotonFunctionalModel * mo
     return "";
 }
 
+int APhotonFunctionalHub::destination(int index) const
+{
+    const auto * rec = findRecord(index);
+    return rec ? rec->LinkedTo : -1;
+}
+
+QString APhotonFunctionalHub::replaceConnections(int index, const APhotonFunctionalModel * model, int to, bool both,
+                                                const ConfirmChanges & confirm)
+{
+    if (!geometryModel(index)) return invalidIndex(index);
+    if (to < -1 || (both && to < 0)) return invalidIndex(to, index);
+
+    // Check geometry, both directions and any new settings without touching live assignments.
+    APhotonFunctionalHub proposed;
+    if (model || to >= 0)
+    {
+        const QString error = proposed.apply(index, model, to, both);
+        if (!error.isEmpty()) return error;
+    }
+
+    std::vector<LinkChange> changes;
+    bool needsConfirmation = false;
+    auto change = [&](int from, int newTo)
+    {
+        const int oldTo = destination(from);
+        if (oldTo == newTo) return;
+        changes.push_back({from, oldTo, newTo});
+        if (from != index && oldTo >= 0) needsConfirmation = true;
+    };
+
+    const int old = destination(index);
+    change(index, to);
+    // Release the former partner only if the two ends actually pointed to each other.
+    if (old >= 0 && old != index && old != to && destination(old) == index)
+        change(old, -1);
+
+    if (to >= 0 && to != index)
+    {
+        const int partner = destination(to);
+        if (both)
+        {
+            if (partner >= 0 && partner != index && partner != to && destination(partner) == to)
+                change(partner, -1);
+            change(to, index);
+        }
+        else if (partner == index)
+            change(to, -1);
+    }
+
+    if (needsConfirmation && (!confirm || !confirm(changes))) return "";
+
+    if (model) edit(index).Model = std::move(proposed.edit(index).Model);
+    for (const LinkChange & link : changes)
+        edit(link.From).LinkedTo = link.NewTo;
+    if (to >= 0)
+    {
+        edit(index).Disabled = false;
+        const auto * target = findRecord(to);
+        if (target && target->Disabled) edit(to).Disabled = false;
+    }
+    prune();
+    return "";
+}
+
 QString APhotonFunctionalHub::disconnect(int index)
 {
     if (!geometryModel(index)) return invalidIndex(index);

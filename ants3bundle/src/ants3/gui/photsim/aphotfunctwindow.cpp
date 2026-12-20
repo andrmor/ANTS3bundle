@@ -9,7 +9,12 @@
 #include <QDialog>
 #include <QDialogButtonBox>
 #include <QComboBox>
-#include <QMenu>
+#include <QIntValidator>
+#include <QLineEdit>
+#include <QLocale>
+#include <QMessageBox>
+#include <QPushButton>
+#include <QStringList>
 #include <QSignalBlocker>
 #include <QJsonObject>
 #include <limits>
@@ -35,34 +40,23 @@ APhotFunctWindow::APhotFunctWindow(QWidget * parent) :
         if (show) table->resizeColumnToContents(1);
     });
 
-    table->setContextMenuPolicy(Qt::CustomContextMenu);
-    connect(table, &QTableWidget::customContextMenuRequested, this, [this, table](const QPoint & pos)
-    {
-        const int row = table->rowAt(pos.y());
-        if (row < 0) return;
-        const int index = table->item(row, 0)->text().toInt();
-        const auto * rec = PhFunHub.findRecord(index);
-        if (!rec || rec->LinkedTo < 0) return;
-
-        QMenu menu(this);
-        menu.addAction(QString("Disconnect %1 → %2").arg(index).arg(rec->LinkedTo));
-        if (menu.exec(table->viewport()->mapToGlobal(pos)))
-        {
-            table->setCurrentCell(row, 0);
-            finishEdit(PhFunHub.disconnect(index));
-        }
-    });
-
     ui->sbFrom->setRange(-1, std::numeric_limits<int>::max());
     ui->sbFrom->setSpecialValueText("—");
     ui->sbFrom->setReadOnly(true);
     ui->sbFrom->setToolTip("Select the source in the table");
-    ui->sbTo->setRange(-1, std::numeric_limits<int>::max());
-    ui->sbTo->setSpecialValueText("—");
-    ui->sbTo->setToolTip("Choose the destination. Right-click a connected row to disconnect it.");
+    auto * validator = new QIntValidator(0, std::numeric_limits<int>::max(), ui->leTo);
+    QLocale locale = QLocale::c();
+    locale.setNumberOptions(QLocale::RejectGroupSeparator);
+    validator->setLocale(locale);
+    ui->leTo->setValidator(validator);
     ui->pbResetToDefault->setToolTip("Restore model inheritance. Connections and disabled status are retained.");
-    connect(ui->sbTo, qOverload<int>(&QSpinBox::valueChanged), this, [this]()
+    connect(ui->leTo, &QLineEdit::textEdited, this, [this]()
     {
+        const int to = destinationInput();
+        const int from = ui->sbFrom->value();
+        // An intermediate digit may itself identify a partner. Do not carry that inferred check to the next digit.
+        if (to == -1) RequestBoth = false;
+        ui->cbBoth->setChecked(to >= 0 && to != from && (RequestBoth || PhFunHub.destination(to) == from));
         setModifiedStatus(true);
         updateControls();
     });
@@ -71,7 +65,11 @@ APhotFunctWindow::APhotFunctWindow(QWidget * parent) :
         setModifiedStatus(true);
         updateControls();
     });
-    connect(ui->cbBoth, &QCheckBox::clicked, this, [this](){ setModifiedStatus(true); });
+    connect(ui->cbBoth, &QCheckBox::clicked, this, [this](bool checked)
+    {
+        RequestBoth = checked;
+        setModifiedStatus(true);
+    });
 
     RedCircle = guitools::createColorCirclePixmap({15,15}, Qt::red);
     DefaultBrush = ASortableTableWidgetItem().foreground();
@@ -111,11 +109,16 @@ void APhotFunctWindow::updateGui()
     ui->cbDisabled->setChecked(false);
     ui->cbDisabled->hide();
     ui->labLinked->hide();
-    ui->sbTo->hide();
+    ui->leTo->hide();
     ui->cbBoth->hide();
     ui->cbShowConnection->hide();
     ui->cbBoth->setChecked(false);
-    ui->sbTo->setValue(-1);
+    ui->leTo->clear();
+    if (ui->cbShowConnection->isChecked())
+    {
+        ui->cbShowConnection->setChecked(false);
+        showLink();
+    }
     setModifiedStatus(false);
     ui->label_3->clear();
 
@@ -203,14 +206,22 @@ void APhotFunctWindow::on_tabwConnections_currentCellChanged(int row, int, int p
     ui->sbFrom->setValue(index);
     ui->leModelTypeName->setText(model->getType());
     ui->cbDisabled->setChecked(rec && rec->Disabled);
-    ui->cbBoth->setChecked(false);
-    const QSignalBlocker blocker(ui->sbTo);
-    ui->sbTo->setValue(rec ? rec->LinkedTo : -1);
+    const int to = rec ? rec->LinkedTo : -1;
+    ui->leTo->setText(to < 0 ? QString() : QString::number(to));
+    RequestBoth = to >= 0 && to != index && PhFunHub.destination(to) == index;
+    ui->cbBoth->setChecked(RequestBoth);
     ui->pbResetToDefault->setEnabled(rec && rec->Model);
     ui->frConnectionDelegate->setEnabled(true);
     updateControls();
     SettingsEdited = false;
     setModifiedStatus(false);
+}
+
+int APhotFunctWindow::destinationInput() const
+{
+    if (ui->leTo->text().isEmpty()) return -1;
+    if (!ui->leTo->hasAcceptableInput()) return -2;
+    return ui->leTo->text().toInt();
 }
 
 void APhotFunctWindow::updateControls()
@@ -220,20 +231,26 @@ void APhotFunctWindow::updateControls()
     const int index = ui->sbFrom->value();
     const auto * rec = PhFunHub.findRecord(index);
     const bool disabled = link && ui->cbDisabled->isChecked();
-    const bool connected = rec && rec->LinkedTo >= 0;
+    const int to = destinationInput();
+    const bool hasTarget = link && !disabled && to >= 0;
     ui->cbDisabled->setVisible(link);
-    ui->cbDisabled->setEnabled(disabled || (!connected && !PhFunHub.hasIncoming(index) && ui->sbTo->value() < 0));
+    ui->cbDisabled->setEnabled(disabled || (to == -1 && (!rec || rec->LinkedTo < 0) && !PhFunHub.hasIncoming(index)));
     ui->labLinked->setVisible(link);
-    ui->sbTo->setVisible(link);
+    ui->leTo->setVisible(link);
     ui->cbBoth->setVisible(link);
     ui->cbShowConnection->setVisible(link);
-    ui->sbTo->setEnabled(!disabled && !connected);
+    ui->leTo->setEnabled(!disabled);
     ui->labLinked->setEnabled(!disabled);
-    ui->cbBoth->setEnabled(!disabled && ui->sbTo->value() >= 0);
+    ui->cbBoth->setEnabled(hasTarget && to != index);
     if (!ui->cbBoth->isEnabled()) ui->cbBoth->setChecked(false);
-    ui->cbShowConnection->setEnabled(!disabled && ui->sbTo->value() >= 0);
+    const bool canShow = hasTarget && size_t(to) < GeoHub.PhotonFunctionals.size();
+    ui->cbShowConnection->setEnabled(canShow);
     LastWidget->setEnabled(!disabled);
-    if (ui->cbShowConnection->isChecked()) showLink();
+    if (ui->cbShowConnection->isChecked())
+    {
+        if (!canShow) ui->cbShowConnection->setChecked(false);
+        showLink();
+    }
 }
 
 void APhotFunctWindow::finishEdit(const QString & error)
@@ -259,11 +276,18 @@ void APhotFunctWindow::on_pbAddModify_clicked()
     const int index = ui->sbFrom->value();
     const bool link = LocalModel->isLink();
     const bool disabled = link && ui->cbDisabled->isChecked();
-    const int to = link && !disabled ? ui->sbTo->value() : -1;
+    const int to = link && !disabled ? destinationInput() : -1;
+    if (to < -1)
+    {
+        guitools::message("Enter a nonnegative destination index or leave the field empty to disconnect.", this);
+        return;
+    }
     const auto * rec = PhFunHub.findRecord(index);
     const bool wasDisabled = rec && rec->Disabled;
     const bool both = to >= 0 && ui->cbBoth->isChecked();
-    const bool newLink = to >= 0 && (both || !rec || rec->LinkedTo != to);
+    const int old = rec ? rec->LinkedTo : -1;
+    const bool wasBoth = old >= 0 && old != index && PhFunHub.destination(old) == index;
+    const bool editLinks = link && (to != old || both != wasBoth);
 
     bool changeModel = false;
     if (SettingsEdited)
@@ -284,10 +308,37 @@ void APhotFunctWindow::on_pbAddModify_clicked()
     }
 
     QString error;
-    if (newLink || changeModel)
-        error = PhFunHub.apply(index, changeModel ? LocalModel : nullptr, newLink ? to : -1, both);
-    if (error.isEmpty() && !newLink && wasDisabled != disabled)
-        error = PhFunHub.setDisabled(index, disabled);
+    if (editLinks)
+    {
+        bool cancelled = false;
+        auto confirm = [this, &cancelled](const std::vector<APhotonFunctionalHub::LinkChange> & changes)
+        {
+            QStringList remove, add, missing;
+            for (const auto & change : changes)
+            {
+                if (change.OldTo >= 0) remove << QString("%1 → %2").arg(change.From).arg(change.OldTo);
+                if (change.NewTo >= 0) add << QString("%1 → %2").arg(change.From).arg(change.NewTo);
+                else missing << QString::number(change.From);
+            }
+            QString text = "Remove directed connections\n" + remove.join("\n");
+            if (!add.isEmpty()) text += "\n\nAdd directed connections\n" + add.join("\n");
+            if (!missing.isEmpty()) text += "\n\nPhoton functionals left without an outgoing connection: " + missing.join(", ");
+
+            QMessageBox box(QMessageBox::Warning, "Modify photon functional connections?", text, QMessageBox::Cancel, this);
+            auto * modify = box.addButton("Modify", QMessageBox::AcceptRole);
+            box.setDefaultButton(QMessageBox::Cancel);
+            box.exec();
+            cancelled = box.clickedButton() != modify;
+            return !cancelled;
+        };
+        error = PhFunHub.replaceConnections(index, changeModel ? LocalModel : nullptr, to, both, confirm);
+        if (cancelled) return;
+    }
+    else
+    {
+        if (changeModel) error = PhFunHub.apply(index, LocalModel);
+        if (error.isEmpty() && wasDisabled != disabled) error = PhFunHub.setDisabled(index, disabled);
+    }
     finishEdit(error);
 }
 
@@ -304,7 +355,7 @@ void APhotFunctWindow::on_actionShow_all_linked_pairs_triggered()
 void APhotFunctWindow::showLink()
 {
     if (ui->cbShowConnection->isChecked() && ui->cbShowConnection->isEnabled())
-        emit requestShowConnection(ui->sbFrom->value(), ui->sbTo->value());
+        emit requestShowConnection(ui->sbFrom->value(), destinationInput());
     else emit requestShowConnection(-1, -1);
 }
 
@@ -396,7 +447,8 @@ void APhotFunctWindow::on_pbHelp_clicked()
         "Changing only a connection keeps the existing settings. Indices follow geometry registration order. "
         "Recheck assignments after geometry changes.\n\n"
         "A question mark indicates a missing link. Choose a destination and click Modify. "
-        "Bidirectional adds the reverse link. Right-click a row to remove its outgoing link. "
+        "Leave Linked to empty to disconnect. Bidirectional means that both ends point to each other. "
+        "Uncheck it to remove the reverse connection. Changes to other existing links require confirmation. "
         "Fiber self-links are deprecated (orange).\n\n"
         "Only endpoints without incoming or outgoing links can be disabled. Their volumes retain normal "
         "optical transport. A new connection reactivates its endpoints.", this);

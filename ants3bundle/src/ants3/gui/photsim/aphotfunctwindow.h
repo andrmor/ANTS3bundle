@@ -59,8 +59,10 @@ private:
     QPixmap RedCircle;
 
     void fillCell(int iRow, int iColumn, const QString & txt, bool markNotValid, bool bold);
+    int destinationInput() const;
     void finishEdit(const QString & error);
     bool SettingsEdited = false;
+    bool RequestBoth = false;
 
 signals:
     void requestShowConnection(int from, int to);

@@ -189,12 +189,9 @@
           </widget>
          </item>
          <item>
-          <widget class="QSpinBox" name="sbTo">
-           <property name="buttonSymbols">
-            <enum>QAbstractSpinBox::ButtonSymbols::NoButtons</enum>
-           </property>
-           <property name="maximum">
-            <number>9999</number>
+          <widget class="QLineEdit" name="leTo">
+           <property name="toolTip">
+            <string>Enter a destination index or leave blank to disconnect. Click Modify to apply.</string>
            </property>
           </widget>
          </item>
@@ -204,7 +201,7 @@
             <string>Bidirectional</string>
            </property>
            <property name="toolTip">
-            <string>Also establish the reverse connection on Modify. Clearing this box does not disconnect an existing link.</string>
+            <string>Checked when both ends point to each other. Uncheck and click Modify to remove the reverse connection.</string>
            </property>
           </widget>
          </item>

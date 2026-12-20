@@ -3,6 +3,7 @@
 
 #include "aphotonfunctionalmodel.h"
 
+#include <functional>
 #include <memory>
 #include <vector>
 
@@ -46,6 +47,12 @@ public:
 
     // Apply optional settings and connection together. A missing argument leaves that part unchanged.
     QString apply(int index, const APhotonFunctionalModel * model, int to = -1, bool bidirectional = false);
+    int destination(int index) const;
+    struct LinkChange { int From, OldTo, NewTo; };
+    using ConfirmChanges = std::function<bool(const std::vector<LinkChange> &)>;
+    // Interactive replacement only. Scripts use apply() and reject conflicts.
+    QString replaceConnections(int index, const APhotonFunctionalModel * model, int to, bool both,
+                               const ConfirmChanges & confirm);
     QString disconnect(int index);
     QString resetModel(int index);
     QString setDisabled(int index, bool disabled);
