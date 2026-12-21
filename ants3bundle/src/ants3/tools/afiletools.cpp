@@ -83,9 +83,9 @@ QString ftools::loadPairs(const QString & fileName, std::vector<std::pair<double
         y = fields[1].toDouble(&ok2);
         if (!ok1 || !ok2) return "Each line of the file (besides empty lines and comments starting with '#' symbol) should contain two numbers";
 
-        if (enforceIncreasing)
-            if (data.size() > 1)
-                if (data.back().first <= data[data.size()-2].first) return "Data should have increasing values in the first column";
+        if (enforceIncreasing && !data.empty() && x <= data.back().first)
+            return QString("First column must increase strictly. Data entry %1 (%2) follows entry %3 (%4).")
+                    .arg(data.size() + 1).arg(x, 0, 'g', 17).arg(data.size()).arg(double(data.back().first), 0, 'g', 17);
 
         data.push_back({x, y});
     }
@@ -122,9 +122,9 @@ QString ftools::loadPairs(const QString & fileName, std::vector<std::pair<int, d
         y = fields[1].toDouble(&ok2);
         if (!ok1 || !ok2) return "Each line of the file (besides empty lines and comments starting with '#' symbol) should contain two numbers, an int and a double";
 
-        if (enforceIncreasing)
-            if (data.size() > 1)
-                if (data.back().first <= data[data.size()-2].first) return "Data should have increasing values in the first column";
+        if (enforceIncreasing && !data.empty() && x <= data.back().first)
+            return QString("First column must increase strictly. Data entry %1 (%2) follows entry %3 (%4).")
+                    .arg(data.size() + 1).arg(x, 0, 'g', 17).arg(data.size()).arg(double(data.back().first), 0, 'g', 17);
 
         data.push_back({x, y});
     }

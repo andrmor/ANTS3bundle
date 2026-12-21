@@ -16,6 +16,8 @@
 
 #include "TGraph.h"
 
+#include <cmath>
+
 AFunctionalModelWidget::AFunctionalModelWidget(const APhotonFunctionalModel * model, QWidget * parent) :
     QFrame(parent)
 {
@@ -53,7 +55,16 @@ QString AFunctionalModelWidget::getModelDatabase()
 {
     QString txt = ""
                          "* Basic optics\n"
-                         "@Filter Gray or configurable bandpass optical filter. #Filter\n"
+                         "@Filter Applies a transmission probability on every entry after boundary transmission.<br><br>"
+                         "Operating modes<br>"
+                         "• Gray uses a constant transmission.<br>"
+                         "• Spectral uses linear interpolation on the simulation grid and zero outside the supplied range.<br><br>"
+                         "Scalar fallback<br>"
+                         "• Used when wavelength resolution is off or the photon wavelength is undefined.<br>"
+                         "• A wavelength-resolved non-gray filter requires a spectrum.<br><br>"
+                         "Limitations<br>"
+                         "• No angle or path-length dependence. Rejected photons terminate without reflection.<br>"
+                         "• Material and boundary effects still apply. Avoid counting measured losses twice. #Filter\n"
                          "@ThinLens Ideal thin lens firth positive or negative focal length. #Lens\n"
                          "* Tunnels\n"
                          "@OpticalFiber Simplified model of an optical fiber. #Fiber";
@@ -480,15 +491,20 @@ AFunctionalModelWidget_Filter::AFunctionalModelWidget_Filter(const APFM_Filter *
 
     cbGray = new QCheckBox("Gray filter");
     connect(cbGray, &QCheckBox::toggled, this, &AFunctionalModelWidget_Filter::onGrayToggled);
+    cbGray->setToolTip("Apply the same transmission on every entry, independent of wavelength, angle and path length.\n"
+                       "Rejected photons terminate without reflection. Material and boundary effects still apply.");
     lay->addWidget(cbGray);
 
     lay->addWidget( new QLabel("Transmission"));
-    lNonRes = new QLabel(QString("for not %0-resolved sim").arg(QChar(0x3bb)));
+    lNonRes = new QLabel("(scalar fallback)");
     lay->addWidget(lNonRes);
     lay->addWidget(new QLabel(":"));
 
     leTransmission = new QLineEdit(); leTransmission->setValidator(DoubleValidator);
     connect(leTransmission, &QLineEdit::editingFinished, this, &AFunctionalModelWidget::modified);
+    leTransmission->setToolTip("Transmission probability [0, 1] for a gray filter. Also used when wavelength resolution\n"
+                               "is off or the photon wavelength is undefined. It does not replace a required spectrum.");
+    lNonRes->setToolTip(leTransmission->toolTip());
     lay->addWidget(leTransmission);
 
     lay->addStretch(1);
@@ -499,14 +515,19 @@ AFunctionalModelWidget_Filter::AFunctionalModelWidget_Filter(const APFM_Filter *
         lay = new QHBoxLayout(frTrVsLambda); lay->setContentsMargins(3,0,3,0);
 
         lTrVsLambda = new QLabel(QString("     Transmission vs %0:").arg(QChar(0x3bb)));
+        lTrVsLambda->setToolTip("Required in wavelength-resolved spectral mode. Supply increasing wavelengths in nm and transmission in [0, 1].\n"
+                                 "Linear interpolation on the simulation grid, zero outside the supplied range.");
         lay->addWidget(lTrVsLambda);
 
         pbShow = new QPushButton("Show", this);
+        pbShow->setToolTip("Click to plot the supplied spectrum. Right-click to see the simulation grid samples.\n"
+                           "Check that the grid resolves narrow transmission bands.");
         connect(pbShow, &QPushButton::clicked, this, &AFunctionalModelWidget_Filter::onShowClicked);
         pbShow->setContextMenuPolicy(Qt::CustomContextMenu);
         connect(pbShow, &QPushButton::customContextMenuRequested, this, &AFunctionalModelWidget_Filter::onShowRightClicked);
         lay->addWidget(pbShow);
         pbLoad = new QPushButton("Load", this);
+        pbLoad->setToolTip(lTrVsLambda->toolTip());
         connect(pbLoad, &QPushButton::clicked, this, &AFunctionalModelWidget_Filter::onLoadClicked);
         lay->addWidget(pbLoad);
         pbDelete = new QPushButton("X", this); pbDelete->setMaximumWidth(25);
@@ -556,14 +577,16 @@ void AFunctionalModelWidget_Filter::onLoadClicked()
 
     std::vector<std::pair<double,double>> tmp;
     QString err = ftools::loadPairs(fileName, tmp, true);
-    if (!err.isEmpty()) guitools::message(err, this);
+    if (!err.isEmpty()) guitools::message("Filter spectrum (wavelength in nm, transmission): " + err, this);
     else
     {
-        for (const auto & p : tmp)
+        for (size_t i = 0; i < tmp.size(); ++i)
         {
-            if (p.second < 0 || p.second > 1.0)
+            const auto & p = tmp[i];
+            if (!std::isfinite(p.first) || !std::isfinite(p.second) || p.second < 0 || p.second > 1.0)
             {
-                guitools::message("Transmission values should belong to the range [0, 1]!", this);
+                guitools::message(QString("Filter entry %1 (%2 nm, transmission %3) requires a finite wavelength and transmission in [0, 1].")
+                                  .arg(i + 1).arg(p.first).arg(p.second, 0, 'g', 16), this);
                 return;
             }
         }
@@ -596,6 +619,7 @@ void AFunctionalModelWidget_Filter::onShowRightClicked(const QPoint &)
     }
 
     APFM_Filter tmpMod;
+    tmpMod.Gray = false;
     tmpMod.TransmissionSpectrum = Spectrum;
     QString err = tmpMod.updateRuntimeProperties(-1);
     if (!err.isEmpty())

@@ -226,7 +226,8 @@ void ATreeDatabaseSelectorDialog::onCurrentItemChanged(QTreeWidgetItem * current
     QString description = current->text(1);
     bool ExampleSelected = !description.isEmpty();
     SelectButton->setEnabled(ExampleSelected);
-    if (ExampleSelected) TextField->setPlainText(current->text(0) + ":\n" + description);
+    // Each database record occupies one line. Allow line breaks in the plain-text description.
+    if (ExampleSelected) TextField->setPlainText(current->text(0) + ":\n" + description.replace("<br>", "\n"));
 }
 
 void ATreeDatabaseSelectorDialog::onSelectClicked()

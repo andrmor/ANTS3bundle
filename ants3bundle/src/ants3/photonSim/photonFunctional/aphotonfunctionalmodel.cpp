@@ -583,11 +583,9 @@ bool APFM_ThinLens::applyModel(APhotonExchangeData & photonData, int index, int 
 
 QString APFM_Filter::checkModel() const
 {
-    if (GrayTransmission < 0 || GrayTransmission > 1.0) return QString("Transmission must be between 0 and 1. Received %1.").arg(GrayTransmission, 0, 'g', 16);
-
-    for (const auto & p : TransmissionSpectrum)
-        if (p.second < 0 || p.second > 1.0) return QString("Transmission at %1 nm is %2, outside the allowed range [0, 1].").arg(p.first).arg(p.second, 0, 'g', 16);
-
+    // Undefined wavelengths can use the scalar even in spectral mode.
+    if (!std::isfinite(GrayTransmission) || GrayTransmission < 0 || GrayTransmission > 1.0)
+        return QString("GrayTransmission must be between 0 and 1. Received %1.").arg(GrayTransmission, 0, 'g', 16);
     return "";
 }
 
@@ -617,23 +615,34 @@ QString APFM_Filter::printSettingsToString() const
     if (Gray)
         return QString("Gray filter with T = %0").arg(GrayTransmission);
 
-    return QString("Transmission(%0): %1 points; for not wavelength-resolved sim: %2").arg(QChar(0x3bb)).arg(TransmissionSpectrum.size()).arg(GrayTransmission);
+    return QString("Transmission(%0): %1 points, scalar fallback: %2").arg(QChar(0x3bb)).arg(TransmissionSpectrum.size()).arg(GrayTransmission);
 }
 
 QString APFM_Filter::updateRuntimeProperties(int)
 {
-    QString err = APFM_Filter::checkModel();
+    _TransmissionBinned.clear();
+    const QString err = checkModel();
     if (!err.isEmpty()) return err;
 
-    _TransmissionBinned.clear();
-
     const AWaveResSettings & WaveSet = APhotonSimHub::getInstance().Settings.WaveSet;
-    if (WaveSet.Enabled)
+    if (Gray || !WaveSet.Enabled) return "";
+
+    if (TransmissionSpectrum.empty())
+        return "TransmissionSpectrum is empty. Load a transmission spectrum or select Gray filter for wavelength-resolved simulation.";
+
+    for (size_t i = 0; i < TransmissionSpectrum.size(); ++i)
     {
-        if (!TransmissionSpectrum.empty())
-            WaveSet.toStandardBins(TransmissionSpectrum, _TransmissionBinned, AWaveResSettings::ExpandWithZero);
-        else _TransmissionBinned = std::vector<double>(WaveSet.countNodes(), GrayTransmission);
+        const auto & p = TransmissionSpectrum[i];
+        if (!std::isfinite(p.first))
+            return QString("TransmissionSpectrum entry %1 requires a finite wavelength in nm.").arg(i + 1);
+        if (i > 0 && p.first <= TransmissionSpectrum[i-1].first)
+            return QString("TransmissionSpectrum wavelengths must increase strictly. Entry %1 (%2 nm) follows entry %3 (%4 nm).")
+                    .arg(i + 1).arg(p.first, 0, 'g', 17).arg(i).arg(TransmissionSpectrum[i-1].first, 0, 'g', 17);
+        if (!std::isfinite(p.second) || p.second < 0 || p.second > 1.0)
+            return QString("TransmissionSpectrum entry %1 at %2 nm has transmission %3, outside the allowed range [0, 1].")
+                    .arg(i + 1).arg(p.first).arg(p.second, 0, 'g', 16);
     }
+    WaveSet.toStandardBins(TransmissionSpectrum, _TransmissionBinned, AWaveResSettings::ExpandWithZero);
     return "";
 }
 
