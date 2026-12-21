@@ -139,6 +139,18 @@
          </item>
          <item>
           <widget class="QSpinBox" name="sbFrom">
+           <property name="minimumSize">
+            <size>
+             <width>75</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>75</width>
+             <height>16777215</height>
+            </size>
+           </property>
            <property name="buttonSymbols">
             <enum>QAbstractSpinBox::ButtonSymbols::NoButtons</enum>
            </property>
@@ -169,11 +181,11 @@
          </item>
          <item>
           <widget class="QCheckBox" name="cbDisabled">
-           <property name="text">
-            <string>Disable model</string>
-           </property>
            <property name="toolTip">
             <string>For isolated endpoints only. The volume retains its material and ordinary optical transport.</string>
+           </property>
+           <property name="text">
+            <string>Disable model</string>
            </property>
           </widget>
          </item>
@@ -190,6 +202,24 @@
          </item>
          <item>
           <widget class="QLineEdit" name="leTo">
+           <property name="sizePolicy">
+            <sizepolicy hsizetype="Preferred" vsizetype="Fixed">
+             <horstretch>0</horstretch>
+             <verstretch>0</verstretch>
+            </sizepolicy>
+           </property>
+           <property name="minimumSize">
+            <size>
+             <width>0</width>
+             <height>0</height>
+            </size>
+           </property>
+           <property name="maximumSize">
+            <size>
+             <width>75</width>
+             <height>16777215</height>
+            </size>
+           </property>
            <property name="toolTip">
             <string>Enter a destination index or leave blank to disconnect. Click Modify to apply.</string>
            </property>
@@ -197,18 +227,58 @@
          </item>
          <item>
           <widget class="QCheckBox" name="cbBoth">
-           <property name="text">
-            <string>Bidirectional</string>
-           </property>
            <property name="toolTip">
             <string>Checked when both ends point to each other. Uncheck and click Modify to remove the reverse connection.</string>
+           </property>
+           <property name="text">
+            <string>Bidirectional</string>
            </property>
           </widget>
          </item>
          <item>
-          <widget class="QCheckBox" name="cbShowConnection">
+          <spacer name="horizontalSpacer_2">
+           <property name="orientation">
+            <enum>Qt::Orientation::Horizontal</enum>
+           </property>
+           <property name="sizeHint" stdset="0">
+            <size>
+             <width>40</width>
+             <height>20</height>
+            </size>
+           </property>
+          </spacer>
+         </item>
+        </layout>
+       </item>
+       <item>
+        <layout class="QHBoxLayout" name="showLayout">
+         <item>
+          <widget class="QLabel" name="labShow">
+           <property name="toolTip">
+            <string>Counts and lines show the saved connections until Modify is applied. Reciprocal pairs are violet when both directions are shown.</string>
+           </property>
            <property name="text">
-            <string>Show link</string>
+            <string>Show connections:</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QCheckBox" name="cbOutgoing">
+           <property name="toolTip">
+            <string>Show the connection from this object in blue. A shared incoming and outgoing line is violet.</string>
+           </property>
+           <property name="text">
+            <string>Outgoing (0)</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QCheckBox" name="cbIncoming">
+           <property name="toolTip">
+            <string>Show all connections to this object in orange. A shared incoming and outgoing line is violet.</string>
+           </property>
+           <property name="text">
+            <string>Incoming (0)</string>
            </property>
           </widget>
          </item>

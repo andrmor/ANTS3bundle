@@ -34,9 +34,8 @@ private slots:
     void on_actionClearConnections_triggered();
     void on_actionDisableUnconnected_triggered();
     void on_actionShow_all_linked_pairs_triggered();
-    void on_cbShowConnection_clicked(bool checked);
     void updateControls();
-    void showLink();
+    void showConnections();
     void on_actionReset_all_to_default_triggered();
     void on_actionRemove_records_with_invalid_index_triggered();
     void on_actionCheck_all_records_triggered();
@@ -63,9 +62,11 @@ private:
     void finishEdit(const QString & error);
     bool SettingsEdited = false;
     bool RequestBoth = false;
+    int IncomingCount = 0;
+    bool ShowingConnections = false;
 
 signals:
-    void requestShowConnection(int from, int to);
+    void requestShowConnection(int index, bool outgoing, bool incoming);
     void requestShowAllConnections();
     void requestDraw(TObject * obj, const QString & options, bool transferOwnership, bool focusWindow);
 

@@ -107,7 +107,7 @@ public slots:
 
     void addGeoMarkers(const std::vector<std::array<double, 3>> & XYZs, int color, int style, double size);
 
-    void onRequestShowConnection(int from, int to);
+    void onRequestShowConnection(int index, bool outgoing, bool incoming);
     void onRequestShowAllConnections();
 
     void onParticleSourcesChanged();
@@ -195,7 +195,7 @@ private:
 
     void onWebPageReplyViewPort(const QVariant & reply);
 
-    void showPhotonTunnel(int from, int to);
+    void showPhotonTunnel(int from, int to, int color);
 
     void showSources();
 

@@ -679,14 +679,14 @@ void AGeometryWindow::addGeoMarkers(const std::vector<std::array<double, 3>> & X
     GeoMarkers.push_back(M);
 }
 
-void AGeometryWindow::showPhotonTunnel(int from, int to)
+void AGeometryWindow::showPhotonTunnel(int from, int to, int color)
 {
     if (from < 0 || from >= Geometry.PhotonFunctionals.size()) return;
     if (to   < 0 ||   to >= Geometry.PhotonFunctionals.size()) return;
 
     int track_index = Geometry.GeoManager->AddTrack(2, 22);
     TVirtualGeoTrack * track = Geometry.GeoManager->GetTrack(track_index);
-    track->SetLineColor(kBlue);
+    track->SetLineColor(color);
     track->SetLineWidth(2);
     //track->SetLineStyle(1);
 
@@ -744,21 +744,33 @@ void AGeometryWindow::showSources()
     if (triggerShowTracks) ShowTracks();
 }
 
-void AGeometryWindow::onRequestShowConnection(int from, int to)
+#include "aphotonfunctionalhub.h"
+void AGeometryWindow::onRequestShowConnection(int index, bool outgoing, bool incoming)
 {
-    ClearTracks();
-    showPhotonTunnel(from, to);
+    if (!Geometry.GeoManager) return;
+    ClearTracks(false);
+    if ((outgoing || incoming) && index >= 0 && size_t(index) < Geometry.PhotonFunctionals.size())
+    {
+        const auto & hub = APhotonFunctionalHub::getConstInstance();
+        const int to = hub.destination(index);
+        const bool pair = outgoing && incoming && to >= 0 && hub.destination(to) == index;
+        if (outgoing && to >= 0)
+            showPhotonTunnel(index, to, pair ? kViolet : kBlue);
+        if (incoming)
+            for (const auto & rec : hub.records())
+                if (rec.LinkedTo == index && !(pair && rec.Index == to))
+                    showPhotonTunnel(rec.Index, index, kOrange + 7);
+    }
     ShowTracks();
 }
 
-#include "aphotonfunctionalhub.h"
 void AGeometryWindow::onRequestShowAllConnections()
 {
     ClearTracks();
 
     const APhotonFunctionalHub & hub = APhotonFunctionalHub::getConstInstance();
     for (const auto & rec : hub.records())
-        if (rec.LinkedTo >= 0) showPhotonTunnel(rec.Index, rec.LinkedTo);
+        if (rec.LinkedTo >= 0) showPhotonTunnel(rec.Index, rec.LinkedTo, kBlue);
 
     ShowTracks();
 }

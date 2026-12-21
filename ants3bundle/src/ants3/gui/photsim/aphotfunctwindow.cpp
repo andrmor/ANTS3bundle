@@ -71,6 +71,9 @@ APhotFunctWindow::APhotFunctWindow(QWidget * parent) :
         setModifiedStatus(true);
     });
 
+    connect(ui->cbOutgoing, &QCheckBox::clicked, this, &APhotFunctWindow::showConnections);
+    connect(ui->cbIncoming, &QCheckBox::clicked, this, &APhotFunctWindow::showConnections);
+
     RedCircle = guitools::createColorCirclePixmap({15,15}, Qt::red);
     DefaultBrush = ASortableTableWidgetItem().foreground();
     updateGui();
@@ -111,14 +114,12 @@ void APhotFunctWindow::updateGui()
     ui->labLinked->hide();
     ui->leTo->hide();
     ui->cbBoth->hide();
-    ui->cbShowConnection->hide();
+    ui->labShow->hide();
+    ui->cbOutgoing->hide();
+    ui->cbIncoming->hide();
     ui->cbBoth->setChecked(false);
     ui->leTo->clear();
-    if (ui->cbShowConnection->isChecked())
-    {
-        ui->cbShowConnection->setChecked(false);
-        showLink();
-    }
+    showConnections();
     setModifiedStatus(false);
     ui->label_3->clear();
 
@@ -184,17 +185,17 @@ void APhotFunctWindow::on_tabwConnections_currentCellChanged(int row, int, int p
 {
     if (row == previousRow) return;
     ui->frConnectionDelegate->setEnabled(false);
-    if (row < 0) return;
+    if (row < 0) return showConnections();
     const int index = ui->tabwConnections->item(row, 0)->text().toInt();
-    if (index < 0 || size_t(index) >= GeoHub.PhotonFunctionals.size()) return;
+    if (index < 0 || size_t(index) >= GeoHub.PhotonFunctionals.size()) return showConnections();
     const auto * model = PhFunHub.findModel(index);
-    if (!model) return;
+    if (!model) return showConnections();
 
     delete LastWidget;
     delete LocalModel;
     LocalModel = APhotonFunctionalModel::clone(model);
     LastWidget = AFunctionalModelWidget::factory(LocalModel, this);
-    ui->verticalLayout_3->insertWidget(3, LastWidget);
+    ui->verticalLayout_3->insertWidget(ui->verticalLayout_3->indexOf(ui->line) + 1, LastWidget);
     connect(LastWidget, &AFunctionalModelWidget::modified, this, [this]()
     {
         SettingsEdited = true;
@@ -211,8 +212,19 @@ void APhotFunctWindow::on_tabwConnections_currentCellChanged(int row, int, int p
     RequestBoth = to >= 0 && to != index && PhFunHub.destination(to) == index;
     ui->cbBoth->setChecked(RequestBoth);
     ui->pbResetToDefault->setEnabled(rec && rec->Model);
+    // Inspection follows committed records only, independently of edits in the form.
+    IncomingCount = 0;
+    for (const auto & source : PhFunHub.records())
+        if (source.LinkedTo == index) ++IncomingCount;
+    const bool show = model->isLink() || IncomingCount > 0 || to >= 0;
+    ui->labShow->setVisible(show);
+    ui->cbOutgoing->setVisible(show);
+    ui->cbIncoming->setVisible(show);
+    ui->cbOutgoing->setText(QString("Outgoing (%1)").arg(to >= 0 ? 1 : 0));
+    ui->cbIncoming->setText(QString("Incoming (%1)").arg(IncomingCount));
     ui->frConnectionDelegate->setEnabled(true);
     updateControls();
+    showConnections();
     SettingsEdited = false;
     setModifiedStatus(false);
 }
@@ -234,23 +246,28 @@ void APhotFunctWindow::updateControls()
     const int to = destinationInput();
     const bool hasTarget = link && !disabled && to >= 0;
     ui->cbDisabled->setVisible(link);
-    ui->cbDisabled->setEnabled(disabled || (to == -1 && (!rec || rec->LinkedTo < 0) && !PhFunHub.hasIncoming(index)));
+    const bool outgoing = rec && rec->LinkedTo >= 0;
+    ui->cbDisabled->setEnabled(disabled || (to == -1 && !outgoing && IncomingCount == 0));
+    QString reason;
+    if (IncomingCount == 1) reason = "an incoming connection";
+    else if (IncomingCount > 1) reason = QString("%1 incoming connections").arg(IncomingCount);
+    if (outgoing)
+    {
+        if (!reason.isEmpty()) reason += " and ";
+        reason += "an outgoing connection";
+    }
+    if (!reason.isEmpty())
+        ui->cbDisabled->setToolTip(QString("Photon functional %1 cannot be disabled because it has %2.").arg(index).arg(reason));
+    else if (to != -1) ui->cbDisabled->setToolTip("Clear the proposed destination before disabling this photon functional.");
+    else ui->cbDisabled->setToolTip("Disable the model and retain ordinary optical transport in this volume.");
     ui->labLinked->setVisible(link);
     ui->leTo->setVisible(link);
     ui->cbBoth->setVisible(link);
-    ui->cbShowConnection->setVisible(link);
     ui->leTo->setEnabled(!disabled);
     ui->labLinked->setEnabled(!disabled);
     ui->cbBoth->setEnabled(hasTarget && to != index);
     if (!ui->cbBoth->isEnabled()) ui->cbBoth->setChecked(false);
-    const bool canShow = hasTarget && size_t(to) < GeoHub.PhotonFunctionals.size();
-    ui->cbShowConnection->setEnabled(canShow);
     LastWidget->setEnabled(!disabled);
-    if (ui->cbShowConnection->isChecked())
-    {
-        if (!canShow) ui->cbShowConnection->setChecked(false);
-        showLink();
-    }
 }
 
 void APhotFunctWindow::finishEdit(const QString & error)
@@ -349,19 +366,19 @@ void APhotFunctWindow::on_pbResetToDefault_clicked()
 
 void APhotFunctWindow::on_actionShow_all_linked_pairs_triggered()
 {
+    ShowingConnections = true;
     emit requestShowAllConnections();
 }
 
-void APhotFunctWindow::showLink()
+void APhotFunctWindow::showConnections()
 {
-    if (ui->cbShowConnection->isChecked() && ui->cbShowConnection->isEnabled())
-        emit requestShowConnection(ui->sbFrom->value(), destinationInput());
-    else emit requestShowConnection(-1, -1);
-}
-
-void APhotFunctWindow::on_cbShowConnection_clicked(bool)
-{
-    showLink();
+    const int index = ui->sbFrom->value();
+    const bool selected = index >= 0 && ui->frConnectionDelegate->isEnabled();
+    const bool outgoing = selected && ui->cbOutgoing->isChecked();
+    const bool incoming = selected && ui->cbIncoming->isChecked();
+    if (!ShowingConnections && !outgoing && !incoming) return;
+    ShowingConnections = outgoing || incoming;
+    emit requestShowConnection(index, outgoing, incoming);
 }
 
 void APhotFunctWindow::setModifiedStatus(bool flag)
@@ -449,7 +466,9 @@ void APhotFunctWindow::on_pbHelp_clicked()
         "A question mark indicates a missing link. Choose a destination and click Modify. "
         "Leave Linked to empty to disconnect. Bidirectional means that both ends point to each other. "
         "Uncheck it to remove the reverse connection. Changes to other existing links require confirmation. "
-        "Fiber self-links are deprecated (orange).\n\n"
+        "Show connections displays the applied links until you click Modify. Blue indicates outgoing, "
+        "orange incoming and violet both directions together. The checkboxes follow the selected row. "
+        "Fiber self-links are deprecated (orange in the table).\n\n"
         "Only endpoints without incoming or outgoing links can be disabled. Their volumes retain normal "
         "optical transport. A new connection reactivates its endpoints.", this);
 }
