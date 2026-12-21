@@ -111,12 +111,7 @@ void APhotFunctWindow::updateGui()
     ui->leModelTypeName->clear();
     ui->cbDisabled->setChecked(false);
     ui->cbDisabled->hide();
-    ui->labLinked->hide();
-    ui->leTo->hide();
-    ui->cbBoth->hide();
-    ui->labShow->hide();
-    ui->cbOutgoing->hide();
-    ui->cbIncoming->hide();
+    ui->frConnections->hide();
     ui->cbBoth->setChecked(false);
     ui->leTo->clear();
     showConnections();
@@ -216,10 +211,13 @@ void APhotFunctWindow::on_tabwConnections_currentCellChanged(int row, int, int p
     IncomingCount = 0;
     for (const auto & source : PhFunHub.records())
         if (source.LinkedTo == index) ++IncomingCount;
-    const bool show = model->isLink() || IncomingCount > 0 || to >= 0;
-    ui->labShow->setVisible(show);
-    ui->cbOutgoing->setVisible(show);
-    ui->cbIncoming->setVisible(show);
+    // A non-linking model can still be the destination of a connection.
+    const bool link = model->isLink();
+    ui->frConnections->setVisible(link || IncomingCount > 0 || to >= 0);
+    ui->cbDisabled->setVisible(link);
+    ui->labLinked->setVisible(link);
+    ui->leTo->setVisible(link);
+    ui->cbBoth->setVisible(link);
     ui->cbOutgoing->setText(QString("Outgoing (%1)").arg(to >= 0 ? 1 : 0));
     ui->cbIncoming->setText(QString("Incoming (%1)").arg(IncomingCount));
     ui->frConnectionDelegate->setEnabled(true);
@@ -245,7 +243,6 @@ void APhotFunctWindow::updateControls()
     const bool disabled = link && ui->cbDisabled->isChecked();
     const int to = destinationInput();
     const bool hasTarget = link && !disabled && to >= 0;
-    ui->cbDisabled->setVisible(link);
     const bool outgoing = rec && rec->LinkedTo >= 0;
     ui->cbDisabled->setEnabled(disabled || (to == -1 && !outgoing && IncomingCount == 0));
     QString reason;
@@ -260,9 +257,6 @@ void APhotFunctWindow::updateControls()
         ui->cbDisabled->setToolTip(QString("Photon functional %1 cannot be disabled because it has %2.").arg(index).arg(reason));
     else if (to != -1) ui->cbDisabled->setToolTip("Clear the proposed destination before disabling this photon functional.");
     else ui->cbDisabled->setToolTip("Disable the model and retain ordinary optical transport in this volume.");
-    ui->labLinked->setVisible(link);
-    ui->leTo->setVisible(link);
-    ui->cbBoth->setVisible(link);
     ui->leTo->setEnabled(!disabled);
     ui->labLinked->setEnabled(!disabled);
     ui->cbBoth->setEnabled(hasTarget && to != index);
