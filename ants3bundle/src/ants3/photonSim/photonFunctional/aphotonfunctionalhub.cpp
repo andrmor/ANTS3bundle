@@ -213,7 +213,7 @@ QString APhotonFunctionalHub::apply(int index, const APhotonFunctionalModel * mo
     {
         if (model->getType() != base->getType())
             return modelMismatch(index, model->getType(), base->getType());
-        QString error = model->checkModel();
+        QString error = model->checkModel(false);
         if (!error.isEmpty()) return QString("Photon functional %1 (%2): %3").arg(index).arg(model->getType(), error);
     }
     if (to < 0 && (!model || bidirectional || to != -1)) return invalidIndex(to, index);
@@ -425,7 +425,7 @@ QString APhotonFunctionalHub::checkAssignment(int index) const
         return "";
     }
 
-    const QString error = model->checkModel();
+    const QString error = model->checkModel(true);
     if (!error.isEmpty()) return QString("Photon functional %1 (%2): %3").arg(index).arg(model->getType(), error);
     if (to < 0)
     {

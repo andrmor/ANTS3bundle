@@ -16,8 +16,6 @@
 
 #include "TGraph.h"
 
-#include <cmath>
-
 AFunctionalModelWidget::AFunctionalModelWidget(const APhotonFunctionalModel * model, QWidget * parent) :
     QFrame(parent)
 {
@@ -65,7 +63,20 @@ QString AFunctionalModelWidget::getModelDatabase()
                          "Limitations<br>"
                          "• No angle or path-length dependence. Rejected photons terminate without reflection.<br>"
                          "• Material and boundary effects still apply. Avoid counting measured losses twice. #Filter\n"
-                         "@ThinLens Ideal thin lens firth positive or negative focal length. #Lens\n"
+                         "@ThinLens Ideal bidirectional lens or equivalent optical assembly.<br><br>"
+                         "Optical model<br>"
+                         "• Local Z is the optical axis. Both principal planes coincide at local z = 0.<br>"
+                         "• Positive focal length converges, negative diverges. Use a paraxial approximation.<br><br>"
+                         "Aperture<br>"
+                         "• The cross-section at z = 0 defines the aperture. An entering ray must reach it in the forward direction.<br>"
+                         "• Other entering rays terminate. Use separate geometry for a stop or housing.<br><br>"
+                         "Wavelength dependence<br>"
+                         "• Focal length varies linearly between supplied values and stays constant beyond the endpoints.<br>"
+                         "• Scalar fallback applies without a spectrum, wavelength resolution or a defined photon wavelength.<br><br>"
+                         "Materials and timing<br>"
+                         "• Use a transparent, nonscattering volume index-matched to its surroundings.<br>"
+                         "• Entry to the plane adds flight time without bulk interactions. Ordinary transport resumes at the plane.<br>"
+                         "• No internal assembly delay, aberrations or diffraction are modelled. #Lens\n"
                          "* Tunnels\n"
                          "@OpticalFiber Simplified model of an optical fiber. #Fiber";
     return txt;
@@ -83,9 +94,11 @@ AFunctionalModelWidget_ThinLens::AFunctionalModelWidget_ThinLens(const APFM_Thin
 {
     QHBoxLayout * lay = new QHBoxLayout(); lay->setContentsMargins(3,0,3,0);
 
-    lay->addWidget( new QLabel(QString("Focal length for not %0-resolved sim:").arg(QChar(0x3bb))) );
+    lay->addWidget(new QLabel("Scalar focal length:"));
     leFocalLength = new QLineEdit(); leFocalLength->setValidator(DoubleValidator);
     connect(leFocalLength, &QLineEdit::editingFinished, this, &AFunctionalModelWidget::modified);
+    leFocalLength->setToolTip("Positive for a converging lens, negative for a diverging lens. Zero is invalid.\n"
+                              "Used with no spectrum, without wavelength resolution or for an undefined wavelength.");
     lay->addWidget(leFocalLength);
     lay->addWidget(new QLabel("mm"));
     lay->addStretch(2);
@@ -95,11 +108,14 @@ AFunctionalModelWidget_ThinLens::AFunctionalModelWidget_ThinLens(const APFM_Thin
     lay->addWidget( new QLabel(QString("    Focal length vs %0:").arg(QChar(0x3bb))) );
 
     pbShow = new QPushButton("Show", this);
+    pbShow->setToolTip("Click for supplied focal lengths in mm. Right-click for focal lengths on the simulation grid.\n"
+                       "Linear interpolation between points, constant beyond the endpoints.");
     connect(pbShow, &QPushButton::clicked, this, &AFunctionalModelWidget_ThinLens::onShowClicked);
     pbShow->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(pbShow, &QPushButton::customContextMenuRequested, this, &AFunctionalModelWidget_ThinLens::onShowRightClicked);
     lay->addWidget(pbShow);
     pbLoad = new QPushButton("Load", this);
+    pbLoad->setToolTip("Increasing wavelength in nm and focal length in mm. Use all positive or all negative focal lengths.");
     connect(pbLoad, &QPushButton::clicked, this, &AFunctionalModelWidget_ThinLens::onLoadClicked);
     lay->addWidget(pbLoad);
     pbDelete = new QPushButton("X", this); pbDelete->setMaximumWidth(25);
@@ -128,18 +144,10 @@ void AFunctionalModelWidget_ThinLens::onLoadClicked()
 
     std::vector<std::pair<double,double>> tmp;
     QString err = ftools::loadPairs(fileName, tmp, true);
-    if (!err.isEmpty()) guitools::message(err, this);
+    if (err.isEmpty()) err = APFM_ThinLens::checkSpectrum(tmp);
+    if (!err.isEmpty()) guitools::message("ThinLens spectrum (wavelength in nm, focal length in mm): " + err, this);
     else
     {
-        for (const auto & p : tmp)
-        {
-            if (p.second < 1e-60)
-            {
-                guitools::message("Focal length values should be positive!", this);
-                return;
-            }
-        }
-
         Spectrum = tmp;
         updateButtons();
         emit modified();
@@ -577,20 +585,10 @@ void AFunctionalModelWidget_Filter::onLoadClicked()
 
     std::vector<std::pair<double,double>> tmp;
     QString err = ftools::loadPairs(fileName, tmp, true);
+    if (err.isEmpty()) err = APFM_Filter::checkSpectrum(tmp);
     if (!err.isEmpty()) guitools::message("Filter spectrum (wavelength in nm, transmission): " + err, this);
     else
     {
-        for (size_t i = 0; i < tmp.size(); ++i)
-        {
-            const auto & p = tmp[i];
-            if (!std::isfinite(p.first) || !std::isfinite(p.second) || p.second < 0 || p.second > 1.0)
-            {
-                guitools::message(QString("Filter entry %1 (%2 nm, transmission %3) requires a finite wavelength and transmission in [0, 1].")
-                                  .arg(i + 1).arg(p.first).arg(p.second, 0, 'g', 16), this);
-                return;
-            }
-        }
-
         Spectrum = tmp;
         updateButtons();
         emit modified();

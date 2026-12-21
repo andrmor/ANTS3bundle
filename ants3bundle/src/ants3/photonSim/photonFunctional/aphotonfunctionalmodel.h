@@ -27,7 +27,9 @@ public:
     virtual QString getType() const = 0;
     virtual bool isLink() const {return false;}  // true: teleports photons to another object, so needs two indexes
 
-    virtual QString checkModel() const {return "";}
+    // Always check intrinsic constraints. For run readiness also check settings
+    // activated by the current simulation configuration. Do not prepare runtime data here.
+    virtual QString checkModel(bool /*checkReadyForRun*/) const {return "";}
 
     void writeToJson(QJsonObject & json) const;
     void readFromJson(const QJsonObject & json);
@@ -68,7 +70,7 @@ public:
     QString getType() const override {return QStringLiteral("OpticalFiber");}
     bool isLink() const override {return true;}
 
-    QString checkModel() const override;
+    QString checkModel(bool checkReadyForRun) const override;
 
     void writeSettingsToJson(QJsonObject & json) const override;
     void readSettingsFromJson(const QJsonObject & json) override;
@@ -103,7 +105,8 @@ class APFM_ThinLens : public APhotonFunctionalModel
 public:
     QString getType() const override {return QStringLiteral("ThinLens");}
 
-    QString checkModel() const override;
+    QString checkModel(bool checkReadyForRun) const override;
+    static QString checkSpectrum(const std::vector<std::pair<double,double>> & spectrum);
 
     void writeSettingsToJson(QJsonObject & json) const override;
     void readSettingsFromJson(const QJsonObject & json) override;
@@ -117,10 +120,6 @@ public:
     double FocalLength_mm = 10.0;
     std::vector<std::pair<double,double>> FocalLengthSpectrum_mm;
 
-    // consider adding loss factor to the model
-
-    // !!!*** isValid() ?
-
     // runtime
     std::vector<double> _FocalLengthBinned;
 };
@@ -130,7 +129,8 @@ class APFM_Filter : public APhotonFunctionalModel
 public:
     QString getType() const override {return QStringLiteral("Filter");}
 
-    QString checkModel() const override;
+    QString checkModel(bool checkReadyForRun) const override;
+    static QString checkSpectrum(const std::vector<std::pair<double,double>> & spectrum);
 
     void writeSettingsToJson(QJsonObject & json) const override;
     void readSettingsFromJson(const QJsonObject & json) override;

@@ -1902,7 +1902,7 @@ static QString makeFunctionalModel(const QString & name, const QVariantMap & set
     QString error = APhotonFunctionalModel::validateJson(js);
     if (!error.isEmpty()) return error;
     model.reset(APhotonFunctionalModel::factory(js));
-    error = model->checkModel();
+    error = model->checkModel(false);
     if (!error.isEmpty()) return name + ": " + error;
     return "";
 }

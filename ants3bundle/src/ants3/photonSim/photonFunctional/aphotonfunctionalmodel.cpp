@@ -111,7 +111,7 @@ void APhotonFunctionalModel::readFromJson(const QJsonObject & json)
 
 // ---
 
-QString APFM_OpticalFiber::checkModel() const
+QString APFM_OpticalFiber::checkModel(bool /*checkReadyForRun*/) const
 {
     if (Length_mm < 0) return QString("Fiber length cannot be negative. Received %1 mm.").arg(Length_mm);
 
@@ -177,7 +177,7 @@ static QString checkFiberShape(const AGeoObject * obj)
 
 QString APFM_OpticalFiber::updateRuntimeProperties(int iModel)
 {
-    QString err = APFM_OpticalFiber::checkModel();
+    QString err = APFM_OpticalFiber::checkModel(true);
     if (!err.isEmpty()) return err;
 
     const AWaveResSettings & WaveSet = APhotonSimHub::getInstance().Settings.WaveSet;
@@ -449,13 +449,34 @@ bool APFM_OpticalFiber::applyModel(APhotonExchangeData & photonData, int index, 
 
 // ---
 
-QString APFM_ThinLens::checkModel() const
+QString APFM_ThinLens::checkModel(bool checkReadyForRun) const
 {
-    if (FocalLength_mm == 0) return "Focal length cannot be zero.";
+    // The scalar is also used for photons with undefined wavelength.
+    if (!std::isfinite(FocalLength_mm) || FocalLength_mm == 0)
+        return QString("FocalLength_mm must be finite and nonzero. Received %1 mm.").arg(FocalLength_mm);
+    if (checkReadyForRun && APhotonSimHub::getInstance().Settings.WaveSet.Enabled)
+        return checkSpectrum(FocalLengthSpectrum_mm);
+    return "";
+}
 
-    for (const auto & p : FocalLengthSpectrum_mm)
-        if (p.second == 0) return QString("Focal length at %1 nm cannot be zero.").arg(p.first);
-
+QString APFM_ThinLens::checkSpectrum(const std::vector<std::pair<double,double>> & spectrum)
+{
+    for (size_t i = 0; i < spectrum.size(); ++i)
+    {
+        const auto & p = spectrum[i];
+        if (!std::isfinite(p.first))
+            return QString("FocalLengthSpectrum_mm entry %1 requires a finite wavelength in nm.").arg(i + 1);
+        if (i > 0 && p.first <= spectrum[i-1].first)
+            return QString("FocalLengthSpectrum_mm wavelengths must increase strictly. Entry %1 (%2 nm) follows entry %3 (%4 nm).")
+                    .arg(i + 1).arg(p.first, 0, 'g', 17).arg(i).arg(spectrum[i-1].first, 0, 'g', 17);
+        if (!std::isfinite(p.second) || p.second == 0)
+            return QString("FocalLengthSpectrum_mm entry %1 at %2 nm requires a finite nonzero focal length. Received %3 mm.")
+                    .arg(i + 1).arg(p.first).arg(p.second);
+        if ((p.second > 0) != (spectrum.front().second > 0))
+            return QString("FocalLengthSpectrum_mm changes sign between %1 mm at %2 nm and %3 mm at %4 nm. "
+                           "Use one sign throughout to avoid interpolating through zero.")
+                    .arg(spectrum[i-1].second).arg(spectrum[i-1].first).arg(p.second).arg(p.first);
+    }
     return "";
 }
 
@@ -483,26 +504,73 @@ QString APFM_ThinLens::printSettingsToString() const
     if (FocalLengthSpectrum_mm.empty())
         return QString("F = %0 mm").arg(FocalLength_mm);
 
-    return QString("FocalLength(%0): %1 points; for not wavelength-resolved sim: %2 mm").arg(QChar(0x3bb)).arg(FocalLengthSpectrum_mm.size()).arg(FocalLength_mm);
+    return QString("FocalLength(%0): %1 points, scalar fallback: %2 mm").arg(QChar(0x3bb)).arg(FocalLengthSpectrum_mm.size()).arg(FocalLength_mm);
 }
 
 QString APFM_ThinLens::updateRuntimeProperties(int)
 {
-    QString err = APFM_ThinLens::checkModel();
+    _FocalLengthBinned.clear();
+    const QString err = checkModel(true);
     if (!err.isEmpty()) return err;
 
-    _FocalLengthBinned.clear();
-
     const AWaveResSettings & WaveSet = APhotonSimHub::getInstance().Settings.WaveSet;
-    if (WaveSet.Enabled)
+    if (!WaveSet.Enabled || FocalLengthSpectrum_mm.empty()) return "";
+
+    WaveSet.toStandardBins(FocalLengthSpectrum_mm, _FocalLengthBinned, AWaveResSettings::ExpandWithLastValues);
+    for (size_t i = 0; i < _FocalLengthBinned.size(); ++i)
     {
-        if (!FocalLengthSpectrum_mm.empty())
-            WaveSet.toStandardBins(FocalLengthSpectrum_mm, _FocalLengthBinned, AWaveResSettings::ExpandWithLastValues);
-        else _FocalLengthBinned = std::vector<double>(WaveSet.countNodes(), FocalLength_mm);
+        const double f = _FocalLengthBinned[i];
+        if (!std::isfinite(f) || f == 0 || (f > 0) != (FocalLengthSpectrum_mm.front().second > 0))
+            return QString("Cannot represent the interpolated focal length at %1 nm. Check FocalLengthSpectrum_mm.")
+                    .arg(WaveSet.toWavelength(int(i)));
     }
     return "";
 }
 
+bool APFM_ThinLens::applyModel(APhotonExchangeData & photonData, int index, int /*linkedToIndex*/)
+{
+    double * pos = photonData.LocalPosition;
+    double * dir = photonData.LocalDirection;
+    if (dir[2] == 0) return false;
+
+    // Require a forward crossing of the central plane, including for lateral entry.
+    const double distance = -pos[2] / dir[2];
+    if (distance <= 0 || !std::isfinite(distance)) return false;
+
+    const auto & lens = AGeometryHub::getConstInstance().PhotonFunctionals[index];
+    const TGeoNode * node = std::get<1>(lens);
+    const double x = pos[0] + distance * dir[0];
+    const double y = pos[1] + distance * dir[1];
+    const double point[3] = {x, y, 0};
+    if (!node || !node->GetVolume()->GetShape()->Contains(point)) return false;
+
+    // Normal transport resumes at the plane. Account for the incoming path exactly once.
+    const AMaterial * material = AMaterialHub::getConstInstance()[std::get<0>(lens)->Material];
+    photonData.Time += distance / material->getSpeedOfLight(photonData.WaveIndex);
+    pos[0] = x;
+    pos[1] = y;
+    pos[2] = 0;
+    if (x == 0 && y == 0) return true;
+
+    const double f = (photonData.WaveIndex == -1 || _FocalLengthBinned.empty()) ?
+                     FocalLength_mm : _FocalLengthBinned[photonData.WaveIndex];
+
+    // Subtract (x/f, y/f) from the slopes relative to the direction of travel.
+    // Scale by |f| before normalization to avoid division by a very small focal length.
+    const double axial = std::copysign(std::abs(dir[2]), f);
+    const double vx = std::abs(f) * dir[0] - axial * x;
+    const double vy = std::abs(f) * dir[1] - axial * y;
+    const double vz = std::abs(f) * dir[2];
+    const double norm = std::hypot(vx, vy, vz);
+    if (!std::isfinite(norm) || norm == 0) return false;
+
+    dir[0] = vx / norm;
+    dir[1] = vy / norm;
+    dir[2] = vz / norm;
+    return true;
+}
+
+/* Historical ThinLens implementation using auxiliary line intersections.
 // !!!*** == 0 to double safe version
 bool APFM_ThinLens::applyModel(APhotonExchangeData & photonData, int index, int linkedToIndex)
 {
@@ -578,14 +646,37 @@ bool APFM_ThinLens::applyModel(APhotonExchangeData & photonData, int index, int 
 
     return true;
 }
+*/
 
 // ---
 
-QString APFM_Filter::checkModel() const
+QString APFM_Filter::checkModel(bool checkReadyForRun) const
 {
     // Undefined wavelengths can use the scalar even in spectral mode.
     if (!std::isfinite(GrayTransmission) || GrayTransmission < 0 || GrayTransmission > 1.0)
         return QString("GrayTransmission must be between 0 and 1. Received %1.").arg(GrayTransmission, 0, 'g', 16);
+    if (!checkReadyForRun || Gray || !APhotonSimHub::getInstance().Settings.WaveSet.Enabled) return "";
+
+    if (TransmissionSpectrum.empty())
+        return "TransmissionSpectrum is empty. Load a transmission spectrum or select Gray filter for wavelength-resolved simulation.";
+
+    return checkSpectrum(TransmissionSpectrum);
+}
+
+QString APFM_Filter::checkSpectrum(const std::vector<std::pair<double,double>> & spectrum)
+{
+    for (size_t i = 0; i < spectrum.size(); ++i)
+    {
+        const auto & p = spectrum[i];
+        if (!std::isfinite(p.first))
+            return QString("TransmissionSpectrum entry %1 requires a finite wavelength in nm.").arg(i + 1);
+        if (i > 0 && p.first <= spectrum[i-1].first)
+            return QString("TransmissionSpectrum wavelengths must increase strictly. Entry %1 (%2 nm) follows entry %3 (%4 nm).")
+                    .arg(i + 1).arg(p.first, 0, 'g', 17).arg(i).arg(spectrum[i-1].first, 0, 'g', 17);
+        if (!std::isfinite(p.second) || p.second < 0 || p.second > 1.0)
+            return QString("TransmissionSpectrum entry %1 at %2 nm has transmission %3, outside the allowed range [0, 1].")
+                    .arg(i + 1).arg(p.first).arg(p.second, 0, 'g', 16);
+    }
     return "";
 }
 
@@ -621,27 +712,12 @@ QString APFM_Filter::printSettingsToString() const
 QString APFM_Filter::updateRuntimeProperties(int)
 {
     _TransmissionBinned.clear();
-    const QString err = checkModel();
+    const QString err = checkModel(true);
     if (!err.isEmpty()) return err;
 
     const AWaveResSettings & WaveSet = APhotonSimHub::getInstance().Settings.WaveSet;
     if (Gray || !WaveSet.Enabled) return "";
 
-    if (TransmissionSpectrum.empty())
-        return "TransmissionSpectrum is empty. Load a transmission spectrum or select Gray filter for wavelength-resolved simulation.";
-
-    for (size_t i = 0; i < TransmissionSpectrum.size(); ++i)
-    {
-        const auto & p = TransmissionSpectrum[i];
-        if (!std::isfinite(p.first))
-            return QString("TransmissionSpectrum entry %1 requires a finite wavelength in nm.").arg(i + 1);
-        if (i > 0 && p.first <= TransmissionSpectrum[i-1].first)
-            return QString("TransmissionSpectrum wavelengths must increase strictly. Entry %1 (%2 nm) follows entry %3 (%4 nm).")
-                    .arg(i + 1).arg(p.first, 0, 'g', 17).arg(i).arg(TransmissionSpectrum[i-1].first, 0, 'g', 17);
-        if (!std::isfinite(p.second) || p.second < 0 || p.second > 1.0)
-            return QString("TransmissionSpectrum entry %1 at %2 nm has transmission %3, outside the allowed range [0, 1].")
-                    .arg(i + 1).arg(p.first).arg(p.second, 0, 'g', 16);
-    }
     WaveSet.toStandardBins(TransmissionSpectrum, _TransmissionBinned, AWaveResSettings::ExpandWithZero);
     return "";
 }

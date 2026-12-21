@@ -683,8 +683,8 @@ bool AGeoObjectDelegate::updateObject(AGeoObject * obj) const  //react to false 
                 return false;
             }
 
-            PhFunModelWidget->updateModel(LocalPhFunModel);
-            QString err = LocalPhFunModel->updateRuntimeProperties(-1);
+            QString err = PhFunModelWidget->updateModel(LocalPhFunModel);
+            if (err.isEmpty()) err = LocalPhFunModel->checkModel(false);
             if (!err.isEmpty())
             {
                 QMessageBox::warning(ParentWidget, "Warning", QString("Photon functional \"%1\" (%2): %3").arg(newName, LocalPhFunModel->getType(), err));
