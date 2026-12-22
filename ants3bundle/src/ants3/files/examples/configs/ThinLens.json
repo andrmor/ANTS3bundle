@@ -1,55 +1,31 @@
 {
-    "ConfigDescription": "On the Geometry window use constants RedFilter_on or BlueFilter_on (set to 1 or 0) to choose the wavelength of light passing the thin lens.",
-    "ConfigName": "Thin lens tester",
+    "ConfigDescription": "Run photon simulation and compare the XY hit maps of Monitor-BlueImage and Monitor-RedImage. The upright emitting F appears rotated by 180 degrees.\n\nOn the Design window, set the filterMode constant value to select applied wavelength filter run photon simulation:\n1 -> blue (450 nm). The F is sharp on the blue monitor and blurred on the red one.\n2 -> red (650 nm). The sharp image moves to the red monitor.\n0 = both colours. Each image has a blurred halo.\n\nThe Flood source samples only the three Emitter boxes in the plate. The lens has focal lengths of 20 and 21 mm. At objDist = 60 mm, the image planes are 30.00 and 32.31 mm beyond the lens. Try objDist = 55 or 65 mm to change magnification.",
+    "ConfigName": "Thin lens: imaging and chromatic aberration",
     "Geometry": {
         "GeoConsts": [
+            [
+                "filterMode",
+                2,
+                "",
+                "1 = blue, 2 = red, 0 = both colours (no filter)"
+            ],
             [
                 "objDist",
                 60,
                 "",
-                ""
+                "Object to lens plane in mm. Try 55 to 65."
             ],
             [
                 "blueImagDist",
                 30,
-                "",
-                ""
+                "20*objDist/(objDist-20)",
+                "Image distance in mm for f = 20 mm at 450 nm"
             ],
             [
                 "redImagDist",
-                32.3077,
-                "",
-                ""
-            ],
-            [
-                "monHalfThick",
-                0.001,
-                "",
-                ""
-            ],
-            [
-                "F",
-                21,
-                "",
-                ""
-            ],
-            [
-                "Calculator",
-                32.307692307692314,
-                "1 / (1/F - 1 /objDist)",
-                ""
-            ],
-            [
-                "RedFilter_on",
-                0,
-                "",
-                ""
-            ],
-            [
-                "BlueFilter_on",
-                1,
-                "",
-                ""
+                32.30769230769231,
+                "21*objDist/(objDist-21)",
+                "Image distance in mm for f = 21 mm at 650 nm"
             ]
         ],
         "WorldTree": [
@@ -84,15 +60,15 @@
             },
             {
                 "Container": "World",
-                "Material": 1,
-                "Name": "Screen",
+                "Material": 0,
+                "Name": "Plate",
                 "Phi": 0,
                 "Psi": 0,
                 "Shape": "TGeoBBox",
                 "ShapeSpecific": {
-                    "dx": 50,
-                    "dy": 50,
-                    "dz": 5e-04
+                    "dx": 6,
+                    "dy": 8,
+                    "dz": 0.1
                 },
                 "Theta": 0,
                 "Type": {
@@ -101,11 +77,86 @@
                 "X": 0,
                 "Y": 0,
                 "Z": 0,
-                "color": 11,
+                "color": 15,
                 "fActive": true,
                 "fExpanded": true,
                 "style": 1,
                 "width": 1
+            },
+            {
+                "Container": "Plate",
+                "Material": 1,
+                "Name": "FStem",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 1,
+                    "dy": 7,
+                    "dz": 0.05
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": -4,
+                "Y": 0,
+                "Z": 0,
+                "color": 416,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 3
+            },
+            {
+                "Container": "Plate",
+                "Material": 1,
+                "Name": "FTop",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 4,
+                    "dy": 1,
+                    "dz": 0.05
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 1,
+                "Y": 6,
+                "Z": 0,
+                "color": 416,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 3
+            },
+            {
+                "Container": "Plate",
+                "Material": 1,
+                "Name": "FMiddle",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoBBox",
+                "ShapeSpecific": {
+                    "dx": 3,
+                    "dy": 1,
+                    "dz": 0.05
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 0,
+                "Y": 0.5,
+                "Z": 0,
+                "color": 416,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 3
             },
             {
                 "Container": "World",
@@ -224,13 +275,13 @@
                 "Type": {
                     "Type": "Single"
                 },
-                "X": -100,
+                "X": 0,
                 "Y": 0,
                 "Z": -70,
                 "color": 2,
                 "fActive": true,
                 "fExpanded": true,
-                "strX": "-100*(!RedFilter_on)",
+                "strX": "-100*(filterMode!=2)",
                 "strZ": "-objDist-10",
                 "style": 1,
                 "width": 1
@@ -279,13 +330,13 @@
                 "Type": {
                     "Type": "Single"
                 },
-                "X": 0,
+                "X": -100,
                 "Y": 0,
                 "Z": -73,
                 "color": 4,
                 "fActive": true,
                 "fExpanded": true,
-                "strX": "-100*(!BlueFilter_on)",
+                "strX": "-100*(filterMode!=1)",
                 "strZ": "-objDist-13",
                 "style": 1,
                 "width": 1
@@ -317,17 +368,17 @@
                     "energyTo": 0,
                     "energyUnits": "keV",
                     "shape": 0,
-                    "size1": 37.5,
-                    "size2": 37.5,
-                    "timeBins": 10,
+                    "size1": 10,
+                    "size2": 10,
+                    "timeBins": 100,
                     "timeFrom": 0,
-                    "timeTo": 0,
+                    "timeTo": 1,
                     "timeUnits": "ns",
-                    "waveBins": 150,
+                    "waveBins": 122,
                     "waveFrom": -1,
-                    "waveTo": 148,
-                    "xbins": 301,
-                    "ybins": 301
+                    "waveTo": 121,
+                    "xbins": 120,
+                    "ybins": 120
                 },
                 "X": 0,
                 "Y": 0,
@@ -335,7 +386,7 @@
                 "color": 864,
                 "fActive": true,
                 "fExpanded": true,
-                "strZ": "-blueImagDist-objDist-monHalfThick",
+                "strZ": "-objDist-blueImagDist-0.001",
                 "style": 1,
                 "width": 1
             },
@@ -366,25 +417,25 @@
                     "energyTo": 0,
                     "energyUnits": "keV",
                     "shape": 0,
-                    "size1": 37.5,
-                    "size2": 37.5,
-                    "timeBins": 10,
+                    "size1": 10,
+                    "size2": 10,
+                    "timeBins": 100,
                     "timeFrom": 0,
-                    "timeTo": 0,
+                    "timeTo": 1,
                     "timeUnits": "ns",
-                    "waveBins": 150,
+                    "waveBins": 122,
                     "waveFrom": -1,
-                    "waveTo": 148,
-                    "xbins": 301,
-                    "ybins": 301
+                    "waveTo": 121,
+                    "xbins": 120,
+                    "ybins": 120
                 },
                 "X": 0,
                 "Y": 0,
-                "Z": -92.3087,
+                "Z": -92.30869230769231,
                 "color": 899,
                 "fActive": true,
                 "fExpanded": true,
-                "strZ": "-redImagDist-objDist-monHalfThick",
+                "strZ": "-objDist-redImagDist-0.001",
                 "style": 1,
                 "width": 1
             }
@@ -396,6 +447,9 @@
         "VolumeRules": [
         ]
     },
+    "LightResponse": {
+        "Model": ""
+    },
     "Materials": [
         {
             "*Name": "Vacuum",
@@ -404,6 +458,7 @@
             ],
             "Comments": "",
             "Composition": {
+                "CompositionType": "Direct",
                 "CustomComposition": {
                     "CompositionString": "H",
                     "Density": 1e-24,
@@ -417,15 +472,15 @@
                     "UseMeanExcitationEnergy": false
                 },
                 "Geant4Material": "",
-                "UseGeant4Material": false
+                "NCrystalMaterialName": ""
             },
             "CustomScatterMFP": 0,
             "Dielectric": true,
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
-            "ElDriftVelo": 0,
+            "ElDriftVelo": 10000000000,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -461,6 +516,7 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 0
@@ -472,6 +528,7 @@
             ],
             "Comments": "",
             "Composition": {
+                "CompositionType": "Direct",
                 "CustomComposition": {
                     "CompositionString": "H",
                     "Density": 1e-24,
@@ -485,15 +542,15 @@
                     "UseMeanExcitationEnergy": false
                 },
                 "Geant4Material": "",
-                "UseGeant4Material": false
+                "NCrystalMaterialName": ""
             },
             "CustomScatterMFP": 0,
             "Dielectric": true,
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
-            "ElDriftVelo": 0,
+            "ElDriftVelo": 10000000000,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -553,34 +610,27 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 0
         }
     ],
     "ParticleSim": {
-        "ClusterMerge": false,
-        "ClusterMergeRadius": 0.1,
-        "ClusterMergeTime": 1,
         "Events": 1,
         "Geant4Settings": {
-            "AddScintillatorsToSensitiveVolumes": true,
+            "AcolinearityFWHM": 0.5,
+            "AcolinearityModel": 0,
+            "AcolinearityVolumes": [
+            ],
             "Commands": [
                 "/run/setCut 0.7 mm"
             ],
             "PhysicsList": "QGSP_BERT_HP",
-            "ScintSensitiveVolumes": [
-                "Scint_at_Sector_Inst1",
-                "Scint_at_Sector_Inst1_c0",
-                "Scint_at_Sector_Inst1",
-                "Scint_at_Sector_Inst1_c0",
-                "Scint_at_Sector_Inst1",
-                "Scint_at_Sector_Inst1_c0"
-            ],
-            "SensitiveVolumes": [
-            ],
+            "SimulateAnnihilAcolinearity": false,
             "StepLimits": [
             ],
+            "UseNCrystal": false,
             "UseTSphys": false
         },
         "GenerationFromFile": {
@@ -608,16 +658,37 @@
             "AsciiPrecision": 6,
             "CalorimeterSettings": {
                 "Enabled": false,
-                "FileName": "Calorimeters.json"
+                "FileName": "Calorimeters.json",
+                "LogFileName": "CalorimeterLog.dat",
+                "SaveEnergyDepositionLog": false
             },
             "FileNameDeposition": "Deposition.dat",
+            "FileNameSaveConfig": "Config_ParticleSim.json",
             "FileNameTrackingHistory": "TrackingData.dat",
+            "InteractionLogger": {
+                "Enabled": false,
+                "FileName": "InteractionLog.dat",
+                "Particles": [
+                ],
+                "Primary": true,
+                "Processes": [
+                ],
+                "Secondary": true,
+                "Volumes": [
+                ]
+            },
             "MonitorSettings": {
                 "Enabled": false,
                 "FileName": "ParticleMonitors.json"
             },
             "OutputDirectory": "",
+            "SaveConfig": false,
             "SaveDeposition": false,
+            "SaveDepositionIncludeScintillators": true,
+            "SaveDepositionScintVolumes": [
+            ],
+            "SaveDepositionVolumes": [
+            ],
             "SaveParticles": {
                 "Enabled": false,
                 "FileName": "OutputParticles.dat",
@@ -640,62 +711,169 @@
             "FileFormat": "Undefined",
             "FileName": "",
             "LastModified": -3600000,
-            "NumEvents": 0,
-            "Primary": true,
-            "Secondary": false
+            "NumEvents": 0
         },
         "Optimization": {
-            "CheckQeBeforeTracking": false,
-            "MaxPhotonTransitions": 500
+            "LRF": {
+                "PhotoElectrons": 1,
+                "PhotonsPerNode": 20000
+            },
+            "MaxPhotonTransitions": 500,
+            "TracingMode": "Normal"
+        },
+        "PhGenOverrides": {
+            "Direction": {
+                "ConeAngle": 30,
+                "DirectionMode": "Cone",
+                "DirectionVector": [
+                    0,
+                    0,
+                    -1
+                ]
+            },
+            "Time": {
+                "DecayTime": 0,
+                "Enabled": false
+            },
+            "Wave": {
+                "Enabled": false,
+                "FixedWavelength": 550
+            }
         },
         "PhotonBombs": {
             "Advanced": {
-                "Direction": {
-                    "ConeAngle": 40,
-                    "DirDX": 0,
-                    "DirDY": 0,
-                    "DirDZ": -1,
-                    "DirectionMode": "Cone"
-                },
                 "SkipBombs": {
-                    "EnableOnlyMat": false,
+                    "EnableOnlyMat": true,
                     "EnableOnlyVol": false,
-                    "Material": "",
+                    "Material": "Emitter",
                     "MaxNodeAttempts": 1000,
                     "Volume": ""
-                },
-                "Time": {
-                    "DecayTime": 5,
-                    "Enabled": false
-                },
-                "Wave": {
-                    "Enabled": false,
-                    "FixedWavelength": 550
                 }
             },
             "File": {
                 "FileFormat": "Undefined",
                 "FileName": "",
-                "LastModified": -3600000,
+                "LastModified": 0,
                 "NumEvents": 0
             },
             "Flood": {
+                "Axis": "Z",
                 "CenterX": 0,
+                "CenterXStr": "",
                 "CenterY": 0,
+                "CenterYStr": "",
+                "CenterZ": 0,
+                "CenterZStr": "",
                 "InnerDiameter": 0,
-                "Number": 100,
-                "OuterDiameter": 95,
-                "Shape": "ring",
-                "Xfrom": -15,
-                "Xto": 15,
-                "Yfrom": -15,
-                "Yto": 15,
-                "Zfixed": 20,
-                "Zfrom": 0,
-                "Zmode": "fixed",
-                "Zto": 0
+                "InnerDiameterStr": "",
+                "Length": 0,
+                "LengthStr": "",
+                "Number": 40000,
+                "OuterDiameter": 300,
+                "OuterDiameterStr": "",
+                "ProfileAxial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileSphereRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileX": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileY": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileZ": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "Shape": "box",
+                "SizeX": 10,
+                "SizeXStr": "",
+                "SizeY": 14,
+                "SizeYStr": "",
+                "SizeZ": 0,
+                "SizeZStr": "",
+                "SphereInnerDiameter": 0,
+                "SphereInnerDiameterStr": "",
+                "SphereOuterDiameter": 300,
+                "SphereOuterDiameterStr": ""
             },
-            "GenerationMode": "single",
+            "GenerationMode": "flood",
             "Grid": {
                 "AxesData": [
                     {
@@ -703,34 +881,46 @@
                         "Enabled": true,
                         "Nodes": 10,
                         "dX": 10,
+                        "dXStr": "",
                         "dY": 0,
-                        "dZ": 0
+                        "dYStr": "",
+                        "dZ": 0,
+                        "dZStr": ""
                     },
                     {
                         "BiDirect": false,
                         "Enabled": false,
                         "Nodes": 10,
                         "dX": 0,
+                        "dXStr": "",
                         "dY": 10,
-                        "dZ": 0
+                        "dYStr": "",
+                        "dZ": 0,
+                        "dZStr": ""
                     },
                     {
                         "BiDirect": false,
                         "Enabled": false,
                         "Nodes": 10,
                         "dX": 0,
+                        "dXStr": "",
                         "dY": 0,
-                        "dZ": 10
+                        "dYStr": "",
+                        "dZ": 10,
+                        "dZStr": ""
                     }
                 ],
                 "ScanX0": 0,
+                "ScanX0Str": "",
                 "ScanY0": 0,
-                "ScanZ0": 0
+                "ScanY0Str": "",
+                "ScanZ0": 0,
+                "ScanZ0Str": ""
             },
             "PhotonsPerBomb": {
                 "CustomDist": [
                 ],
-                "FixedNumber": 1000,
+                "FixedNumber": 4,
                 "Mode": "constant",
                 "NormalMean": 100,
                 "NormalSigma": 10,
@@ -743,6 +933,11 @@
                     0,
                     0,
                     0
+                ],
+                "PositionStr": [
+                    "",
+                    "",
+                    ""
                 ]
             }
         },
@@ -754,14 +949,16 @@
         },
         "Run": {
             "BinaryFormat": false,
-            "FileNameMonitors": "PhotonMonitors.txt",
+            "FileNameConfig": "Config_OpticalSim.json",
+            "FileNameMonitorLog": "PhotonMonitorLog.dat",
+            "FileNameMonitors": "PhotonMonitors.json",
             "FileNamePhotonBombs": "PhotonBombs.txt",
             "FileNameReceipt": "DummyReceipt.txt",
             "FileNameSensorLog": "SensorLog.dat",
             "FileNameSensorSignals": "SensorSignals.txt",
             "FileNameStatistics": "PhotonStatistics.json",
             "FileNameTracks": "PhotonTracks.txt",
-            "MaxTracks": 1000,
+            "MaxTracks": 24,
             "OutputDirectory": "",
             "PhotonLog": {
                 "Enabled": false,
@@ -776,6 +973,8 @@
                 "MustNotInclude_Volumes": [
                 ]
             },
+            "SaveConfig": false,
+            "SaveMonitorLog": false,
             "SaveMonitors": true,
             "SavePhotonBombs": false,
             "SaveSensorLog": false,
@@ -789,6 +988,10 @@
             "SensorLogXY": false,
             "UpperTimeLimit": 100
         },
+        "Scintillation": {
+            "Primary": true,
+            "Secondary": false
+        },
         "SimulationType": "bomb",
         "WaveResolved": {
             "Enabled": true,
@@ -798,11 +1001,15 @@
         }
     },
     "Sensors": {
-        "ModelAssignment": [
-        ],
+        "CustomModelAssignment": {
+            "Enabled": false,
+            "ModelAssignment": [
+            ]
+        },
         "Models": [
             {
                 "AngularResponse": {
+                    "Angular_Wavelength": 600,
                     "Data": [
                     ]
                 },
@@ -817,12 +1024,12 @@
                 "Name": "Ideal",
                 "PDE": {
                     "Effective": 1,
+                    "PDE_model": 0,
                     "Spectral": [
                     ]
                 },
                 "PhElToSignals": {
                     "AverageSignalPerPhEl": 1,
-                    "ElectronicGainFactor": 1,
                     "GammaShape": 2,
                     "Model": "Constant",
                     "NormalSigma": 0,
@@ -830,6 +1037,14 @@
                     ]
                 },
                 "PreampSigma": 0,
+                "PromptCrosstalk": {
+                    "BorelProbability": 0,
+                    "CustomMultiplicity": [
+                    ],
+                    "FourNeighboursProbability": 0,
+                    "LinearProbability": 0,
+                    "Model": "None"
+                },
                 "SiPM": {
                     "PixelSizeX": 3,
                     "PixelSizeY": 3,
@@ -840,10 +1055,65 @@
                     "isSiPM": false
                 }
             }
-        ]
+        ],
+        "SensorGains": {
+            "Enabled": false,
+            "Gains": [
+            ]
+        }
     },
     "gui": {
         "GeometryWindow": {
+            "GeoMarkProps": {
+                "PropertiesByType": [
+                    {
+                        "Properties": [
+                            2,
+                            1.5,
+                            860,
+                            1
+                        ],
+                        "Type": "PointOfOrigin"
+                    },
+                    {
+                        "Properties": [
+                            2,
+                            2,
+                            2,
+                            1
+                        ],
+                        "Type": "PosReconstructed"
+                    },
+                    {
+                        "Properties": [
+                            5,
+                            2,
+                            860,
+                            1
+                        ],
+                        "Type": "PosTrue"
+                    },
+                    {
+                        "Properties": [
+                            3,
+                            3,
+                            51,
+                            1
+                        ],
+                        "Type": "PrimarySource"
+                    },
+                    {
+                        "Properties": [
+                            1,
+                            2,
+                            1,
+                            1
+                        ],
+                        "Type": "Undefined"
+                    }
+                ],
+                "SizeMultiplier": 1
+            },
             "GeoWriter": {
                 "SizeForAnalyzers": 10,
                 "SizeForCalorimeters": 10,
@@ -913,6 +1183,55 @@
                 }
             },
             "AutoLoadAllResults": true,
+            "ParticleTrackAttributes": {
+                "CustomAttribtes": [
+                    [
+                        "e+",
+                        {
+                            "color": 6,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "e-",
+                        {
+                            "color": 9,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "gamma",
+                        {
+                            "color": 1,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "neutron",
+                        {
+                            "color": 3,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "proton",
+                        {
+                            "color": 2,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ]
+                ],
+                "DefaultAttributes": {
+                    "color": 15,
+                    "style": 1,
+                    "width": 2
+                }
+            },
             "Seed": {
                 "FixedSeed": 1000,
                 "Random": true
@@ -920,6 +1239,26 @@
         },
         "PhotonSimWindow": {
             "AutoLoadAllResults": true,
+            "FloodTester": {
+            },
+            "PhotonTrackAttributes": {
+                "HitSensorPhotonTracks": {
+                    "color": 2,
+                    "style": 1,
+                    "width": 1
+                },
+                "PrimaryPhotonTracks": {
+                    "color": 7,
+                    "style": 1,
+                    "width": 1
+                },
+                "SecondaryPhotonTracks": {
+                    "color": 6,
+                    "style": 1,
+                    "width": 1
+                },
+                "UseHitSensorAttributes": true
+            },
             "Seed": {
                 "FixedSeed": 1000,
                 "Random": true
@@ -932,6 +1271,11 @@
                 "G2Enabled": false,
                 "G3": "",
                 "G3Enabled": false
+            },
+            "SensorTable": {
+                "ColumnNumber": 1,
+                "HideIndex": false,
+                "Swap": false
             }
         }
     }
