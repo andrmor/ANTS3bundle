@@ -99,6 +99,7 @@ protected:
     void updateButtons();
 
 private slots:
+    void onCalculateClicked();
     void onLoadAngClicked();
     void onShowAngClicked();
     void onShowAngRightClicked(const QPoint &);

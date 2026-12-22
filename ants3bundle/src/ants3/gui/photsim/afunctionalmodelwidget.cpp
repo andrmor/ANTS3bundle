@@ -10,6 +10,10 @@
 #include <QLineEdit>
 #include <QLocale>
 #include <QDoubleValidator>
+#include <QDialog>
+#include <QDialogButtonBox>
+#include <QFormLayout>
+#include <cmath>
 #include <QPushButton>
 #include <QCheckBox>
 #include <QDebug>
@@ -78,7 +82,20 @@ QString AFunctionalModelWidget::getModelDatabase()
                          "• Entry to the plane adds flight time without bulk interactions. Ordinary transport resumes at the plane.<br>"
                          "• No internal assembly delay, aberrations or diffraction are modelled. #Lens\n"
                          "* Tunnels\n"
-                         "@OpticalFiber Simplified model of an optical fiber. #Fiber";
+                         "@OpticalFiber Models light transport in long optical fibers analytically, avoiding the computational cost of tracing individual reflections. "
+                         "The two fiber ends can be positioned and oriented independently.<br><br>"
+                         "How to configure<br>"
+                         "• Use two solid cylinders of equal radius and the same material for endpoints A and B.<br>"
+                         "• Link A to B using A’s settings. Select Bidirectional to add the reverse link using B’s settings.<br>"
+                         "• Align each cylinder independently. Point local +Z along the incoming beam at A and the outgoing beam at B.<br>"
+                         "• Use an absorber to shield any flat face where light should never enter.<br>"
+                         "• Select Disabled for unused, unconnected endpoints to let light travel through them normally.<br><br>"
+                         "How it works<br>"
+                         "• Photons teleport from the entrance surface of A to the exit surface of B.<br>"
+                         "• Either flat face accepts light. Entry at local −Z gives exit at local +Z and vice versa. Side entries are rejected.<br>"
+                         "• The model uses an equivalent straight fiber of the length you specify, regardless of endpoint spacing.<br>"
+                         "• A ray that strikes the fiber wall is lost if its angle to the wall normal is below the cut-off.<br>"
+                         "• The ray path, including any reflections, determines the travel time and absorption probability. #Fiber";
     return txt;
 }
 
@@ -229,6 +246,9 @@ AFunctionalModelWidget_OpticalFiber::AFunctionalModelWidget_OpticalFiber(const A
 
     lay->addWidget( new QLabel(QString("Length:")) );
     leLength = new QLineEdit(); leLength->setValidator(DoubleValidator);
+    leLength->setToolTip("Axial length of the equivalent straight fiber in mm. Endpoint thicknesses are excluded.\n"
+                         "Zero transfers the photon in local coordinates without internal reflections, attenuation or delay.\n"
+                         "Endpoint rotations and the entrance and exit interfaces still apply.");
     connect(leLength, &QLineEdit::editingFinished, this, &AFunctionalModelWidget::modified);
     lay->addWidget(leLength);
     lay->addWidget(new QLabel("mm  "));
@@ -245,18 +265,27 @@ AFunctionalModelWidget_OpticalFiber::AFunctionalModelWidget_OpticalFiber(const A
     lay = new QHBoxLayout(); lay->setContentsMargins(3,0,3,0);
     lay->addWidget( new QLabel(QString("Cut-off angle:")) );
     leMaxAngle = new QLineEdit(); leMaxAngle->setValidator(DoubleValidator);
-    leMaxAngle->setToolTip("The model kills all photons that have angle of incidence (projected, for the first interaction) at the fiber side wall smaller than this value.\nSet to 90 to kill all and 0 to accept all photons.");
+    leMaxAngle->setToolTip("Minimum angle of incidence to the wall normal for reflection. For a step-index fiber use asin(nCladding / nCore).\n"
+                           "0° reflects at every wall hit. 90° rejects every wall hit. Direct rays are unaffected.\n"
+                           "The scalar applies without a spectrum, wavelength resolution or a defined photon wavelength.");
     connect(leMaxAngle, &QLineEdit::editingFinished, this, &AFunctionalModelWidget::modified);
     lay->addWidget(leMaxAngle);
-    lay->addWidget(new QLabel("deg;  "));
+    lay->addWidget(new QLabel("deg"));
+    QPushButton * calculate = new QPushButton("Calculate...");
+    calculate->setToolTip("Calculate the scalar cut-off from core and cladding refractive indices at the same wavelength.");
+    connect(calculate, &QPushButton::clicked, this, &AFunctionalModelWidget_OpticalFiber::onCalculateClicked);
+    lay->addWidget(calculate);
     lay->addStretch();
     lay->addWidget(new QLabel(QString("vs %0:").arg(QChar(0x3bb))));
     pbShowAng = new QPushButton("Show", this); pbShowAng->setMaximumWidth(55);
+    pbShowAng->setToolTip("Show the input spectrum. Right-click for values on the simulation wavelength grid.");
     connect(pbShowAng, &QPushButton::clicked, this, &AFunctionalModelWidget_OpticalFiber::onShowAngClicked);
     pbShowAng->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(pbShowAng, &QPushButton::customContextMenuRequested, this, &AFunctionalModelWidget_OpticalFiber::onShowAngRightClicked);
     lay->addWidget(pbShowAng);
     pbLoadAng = new QPushButton("Load", this);  pbLoadAng->setMaximumWidth(55);
+    pbLoadAng->setToolTip("Increasing wavelength in nm and cut-off angle in degrees (0 to 90 inclusive).\n"
+                          "Linear interpolation between points, constant beyond the endpoints.");
     connect(pbLoadAng, &QPushButton::clicked, this, &AFunctionalModelWidget_OpticalFiber::onLoadAngClicked);
     lay->addWidget(pbLoadAng);
     pbDeleteAng = new QPushButton("X", this); pbDeleteAng->setMaximumWidth(20);
@@ -306,11 +335,15 @@ QString AFunctionalModelWidget_OpticalFiber::updateModel(APhotonFunctionalModel 
     APFM_OpticalFiber * ofm = dynamic_cast<APFM_OpticalFiber*>(model);
     if (ofm)
     {
-        ofm->Length_mm = leLength->text().toDouble();
-        ofm->CutOffAngle_deg = leMaxAngle->text().toDouble();
+        bool ok;
+        const double length = leLength->text().toDouble(&ok);
+        if (!ok) return "Enter a numerical fiber length in mm.";
+        const double cutOff = leMaxAngle->text().toDouble(&ok);
+        if (!ok) return "Enter a numerical cut-off angle in degrees.";
+
+        ofm->Length_mm = length;
+        ofm->CutOffAngle_deg = cutOff;
         ofm->CutOffAngleSpectrum_deg = AngSpectrum;
-        //ofm->AbsCoeff = leAbs->text().toDouble();
-        //ofm->AbsCoeffSpectrum = AbsorbSpectrum;
     }
     return "";
 }
@@ -328,25 +361,66 @@ void AFunctionalModelWidget_OpticalFiber::updateButtons()
     */
 }
 
+void AFunctionalModelWidget_OpticalFiber::onCalculateClicked()
+{
+    QDialog dialog(this);
+    dialog.setWindowTitle("Step-index fiber");
+    QFormLayout form(&dialog);
+    QLineEdit core("1.50"), cladding("1.48");
+    core.setValidator(DoubleValidator);
+    cladding.setValidator(DoubleValidator);
+    QLabel result, aperture;
+    form.addRow("Core refractive index", &core);
+    form.addRow("Cladding refractive index", &cladding);
+    form.addRow("Cut-off angle", &result);
+    form.addRow("Numerical aperture", &aperture);
+    QDialogButtonBox buttons(QDialogButtonBox::Apply | QDialogButtonBox::Cancel);
+    form.addRow(&buttons);
+    QPushButton * apply = buttons.button(QDialogButtonBox::Apply);
+    connect(apply, &QPushButton::clicked, &dialog, &QDialog::accept);
+    connect(&buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
+
+    double angle = 0;
+    auto recalculate = [&]()
+    {
+        bool okCore, okCladding;
+        const double nCore = core.text().toDouble(&okCore);
+        const double nCladding = cladding.text().toDouble(&okCladding);
+        const bool valid = okCore && okCladding && std::isfinite(nCore) && std::isfinite(nCladding) &&
+                           nCladding > 0 && nCladding <= nCore;
+        apply->setEnabled(valid);
+        if (!valid)
+        {
+            result.setText("Require 0 < nCladding ≤ nCore");
+            aperture.clear();
+            return;
+        }
+
+        const double ratio = nCladding / nCore;
+        angle = std::asin(ratio) * (180.0 / std::acos(-1.0));
+        result.setText(QString::number(angle, 'g', 10) + "°");
+        aperture.setText(QString::number(nCore * std::sqrt((1.0 - ratio) * (1.0 + ratio)), 'g', 10));
+    };
+    connect(&core, &QLineEdit::textChanged, &dialog, recalculate);
+    connect(&cladding, &QLineEdit::textChanged, &dialog, recalculate);
+    recalculate();
+    if (dialog.exec() != QDialog::Accepted) return;
+
+    leMaxAngle->setText(QString::number(angle, 'g', QLocale::FloatingPointShortest));
+    emit modified();
+}
+
 void AFunctionalModelWidget_OpticalFiber::onLoadAngClicked()
 {
-    QString fileName = guitools::dialogLoadFile(this, "Load file with two columns: wavelength[nm] MaxAngle[deg]", "Data files (*.txt *.dat); All files (*.*)");
+    QString fileName = guitools::dialogLoadFile(this, "Load wavelength (nm) and cut-off angle (deg)", "Data files (*.txt *.dat); All files (*.*)");
     if (fileName.isEmpty()) return;
 
     std::vector<std::pair<double,double>> tmp;
     QString err = ftools::loadPairs(fileName, tmp, true);
-    if (!err.isEmpty()) guitools::message(err, this);
+    if (err.isEmpty()) err = APFM_OpticalFiber::checkSpectrum(tmp);
+    if (!err.isEmpty()) guitools::message("OpticalFiber spectrum (wavelength in nm, cut-off in degrees): " + err, this);
     else
     {
-        for (const auto & p : tmp)
-        {
-            if (p.second < 1e-60)
-            {
-                guitools::message("Max angle values should be positive!", this);
-                return;
-            }
-        }
-
         AngSpectrum = tmp;
         updateButtons();
         emit modified();
@@ -358,8 +432,8 @@ void AFunctionalModelWidget_OpticalFiber::onShowAngClicked()
     if (AngSpectrum.empty()) return;
 
     TGraph * g = AGraphBuilder::graph(AngSpectrum);
-    AGraphBuilder::configure(g, "Max angle vs wavelength",
-                             "Wavelength, nm", "Max angle, mm",
+    AGraphBuilder::configure(g, "Cut-off angle vs wavelength",
+                             "Wavelength, nm", "Cut-off angle, deg",
                              2, 20, 1,
                              2, 1,  1);
     emit requestDraw(g, "APL", true, true);
@@ -393,8 +467,8 @@ void AFunctionalModelWidget_OpticalFiber::onShowAngRightClicked(const QPoint &)
         std::vector<double> wavelength;
         WaveSet.getWavelengthBins(wavelength);
         TGraph * g = AGraphBuilder::graph(wavelength, tmpMod._cutOffAngleSpectrumBinned);
-        AGraphBuilder::configure(g, "Binned Max Angle vs wavelength",
-                                 "Wavelength, nm", "Max angle, mm",
+        AGraphBuilder::configure(g, "Binned cut-off angle vs wavelength",
+                                 "Wavelength, nm", "Cut-off angle, deg",
                                  4, 20, 1,
                                  4, 1,  1);
         emit requestDraw(g, "APL", true, true);

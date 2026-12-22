@@ -71,6 +71,7 @@ public:
     bool isLink() const override {return true;}
 
     QString checkModel(bool checkReadyForRun) const override;
+    static QString checkSpectrum(const std::vector<std::pair<double,double>> & spectrum);
 
     void writeSettingsToJson(QJsonObject & json) const override;
     void readSettingsFromJson(const QJsonObject & json) override;
@@ -87,14 +88,8 @@ public:
     double CutOffAngle_deg = 80.0;
     std::vector<std::pair<double,double>> CutOffAngleSpectrum_deg;
 
-    //double AbsCoeff = 0; // mm-1
-    //std::vector<std::pair<double,double>> AbsCoeffSpectrum; // mm-1
-    // refractive index and and attenuation data are taken from the target material   --> !!!*** in check enforce same material target and trigger
-
     // runtime
-    //double _TanMaxAngle;
     std::vector<double> _cutOffAngleSpectrumBinned;
-    //std::vector<double> _absCoeffSpectrumBinned;
     double _radius = 0;
     double _halfLength = 0; // half-length of the trigger object, used to reject side-wall entries
     const AMaterial * _material = nullptr;

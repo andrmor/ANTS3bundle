@@ -111,15 +111,33 @@ void APhotonFunctionalModel::readFromJson(const QJsonObject & json)
 
 // ---
 
-QString APFM_OpticalFiber::checkModel(bool /*checkReadyForRun*/) const
+QString APFM_OpticalFiber::checkModel(bool checkReadyForRun) const
 {
-    if (Length_mm < 0) return QString("Fiber length cannot be negative. Received %1 mm.").arg(Length_mm);
+    if (!std::isfinite(Length_mm) || Length_mm < 0)
+        return QString("Length_mm must be finite and nonnegative. Received %1 mm.").arg(Length_mm);
 
-    if (CutOffAngle_deg < 0) return QString("Cut-off angle cannot be negative. Received %1 degrees.").arg(CutOffAngle_deg);
+    // Photons with undefined wavelength always use the scalar.
+    if (!std::isfinite(CutOffAngle_deg) || CutOffAngle_deg < 0 || CutOffAngle_deg > 90)
+        return QString("CutOffAngle_deg must be between 0 and 90 degrees inclusive. Received %1 degrees.").arg(CutOffAngle_deg);
+    if (checkReadyForRun && APhotonSimHub::getInstance().Settings.WaveSet.Enabled)
+        return checkSpectrum(CutOffAngleSpectrum_deg);
+    return "";
+}
 
-    for (const auto & p : CutOffAngleSpectrum_deg)
-        if (p.second < 0) return QString("Cut-off angle at %1 nm cannot be negative. Received %2 degrees.").arg(p.first).arg(p.second);
-
+QString APFM_OpticalFiber::checkSpectrum(const std::vector<std::pair<double,double>> & spectrum)
+{
+    for (size_t i = 0; i < spectrum.size(); ++i)
+    {
+        const auto & p = spectrum[i];
+        if (!std::isfinite(p.first))
+            return QString("CutOffAngleSpectrum_deg entry %1 requires a finite wavelength in nm.").arg(i + 1);
+        if (i > 0 && p.first <= spectrum[i-1].first)
+            return QString("CutOffAngleSpectrum_deg wavelengths must increase strictly. Entry %1 (%2 nm) follows entry %3 (%4 nm).")
+                    .arg(i + 1).arg(p.first, 0, 'g', 17).arg(i).arg(spectrum[i-1].first, 0, 'g', 17);
+        if (!std::isfinite(p.second) || p.second < 0 || p.second > 90)
+            return QString("CutOffAngleSpectrum_deg entry %1 at %2 nm must be between 0 and 90 degrees inclusive. Received %3 degrees.")
+                    .arg(i + 1).arg(p.first).arg(p.second);
+    }
     return "";
 }
 
@@ -157,7 +175,7 @@ QString APFM_OpticalFiber::printSettingsToString() const
     if (CutOffAngleSpectrum_deg.empty())
         txt += QString("CutOffAngle = %1 deg").arg(CutOffAngle_deg);
     else
-        txt += QString("CutOffAngle(%0): %1 points; for not wavelength-resolved sim: %2 deg").arg(QChar(0x3bb)).arg(CutOffAngleSpectrum_deg.size()).arg(CutOffAngle_deg);
+        txt += QString("CutOffAngle(%0): %1 points; scalar fallback: %2 deg").arg(QChar(0x3bb)).arg(CutOffAngleSpectrum_deg.size()).arg(CutOffAngle_deg);
 
     return txt;
 }
@@ -234,107 +252,24 @@ QString APFM_OpticalFiber::checkLinkingConsistency(size_t iModelFrom, size_t iMo
     return "";
 }
 
-double computeAngleOfIncidence(double R, double x0, double y0, double dx, double dy, double dz, bool & bFail)
-{
-    bFail = false;
-    dz = fabs(dz);
-    const double z0 = 0;
-    const double L = 1e10;
-    const double R2 = R * R;
-    const double r02 = x0 * x0 + y0 * y0;
-
-    if (r02 >= R2)
-    {
-        bFail = true; // outside input radius
-        return 0; // STOP
-    }
-
-    // Solve |p0 + t d| at XYplane = R^2  =>  (x0 + t dx)^2 + (y0 + t dy)^2 = R^2
-    // a t^2 + b t + c = 0
-    const double a = dx * dx + dy * dy;
-    const double b = 2.0 * (x0 * dx + y0 * dy);
-    const double c = r02 - R2;
-
-    if (std::abs(a) < 1e-12)
-    {
-        // never reaches side wall, assuming its along the axis
-        return 90.0; // PASS
-    }
-
-    const double disc = b * b - 4.0 * a * c;
-    if (disc < 0.0)
-    {
-        // no real intersection
-        bFail = true;
-        return 90; // PASS
-    }
-
-    const double sqrtDisc = std::sqrt(disc);
-    const double t1 = (-b - sqrtDisc) / (2.0 * a);
-    const double t2 = (-b + sqrtDisc) / (2.0 * a);
-
-    // We want the positive t (forward direction)
-    double t = -1.0;
-    if      (t1 > 1e-12) t = t1;
-    else if (t2 > 1e-12) t = t2;
-    else
-    {
-        // intersection is behind or at the start
-        bFail = true;
-        return 0; // STOP
-    }
-
-    // Compute hit point
-    const double xh = x0 + t * dx;
-    const double yh = y0 + t * dy;
-    const double zh = z0 + t * dz;
-
-    // Check that hit is within the cylinder length
-    if (zh < 0.0 || zh > L)
-    {
-        // hits side wall outside the physical cylinder
-        bFail = true;
-        return 90; // PASS
-    }
-
-    // Outward normal at hit point (on side wall)
-    const double nx = xh / R;
-    const double ny = yh / R;
-    const double nz = 0.0;
-
-    // Direction magnitude
-    const double dMag = std::sqrt(dx * dx + dy * dy + dz * dz);
-    if (dMag < 1e-12)
-    {
-        bFail = true;
-        return 0; // STOP
-    }
-
-    // Cosine of angle between direction and outward normal
-    const double dot = dx * nx + dy * ny + dz * nz;
-    double cosTheta = std::abs(dot) / dMag;
-    if (cosTheta > 1.0) cosTheta = 1.0;
-    if (cosTheta < -1.0) cosTheta = -1.0;
-
-    const double theta = std::acos(cosTheta) * 180.0 / 3.1415926535; // in degrees [0, 90]
-    return theta;
-}
-
 // Transverse transport through a straight cylindrical core of radius R and length L with ideal specular reflection at the wall.
 // Reflection at the wall keeps the axial direction component, so the projection of the path on the XY plane is a billiard in a circle:
 // the photon moves along chords at a fixed distance (impact) from the axis, each next chord being the previous one rotated about the axis.
 // pos and dir are in the local frame of the fiber (Z along the axis); on input, pos[0..1] is the entry point on the input face.
 // On return, pos[0..1] is the exit point on the output face and dir[0..1] is rotated accordingly; Z components are not modified.
-// Returns false if the entry point is not strictly inside the core.
+// The caller checks entry. Only wall encounters strictly before the exit plane count.
 // For skew rays nearly perpendicular to the axis the number of reflections is very large and the precision of the exit azimuth decreases;
 // the exit point still stays on the correct chord family inside the core.
-static bool transportThroughStraightFiber(double R, double L, double * pos, double * dir)
+static bool transportThroughStraightFiber(double R, double L, double * pos, double * dir, double cutOff_deg, double & photonPath)
 {
     const double x = pos[0];
     const double y = pos[1];
 
     const double dPerp = std::hypot(dir[0], dir[1]);
-    if (dPerp < 1e-12) return true; // along the axis: no transverse motion
+    const double norm = std::hypot(dPerp, dir[2]);
+    photonPath = L * norm / std::fabs(dir[2]);
+    if (!std::isfinite(photonPath)) return false;
+    if (L == 0 || dPerp == 0) return true;
 
     const double ux = dir[0] / dPerp; // transverse unit vector
     const double uy = dir[1] / dPerp;
@@ -350,12 +285,25 @@ static bool transportThroughStraightFiber(double R, double L, double * pos, doub
 
     const double transversePath = L * dPerp / std::fabs(dir[2]);
 
-    // position along the unfolded chain of chords, measured from the start of the first chord
-    double s = std::min(std::max(along + h, 0.0), 2.0 * h);
-    s += transversePath;
+    const double toWall = h - along;
+    if (transversePath <= toWall)
+    {
+        pos[0] += transversePath * ux;
+        pos[1] += transversePath * uy;
+        return true;
+    }
 
-    const double numChords = std::floor(s / (2.0 * h));
-    const double sLocal = s - numChords * 2.0 * h - h; // within the last chord, measured from its middle
+    // The incidence angle is the same at every reflection, including for skew rays.
+    // The transverse projection onto the wall normal is h/R for a unit chord vector.
+    if (cutOff_deg == 90) return false;
+    const double cosIncidence = (dPerp / norm) * (h / R);
+    if (cosIncidence > std::cos(cutOff_deg * (std::acos(-1.0) / 180.0))) return false;
+
+    // Count the first reflection and subsequent chords, excluding a hit exactly at the exit.
+    const double remaining = transversePath - toWall;
+    const double numChords = std::ceil(remaining / (2.0 * h));
+    if (!std::isfinite(numChords)) return false;
+    const double sLocal = remaining - (numChords - 1.0) * (2.0 * h) - h;
 
     // rotation angle between consecutive chords (from start point to end point of a chord); = pi for meridional rays
     const double chordRotation = std::atan2(2.0 * h * impact, impact * impact - h2);
@@ -373,50 +321,26 @@ static bool transportThroughStraightFiber(double R, double L, double * pos, doub
     return true;
 }
 
-#include "ageoobject.h"
-#include "amaterialhub.h"
-bool APFM_OpticalFiber::applyModel(APhotonExchangeData & photonData, int index, int /*linkedToIndex*/)
+bool APFM_OpticalFiber::applyModel(APhotonExchangeData & photonData, int /*index*/, int linkedToIndex)
 {
-    if (photonData.LocalDirection[2] == 0) return false;
+    double * pos = photonData.LocalPosition;
+    double * dir = photonData.LocalDirection;
+    if (dir[2] == 0) return false;
 
-    // the photon has to enter the core strictly inside its radius and through an end face of the trigger object:
-    // the crossed surface is the closest one to the entry point, so a side-wall entry is closer to the wall than to the end faces
-    const double entryRadius = std::hypot(photonData.LocalPosition[0], photonData.LocalPosition[1]);
-    if (entryRadius >= _radius) return false;
-    if (_halfLength - std::fabs(photonData.LocalPosition[2]) > _radius - entryRadius) return false;
+    // Reject the rim and entries closer to the side wall than to either end face.
+    const double entryRadius = std::hypot(pos[0], pos[1]);
+    if (entryRadius >= _radius || _halfLength - std::fabs(pos[2]) > _radius - entryRadius) return false;
 
-    //qDebug() << photonData.LocalPosition[0] << photonData.LocalPosition[1] << photonData.LocalPosition[2] ;
-    //qDebug() << photonData.LocalDirection[0] << photonData.LocalDirection[1] << photonData.LocalDirection[2] ;
+    const int wave = photonData.WaveIndex;
+    const double cutOff = (wave == -1 || _cutOffAngleSpectrumBinned.empty()) ?
+                          CutOffAngle_deg : _cutOffAngleSpectrumBinned[wave];
+    double photonPath;
+    if (!transportThroughStraightFiber(_radius, Length_mm, pos, dir, cutOff, photonPath)) return false;
 
-    // check the insidence angle is within the cut-off
-    bool bFail = false;
-    double angleIncidence = computeAngleOfIncidence(_radius, photonData.LocalPosition[0], photonData.LocalPosition[1],
-                                                    photonData.LocalDirection[0], photonData.LocalDirection[1], photonData.LocalDirection[2],
-                                                    bFail);
-    //qDebug() << bFail << angleIncidence;
-    const AWaveResSettings & WaveSet = APhotonSimHub::getInstance().Settings.WaveSet;
-    double cutOff;
-    if (photonData.WaveIndex == -1 || !WaveSet.Enabled)
-        cutOff = CutOffAngle_deg;
-    else
-        cutOff = _cutOffAngleSpectrumBinned[photonData.WaveIndex];
-    if (angleIncidence < cutOff) return false;
-
-    const double tanAngle = sqrt(photonData.LocalDirection[0]*photonData.LocalDirection[0] + photonData.LocalDirection[1]*photonData.LocalDirection[1]) / fabs(photonData.LocalDirection[2]);
-    const double inverseCosine = sqrt(1.0 + tanAngle * tanAngle);
-
-    // check absorption
-    //const int iMat = obj->Material;
-    //const AMaterial * mat = AMaterialHub::getConstInstance()[iMat];
-    const double absCoeff = _material->getAbsorptionCoefficient(photonData.WaveIndex); // mm-1
-    //const double absCoeff = (photonData.WaveIndex == -1 ? AbsCoeff : _absCoeffSpectrumBinned[photonData.WaveIndex]); // mm-1
-    const double photonPath = Length_mm * inverseCosine;
-    const double absProb = 1.0 - exp( - absCoeff * photonPath);
-    //qDebug() << "abs prob:" << absProb;
+    const double absCoeff = _material->getAbsorptionCoefficient(wave); // mm-1
+    const double absProb = 1.0 - std::exp(-absCoeff * photonPath);
     if (ARandomHub::getInstance().uniform() < absProb) return false;
 
-    // exit point and direction on the output face
-    if (!transportThroughStraightFiber(_radius, Length_mm, photonData.LocalPosition, photonData.LocalDirection)) return false;
     {
         // safety to be inside: the exit point can be exactly on the core wall (chord end)
         const double safeRadius = _radius - 1e-9;
@@ -429,21 +353,11 @@ bool APFM_OpticalFiber::applyModel(APhotonExchangeData & photonData, int index, 
         }
     }
 
-    // teleporting
-    //qDebug() << photonData.LocalPosition[2];
-    const double sign = photonData.LocalPosition[2] / fabs(photonData.LocalPosition[2]);
-    photonData.LocalPosition[2] -= sign * 1e-9; // safity to be inside
-    photonData.LocalPosition[2] = - photonData.LocalPosition[2]; // on the other side
-    //qDebug() << photonData.LocalPosition[2];
-
-    // time increase
-    const double speed = _material->getSpeedOfLight(photonData.WaveIndex); // mm/ns
-    const double deltaT = Length_mm * inverseCosine / speed;
-    //qDebug() << "t0" << photonData.Time << "speed" << speed << "deltaT" << deltaT;
-    photonData.Time += deltaT;
-
-    //qDebug() << "->" << atan(photonData.LocalDirection[2] / sqrt(photonData.LocalDirection[0]*photonData.LocalDirection[0])+photonData.LocalDirection[1]*photonData.LocalDirection[1])*180.0/3.1415926;
-
+    // The exit surface belongs to the destination cylinder, whose thickness can differ.
+    const auto & destination = AGeometryHub::getConstInstance().PhotonFunctionals[linkedToIndex];
+    const auto * tube = static_cast<const AGeoTube*>(std::get<0>(destination)->Shape);
+    pos[2] = std::copysign(tube->dz - 1e-9, dir[2]);
+    photonData.Time += photonPath / _material->getSpeedOfLight(wave);
     return true;
 }
 

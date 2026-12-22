@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Hint: to be able to see meaningful geometry drawing, change FiberL geometry constant to 10 mm and enable parallel view.\nPhotons are emitted from the zero plane;\nabove there is a full simulatuion model of a fiber;\nBelow the fiber is simulated using a functional model.\nNote: if FiberL is changed, adjust the corresponding Length parameter at the Functional window.\nMonitors (\"Up\" and \"Low\") can be used to compare the number of hits, angular and time distributions.\nNote that \"Kill photon after X transitions\" parameter has to be very high when directly simulating  optical fibers!",
+    "ConfigDescription": "Photons start at z = 0. Compare the explicit fiber above the source with the OpticalFiber model below it.\nCompare hits, angles and arrival times in MonitorDirectModel and MonitorFunctionalModel. The functional treats transmission into the cladding as loss and neglects partial reflection below the critical angle.\nFor a compact drawing, set FiberL to 10 mm and enable parallel view. For simulations, match Length to FiberL for both endpoints and their overrides. At short lengths partial reflections can give a visible difference.\nKeep the photon transition limit high for the explicit fiber.",
     "ConfigName": "Fiber functional model tester",
     "Geometry": {
         "GeoConsts": [
@@ -207,7 +207,7 @@
             {
                 "Container": "Stack1",
                 "Material": 2,
-                "Name": "TunelIn",
+                "Name": "TunnelIn",
                 "Phi": 0,
                 "Psi": 0,
                 "Shape": "TGeoTube",
@@ -273,7 +273,7 @@
             {
                 "Container": "Stack1",
                 "Material": 2,
-                "Name": "TunelOut",
+                "Name": "TunnelOut",
                 "Phi": 0,
                 "Psi": 0,
                 "Shape": "TGeoTube",
@@ -289,7 +289,7 @@
                         "Settings": {
                             "CutOffAngleSpectrum_deg": [
                             ],
-                            "CutOffAngle_deg": 90,
+                            "CutOffAngle_deg": 80.6332,
                             "Length_mm": 1000
                         },
                         "Type": "OpticalFiber"
@@ -1851,7 +1851,7 @@
                     "Settings": {
                         "CutOffAngleSpectrum_deg": [
                         ],
-                        "CutOffAngle_deg": 90,
+                        "CutOffAngle_deg": 80.6332,
                         "Length_mm": 1000
                     },
                     "Type": "OpticalFiber"
