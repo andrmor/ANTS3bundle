@@ -3,6 +3,7 @@
 #include "ajsontools.h"
 #include "aerrorhub.h"
 #include "aphotonsimhub.h"
+#include "aphotonfunctionalhub.h"
 #include "aparticlesimhub.h"
 
 #include "TFormula.h"
@@ -39,6 +40,7 @@ bool AGeoConsts::isGeoConstInUseGlobal(const QRegularExpression & nameRegExp, co
         if (r.Expression.contains(nameRegExp)) return true;
 
     if (obj->isGeoConstInUseRecursive(nameRegExp)) return true;
+    if (!APhotonFunctionalHub::getConstInstance().isGeoConstInUse(nameRegExp).isEmpty()) return true;
 
     return false;
 }
@@ -312,6 +314,7 @@ bool AGeoConsts::rename(int index, const QString & newName, AGeoObject * world, 
     replaceGeoConstName(rec.RegExp, newName, index);
     world->replaceGeoConstNameRecursive(rec.RegExp, newName);
     APhotonSimHub::getInstance().replaceGeoConstName(rec.RegExp, newName);
+    APhotonFunctionalHub::getInstance().replaceGeoConstName(rec.RegExp, newName);
 #ifndef LSIM
     AParticleSimHub::getInstance().replaceGeoConstName(rec.RegExp, newName);
 #endif
@@ -441,7 +444,10 @@ QString AGeoConsts::isGeoConstInUse(const QRegularExpression & nameRegExp, int i
     const AGeoObject * obj = world->isGeoConstInUseRecursive(nameRegExp);
     if (obj) return QString(" cannot be removed.\nThe first object using it:\n\n%1").arg(obj->Name);
 
-    QString str = APhotonSimHub::getInstance().isGeoConstInUse(nameRegExp);
+    QString str = APhotonFunctionalHub::getConstInstance().isGeoConstInUse(nameRegExp);
+    if (!str.isEmpty()) return QString(" cannot be removed because it is used by %1.").arg(str);
+
+    str = APhotonSimHub::getInstance().isGeoConstInUse(nameRegExp);
     if (!str.isEmpty()) return QString(" cannot be removed, it is in used by:\n\n%1").arg(str);
 
 #ifndef LSIM
@@ -507,6 +513,7 @@ void AGeoConsts::updateRunTimeProperties()
 void AGeoConsts::updateSimProperties()
 {
     APhotonSimHub::getInstance().updateGeoConstRelatedSimProperties();
+    APhotonFunctionalHub::getInstance().updateGeoConstRelatedSimProperties();
 #ifndef LSIM
     AParticleSimHub::getInstance().updateGeoConstRelatedSimProperties();
 #endif

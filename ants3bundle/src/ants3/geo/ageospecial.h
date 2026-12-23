@@ -94,6 +94,10 @@ public:
 
     QString getType() const override {return QStringLiteral("PhotonFunctional");}
 
+    void introduceGeoConstValues(QString & errorStr) override;
+    bool isGeoConstInUse(const QRegularExpression & nameRegExp) const override;
+    void replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName) override;
+
     APhotonFunctionalModel * DefaultModel = nullptr;
 
     void readFromJson(const QJsonObject & json, const QString & objectName);

@@ -151,6 +151,13 @@ void APhotFunctWindow::updateGui()
             table->item(row, 2)->setForeground(QColor(192, 115, 0));
             table->item(row, 2)->setToolTip("Deprecated fiber self-connection");
         }
+        const auto * fiber = dynamic_cast<const APFM_OpticalFiber *>(model);
+        if (!disabled && fiber && !fiber->strLength_mm.isEmpty())
+        {
+            QString tip = QString("Length = %1").arg(fiber->strLength_mm);
+            if (invalid) tip = error + "\n" + tip;
+            table->item(row, 4)->setToolTip(tip);
+        }
         ++row;
     }
 
@@ -458,7 +465,8 @@ void APhotFunctWindow::on_pbHelp_clicked()
         "Changing only a connection keeps the existing settings. Indices follow geometry registration order. "
         "Recheck assignments after geometry changes.\n\n"
         "A question mark indicates a missing link. Choose a destination and click Modify. "
-        "Leave Linked to empty to disconnect. Bidirectional means that both ends point to each other. "
+        "Leave Linked to empty to disconnect. A bidirectional connection links both ends. "
+        "Each direction uses the settings of its entrance. Editing one end leaves the other unchanged. "
         "Uncheck it to remove the reverse connection. Changes to other existing links require confirmation. "
         "Show connections displays the applied links until you click Modify. Blue indicates outgoing, "
         "orange incoming and violet both directions together. The checkboxes follow the selected row. "

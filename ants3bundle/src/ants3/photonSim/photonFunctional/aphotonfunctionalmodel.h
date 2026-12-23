@@ -6,6 +6,7 @@
 #include <vector>
 
 class QJsonObject;
+class QRegularExpression;
 class AGeoObject;
 class AMaterial;
 
@@ -29,6 +30,10 @@ public:
 
     // Always check intrinsic constraints. For run readiness also check settings
     // activated by the current simulation configuration. Do not prepare runtime data here.
+    virtual QString updateGeoConstRelatedProperties() {return "";}
+    virtual bool isGeoConstInUse(const QRegularExpression &) const {return false;}
+    virtual void replaceGeoConstName(const QRegularExpression &, const QString &) {}
+
     virtual QString checkModel(bool /*checkReadyForRun*/) const {return "";}
 
     void writeToJson(QJsonObject & json) const;
@@ -83,7 +88,12 @@ public:
 
     bool applyModel(APhotonExchangeData & photonData, int index, int linkedToIndex) override;
 
+    QString updateGeoConstRelatedProperties() override;
+    bool isGeoConstInUse(const QRegularExpression & nameRegExp) const override;
+    void replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName) override;
+
     double Length_mm = 100.0;
+    QString strLength_mm;
 
     double CutOffAngle_deg = 80.0;
     std::vector<std::pair<double,double>> CutOffAngleSpectrum_deg;
@@ -93,6 +103,9 @@ public:
     double _radius = 0;
     double _halfLength = 0; // half-length of the trigger object, used to reject side-wall entries
     const AMaterial * _material = nullptr;
+
+private:
+    QString LengthError;
 };
 
 class APFM_ThinLens : public APhotonFunctionalModel

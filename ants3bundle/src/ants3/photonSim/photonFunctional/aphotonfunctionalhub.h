@@ -43,6 +43,10 @@ public:
     const std::vector<APhotonFunctionalRecord> & records() const {return OverritenRecords;}
     const APhotonFunctionalRecord * findRecord(int index) const;
     APhotonFunctionalModel * findModel(int index) const;
+    QString isGeoConstInUse(const QRegularExpression & nameRegExp) const;
+    void replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName);
+    void updateGeoConstRelatedSimProperties();
+
     bool hasIncoming(int index) const;
 
     // Apply optional settings and connection together. A missing argument leaves that part unchanged.

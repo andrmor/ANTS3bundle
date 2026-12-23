@@ -135,6 +135,26 @@ APhotonFunctionalModel * APhotonFunctionalHub::findModel(int index) const
     return geometryModel(index);
 }
 
+QString APhotonFunctionalHub::isGeoConstInUse(const QRegularExpression & nameRegExp) const
+{
+    for (const auto & rec : OverritenRecords)
+        if (rec.Model && rec.Model->isGeoConstInUse(nameRegExp))
+            return QString("Photon functional %1 (override)").arg(rec.Index);
+    return "";
+}
+
+void APhotonFunctionalHub::replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName)
+{
+    for (auto & rec : OverritenRecords)
+        if (rec.Model) rec.Model->replaceGeoConstName(nameRegExp, newName);
+}
+
+void APhotonFunctionalHub::updateGeoConstRelatedSimProperties()
+{
+    for (auto & rec : OverritenRecords)
+        if (rec.Model) rec.Model->updateGeoConstRelatedProperties();
+}
+
 bool APhotonFunctionalHub::hasIncoming(int index) const
 {
     for (const auto & rec : OverritenRecords)
@@ -425,6 +445,8 @@ QString APhotonFunctionalHub::checkAssignment(int index) const
         return "";
     }
 
+    // Also called by the manager and lsim immediately before runtime preparation.
+    model->updateGeoConstRelatedProperties();
     const QString error = model->checkModel(true);
     if (!error.isEmpty()) return QString("Photon functional %1 (%2): %3").arg(index).arg(model->getType(), error);
     if (to < 0)

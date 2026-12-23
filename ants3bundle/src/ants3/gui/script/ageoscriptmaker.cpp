@@ -33,7 +33,17 @@ static QString functionalSettings(const APhotonFunctionalModel & model, bool pyt
 {
     QJsonObject js;
     model.writeSettingsToJson(js);
+    // Export GeoConsts as script variables, just as for geometry dimensions.
+    QString length = js.take("strLength_mm").toString();
+    if (!length.isEmpty()) js.remove("Length_mm");
     QString settings = QString::fromUtf8(QJsonDocument(js).toJson(QJsonDocument::Compact));
+    if (!length.isEmpty())
+    {
+        AGeoConsts::getConstInstance().formulaToScript(length, python);
+        settings.chop(1);
+        if (!js.isEmpty()) settings += ", ";
+        settings += "\"Length_mm\": (" + length + ")}";
+    }
     if (python)
     {
         settings.replace(":true", ":True");

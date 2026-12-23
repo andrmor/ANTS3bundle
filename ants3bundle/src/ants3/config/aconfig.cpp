@@ -159,6 +159,7 @@ QString AConfig::tryReadFromJson(const QJsonObject & json)
     AErrorHub::clear();
 
     // to eliminate cross-talk in GeoConst-related sim properties, clear sim hubs first
+    APhotonFunctionalHub::getInstance().clearAllRecords();
     APhotonSimHub::getInstance().clear();
     AParticleSimHub::getInstance().clear();
 

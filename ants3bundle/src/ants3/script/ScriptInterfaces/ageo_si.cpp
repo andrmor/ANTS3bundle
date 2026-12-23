@@ -78,7 +78,9 @@ AGeo_SI::AGeo_SI() :
 
     Help["setPhotonFunctional"] = "Assign a model and its settings to a geometry template before geo.updateGeometry().";
     Help["getPhotonFunctionalIndices"] = "Global indices in registration order for this template across all Instances or within one named Instance. Call geo.updateGeometry() after geometry edits and before using indices. No match aborts.";
-    Help["configurePhotonFunctional"] = "Override settings of the same model type. The optional target also establishes a directional link. Use connectPhotonFunctionals alone to inherit settings.";
+    Help["getConfigObjectForPhotonFunctional"] = "Return effective settings for this index. For OpticalFiber, Length_mm is the resolved length and strLength_mm is the expression.";
+    Help["configurePhotonFunctional"] = "Override settings of the same model type. The optional target also establishes a directional link. Use connectPhotonFunctionals alone to inherit settings. "
+                                        "For OpticalFiber, a nonempty strLength_mm takes precedence. Clear it to assign Length_mm directly.";
     Help["connectPhotonFunctionals"] = "Connect source to destination, optionally both ways. Reactivates endpoints. Disconnect conflicting outgoing links first. Fiber self-links are deprecated.";
     Help["disconnectPhotonFunctional"] = "Remove only the outgoing link. Retain the model settings.";
     Help["clearPhotonFunctionalAttribution"] = "Remove all overrides, connections and disabled states.";
@@ -2007,9 +2009,15 @@ QVariantMap AGeo_SI::getConfigObjectForPhotonFunctional(int index)
 {
     if (!checkRegistration()) return {};
     if (index < 0 || size_t(index) >= GeoHub.PhotonFunctionals.size()) return {};
-    const auto * model = APhotonFunctionalHub::getInstance().findModel(index);
+    auto * model = APhotonFunctionalHub::getInstance().findModel(index);
     if (!model) return {};
 
+    const QString error = model->updateGeoConstRelatedProperties();
+    if (!error.isEmpty())
+    {
+        abort(QString("Cannot resolve settings for photon functional %1: %2").arg(index).arg(error));
+        return {};
+    }
     QJsonObject js;
     model->writeSettingsToJson(js);
     return js.toVariantMap();

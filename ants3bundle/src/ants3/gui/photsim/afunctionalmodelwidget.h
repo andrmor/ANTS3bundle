@@ -9,6 +9,7 @@
 class QVBoxLayout;
 class QDoubleValidator;
 class QLineEdit;
+class AOneLineTextEdit;
 class QPushButton;
 class QCheckBox;
 class QLabel;
@@ -79,7 +80,7 @@ public:
     QString updateModel(APhotonFunctionalModel * model) override;
 
 protected:
-    QLineEdit * leLength = nullptr;
+    AOneLineTextEdit * leLength = nullptr;
     QLineEdit * leMaxAngle = nullptr;
     //QLineEdit * leAbs = nullptr;
 

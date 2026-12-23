@@ -187,9 +187,27 @@ void AGeoPhotonFunctional::readFromJson(const QJsonObject & json, const QString 
     DefaultModel = APhotonFunctionalModel::factory(js);
 }
 
+void AGeoPhotonFunctional::introduceGeoConstValues(QString &)
+{
+    // Only the effective model of an enabled physical copy has to be ready for a run.
+    if (DefaultModel) DefaultModel->updateGeoConstRelatedProperties();
+}
+
+bool AGeoPhotonFunctional::isGeoConstInUse(const QRegularExpression & nameRegExp) const
+{
+    return DefaultModel && DefaultModel->isGeoConstInUse(nameRegExp);
+}
+
+void AGeoPhotonFunctional::replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName)
+{
+    if (DefaultModel) DefaultModel->replaceGeoConstName(nameRegExp, newName);
+}
+
 void AGeoPhotonFunctional::doWriteToJson(QJsonObject & json) const
 {
     QJsonObject js;
+    // A script can save after a constant edit without rebuilding geometry.
+    DefaultModel->updateGeoConstRelatedProperties();
     DefaultModel->writeToJson(js);
     json["Model"] = js;
 }

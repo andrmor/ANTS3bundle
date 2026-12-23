@@ -258,10 +258,10 @@
             <item>
              <widget class="QCheckBox" name="cbBoth">
               <property name="toolTip">
-               <string>Checked when both ends point to each other. Uncheck and click Modify to remove the reverse connection.</string>
+               <string>Both ends point to each other. Each direction uses its own entrance settings. Uncheck and click Modify to remove the reverse connection.</string>
               </property>
               <property name="text">
-               <string>Bidirectional</string>
+               <string>Bidirectional connection</string>
               </property>
              </widget>
             </item>

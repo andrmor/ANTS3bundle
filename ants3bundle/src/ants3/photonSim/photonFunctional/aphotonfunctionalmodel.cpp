@@ -4,6 +4,8 @@
 #include "aphotonsimhub.h"
 #include "avector.h"
 #include "ageometryhub.h"
+#include "ageoconsts.h"
+#include <QRegularExpression>
 #include "aerrorhub.h"
 
 #include "TGeoNode.h"
@@ -47,6 +49,7 @@ QString APhotonFunctionalModel::validateJson(const QJsonObject & json)
         const QString key = it.key();
         const QJsonValue value = it.value();
         const QString field = QString("%1 setting \"%2\"").arg(type, key);
+        if (type == "OpticalFiber" && key == "strLength_mm" && !value.isString()) return field + " must be a string.";
         if (key == "Gray" && !value.isBool()) return field + " must be a Boolean (true or false).";
         if (key == "Length_mm" || key == "CutOffAngle_deg" || key == "FocalLength_mm" || key == "GrayTransmission")
         {
@@ -111,8 +114,41 @@ void APhotonFunctionalModel::readFromJson(const QJsonObject & json)
 
 // ---
 
+QString APFM_OpticalFiber::updateGeoConstRelatedProperties()
+{
+    LengthError.clear();
+    if (strLength_mm.isEmpty()) return "";
+
+    // Keep an invalid expression editable, even on a disabled or overridden endpoint.
+    // Never use the saved number for transport if evaluation failed.
+    QString expression = strLength_mm;
+    QString error;
+    double length = 0;
+    if (expression.contains("ParentIndex"))
+        LengthError = "ParentIndex is not available in a fiber length. Use a GeoConst or a per-copy override.";
+    else if (expression.trimmed().isEmpty() ||
+             !AGeoConsts::getConstInstance().updateDoubleParameter(error, expression, length, false, false, false))
+        LengthError = QString("Invalid fiber length expression \"%1\". %2").arg(strLength_mm, error);
+    else if (!std::isfinite(length) || length < 0)
+        LengthError = QString("Fiber length \"%1\" must give a finite, nonnegative value in mm. Received %2 mm.").arg(strLength_mm).arg(length);
+    else
+        Length_mm = length;
+    return LengthError;
+}
+
+bool APFM_OpticalFiber::isGeoConstInUse(const QRegularExpression & nameRegExp) const
+{
+    return strLength_mm.contains(nameRegExp);
+}
+
+void APFM_OpticalFiber::replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName)
+{
+    strLength_mm.replace(nameRegExp, newName);
+}
+
 QString APFM_OpticalFiber::checkModel(bool checkReadyForRun) const
 {
+    if (!LengthError.isEmpty()) return LengthError;
     if (!std::isfinite(Length_mm) || Length_mm < 0)
         return QString("Length_mm must be finite and nonnegative. Received %1 mm.").arg(Length_mm);
 
@@ -144,6 +180,7 @@ QString APFM_OpticalFiber::checkSpectrum(const std::vector<std::pair<double,doub
 void APFM_OpticalFiber::writeSettingsToJson(QJsonObject & json) const
 {
     json["Length_mm"] = Length_mm;
+    json["strLength_mm"] = strLength_mm;
     json["CutOffAngle_deg"] = CutOffAngle_deg;
 
     {
@@ -157,6 +194,8 @@ void APFM_OpticalFiber::readSettingsFromJson(const QJsonObject & json)
 {
     CutOffAngle_deg = 80.0;
     jstools::parseJson(json, "Length_mm", Length_mm);
+    strLength_mm = json.value("strLength_mm").toString();
+    updateGeoConstRelatedProperties();
     jstools::parseJson(json, "CutOffAngle_deg", CutOffAngle_deg);
     //jstools::parseJson(json, "AbsCoeff", AbsCoeff);
 
@@ -170,7 +209,13 @@ void APFM_OpticalFiber::readSettingsFromJson(const QJsonObject & json)
 
 QString APFM_OpticalFiber::printSettingsToString() const
 {
-    QString txt = QString("L = %0 mm; ").arg(Length_mm);
+    QString txt = LengthError.isEmpty() ? QString("L = %0 mm").arg(Length_mm) : QString("L = ?");
+    if (!strLength_mm.isEmpty())
+    {
+        const QString expression = strLength_mm.size() > 24 ? strLength_mm.left(23) + "…" : strLength_mm;
+        txt += " (" + expression + ")";
+    }
+    txt += "; ";
 
     if (CutOffAngleSpectrum_deg.empty())
         txt += QString("CutOffAngle = %1 deg").arg(CutOffAngle_deg);

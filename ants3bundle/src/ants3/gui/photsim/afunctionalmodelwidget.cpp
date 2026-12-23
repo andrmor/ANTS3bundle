@@ -1,4 +1,6 @@
 #include "afunctionalmodelwidget.h"
+#include "aonelinetextedit.h"
+#include "ageobasedelegate.h"
 #include "aphotonsimhub.h"
 #include "afiletools.h"
 #include "guitools.h"
@@ -8,6 +10,7 @@
 #include <QHBoxLayout>
 #include <QLabel>
 #include <QLineEdit>
+#include <QFontMetrics>
 #include <QLocale>
 #include <QDoubleValidator>
 #include <QDialog>
@@ -244,15 +247,18 @@ AFunctionalModelWidget_OpticalFiber::AFunctionalModelWidget_OpticalFiber(const A
 {
     QHBoxLayout * lay = new QHBoxLayout(); lay->setContentsMargins(3,0,3,0);
 
-    lay->addWidget( new QLabel(QString("Length:")) );
-    leLength = new QLineEdit(); leLength->setValidator(DoubleValidator);
-    leLength->setToolTip("Axial length of the equivalent straight fiber in mm. Endpoint thicknesses are excluded.\n"
-                         "Zero transfers the photon in local coordinates without internal reflections, attenuation or delay.\n"
-                         "Endpoint rotations and the entrance and exit interfaces still apply.");
-    connect(leLength, &QLineEdit::editingFinished, this, &AFunctionalModelWidget::modified);
-    lay->addWidget(leLength);
+    QLabel * lengthLabel = new QLabel("Length:");
+    lay->addWidget(lengthLabel);
+    leLength = new AOneLineTextEdit();
+    AGeoBaseDelegate::configureHighligherAndCompleter(leLength);
+    lengthLabel->setToolTip("Enter a number or a GeoConst expression.\n"
+                            "Axial length of the equivalent straight fiber in mm. Endpoint thicknesses are excluded.\n"
+                            "Zero transfers the photon in local coordinates without internal reflections, attenuation or delay.\n"
+                            "Endpoint rotations and the entrance and exit interfaces still apply.");
+    connect(leLength, &AOneLineTextEdit::editingFinished, leLength, &AOneLineTextEdit::updateTooltip);
+    connect(leLength, &AOneLineTextEdit::editingFinished, this, &AFunctionalModelWidget::modified);
+    lay->addWidget(leLength, 1);
     lay->addWidget(new QLabel("mm  "));
-    lay->addStretch();
     /*
     lay->addWidget(new QLabel("Core diameter:"));
     leCoreDiameter = new QLineEdit(); leCoreDiameter->setValidator(DoubleValidator);
@@ -263,34 +269,42 @@ AFunctionalModelWidget_OpticalFiber::AFunctionalModelWidget_OpticalFiber(const A
     MainLayout->addLayout(lay);
 
     lay = new QHBoxLayout(); lay->setContentsMargins(3,0,3,0);
-    lay->addWidget( new QLabel(QString("Cut-off angle:")) );
+    lay->addWidget(new QLabel("Cut-off angle (default):"));
     leMaxAngle = new QLineEdit(); leMaxAngle->setValidator(DoubleValidator);
+    leMaxAngle->setMinimumWidth(leMaxAngle->fontMetrics().horizontalAdvance("00.0000000") + 12);
+    const QString defaultTip = "The default applies when no spectrum is loaded, wavelength resolution is off, "
+                               "or the photon wavelength is undefined.";
     leMaxAngle->setToolTip("Minimum angle of incidence to the wall normal for reflection. For a step-index fiber use asin(nCladding / nCore).\n"
                            "0° reflects at every wall hit. 90° rejects every wall hit. Direct rays are unaffected.\n"
-                           "The scalar applies without a spectrum, wavelength resolution or a defined photon wavelength.");
+                           + defaultTip);
     connect(leMaxAngle, &QLineEdit::editingFinished, this, &AFunctionalModelWidget::modified);
     lay->addWidget(leMaxAngle);
     lay->addWidget(new QLabel("deg"));
     QPushButton * calculate = new QPushButton("Calculate...");
-    calculate->setToolTip("Calculate the scalar cut-off from core and cladding refractive indices at the same wavelength.");
+    calculate->setToolTip("Calculate the default cut-off angle from core and cladding refractive indices at the same wavelength.");
     connect(calculate, &QPushButton::clicked, this, &AFunctionalModelWidget_OpticalFiber::onCalculateClicked);
     lay->addWidget(calculate);
-    lay->addStretch();
-    lay->addWidget(new QLabel(QString("vs %0:").arg(QChar(0x3bb))));
-    pbShowAng = new QPushButton("Show", this); pbShowAng->setMaximumWidth(55);
-    pbShowAng->setToolTip("Show the input spectrum. Right-click for values on the simulation wavelength grid.");
+    MainLayout->addLayout(lay);
+
+    lay = new QHBoxLayout(); lay->setContentsMargins(3 + fontMetrics().height(), 0, 3, 0);
+    QLabel * waveLabel = new QLabel("Wavelength-resolved:");
+    waveLabel->setToolTip("Cut-off angle as a function of wavelength.\n" + defaultTip);
+    lay->addWidget(waveLabel);
+    pbShowAng = new QPushButton("Show", this);
     connect(pbShowAng, &QPushButton::clicked, this, &AFunctionalModelWidget_OpticalFiber::onShowAngClicked);
     pbShowAng->setContextMenuPolicy(Qt::CustomContextMenu);
     connect(pbShowAng, &QPushButton::customContextMenuRequested, this, &AFunctionalModelWidget_OpticalFiber::onShowAngRightClicked);
     lay->addWidget(pbShowAng);
-    pbLoadAng = new QPushButton("Load", this);  pbLoadAng->setMaximumWidth(55);
+    pbLoadAng = new QPushButton("Load", this);
     pbLoadAng->setToolTip("Increasing wavelength in nm and cut-off angle in degrees (0 to 90 inclusive).\n"
                           "Linear interpolation between points, constant beyond the endpoints.");
     connect(pbLoadAng, &QPushButton::clicked, this, &AFunctionalModelWidget_OpticalFiber::onLoadAngClicked);
     lay->addWidget(pbLoadAng);
     pbDeleteAng = new QPushButton("X", this); pbDeleteAng->setMaximumWidth(20);
+    pbDeleteAng->setToolTip("Clear the spectrum and use the default cut-off angle for all wavelengths.");
     connect(pbDeleteAng, &QPushButton::clicked, this, &AFunctionalModelWidget_OpticalFiber::onDeleteAngClicked);
     lay->addWidget(pbDeleteAng);
+    lay->addStretch();
     MainLayout->addLayout(lay);
 
     /*
@@ -322,7 +336,8 @@ AFunctionalModelWidget_OpticalFiber::AFunctionalModelWidget_OpticalFiber(const A
     //lay->addStretch();
     //MainLayout->addLayout(lay);
 
-    leLength->setText(QString::number(model->Length_mm, 'g', QLocale::FloatingPointShortest));
+    leLength->setText(model->strLength_mm.isEmpty() ?
+                      QString::number(model->Length_mm, 'g', QLocale::FloatingPointShortest) : model->strLength_mm);
     leMaxAngle->setText(QString::number(model->CutOffAngle_deg, 'g', QLocale::FloatingPointShortest));
     AngSpectrum = model->CutOffAngleSpectrum_deg;
     //leAbs->setText(QString::number(model->AbsCoeff));
@@ -336,12 +351,17 @@ QString AFunctionalModelWidget_OpticalFiber::updateModel(APhotonFunctionalModel 
     if (ofm)
     {
         bool ok;
-        const double length = leLength->text().toDouble(&ok);
-        if (!ok) return "Enter a numerical fiber length in mm.";
+        const QString text = leLength->text();
+        if (text.trimmed().isEmpty()) return "Enter a fiber length in mm or a GeoConst expression.";
+        const double length = text.toDouble(&ok);
+        // Preserve an unchanged numeric expression supplied through JSON.
+        const bool numeric = ok && text != ofm->strLength_mm;
         const double cutOff = leMaxAngle->text().toDouble(&ok);
         if (!ok) return "Enter a numerical cut-off angle in degrees.";
 
-        ofm->Length_mm = length;
+        ofm->strLength_mm = numeric ? QString() : text;
+        if (numeric) ofm->Length_mm = length;
+        ofm->updateGeoConstRelatedProperties();
         ofm->CutOffAngle_deg = cutOff;
         ofm->CutOffAngleSpectrum_deg = AngSpectrum;
     }
@@ -352,6 +372,8 @@ void AFunctionalModelWidget_OpticalFiber::updateButtons()
 {
     bool bHaveAngSpectrum = (!AngSpectrum.empty());
     pbShowAng->setEnabled(bHaveAngSpectrum);
+    pbShowAng->setToolTip(QString("Show the input spectrum. Number of points: %1.\nRight-click for values on the simulation wavelength grid.")
+                          .arg(AngSpectrum.size()));
     pbDeleteAng->setEnabled(bHaveAngSpectrum);
 
     /*
