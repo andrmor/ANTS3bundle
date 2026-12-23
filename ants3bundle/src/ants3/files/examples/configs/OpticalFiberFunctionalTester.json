@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "A \"physical\" model of an optical fiber is above the source (z=0), and a matching OpticalFiber functional model is below it.\n\nRun optical simulation and compare hits, spatial distributions, angles and arrival times in MonitorDirectModel and MonitorFunctionalModel. \n\nFor a compact drawing, set FiberL to 10 mm and enable parallel view.\n\nTo see that caustics match for both models, change: FiberL to 20 mm, flood diamter to 0, flood center to (0,0.2,0), fixed emission direction to (1,0,0) and cone half-angle to 90 deg",
+    "ConfigDescription": "A \"physical\" model of an optical fiber is above the source (z=0), and a matching OpticalFiber functional model is below it. Note that the geometry constant FiberL controls the fiber length for both models.\n\nRun optical simulation and compare hits, spatial distributions, angles and arrival times in MonitorDirectModel and MonitorFunctionalModel. \n\nFor a compact drawing, set FiberL to 10 mm and enable parallel view.\n\nTo compare the caustic patterns produced by both models, set FiberL to 20 mm, the flood outer diameter to zero and the flood center to (0, 0.2, 0) mm. Select Cone emission with direction vector (1, 0, 0) and half-angle 90°. Compare the XY distributions in both monitors.",
     "ConfigName": "Fiber functional model tester",
     "Geometry": {
         "GeoConsts": [
