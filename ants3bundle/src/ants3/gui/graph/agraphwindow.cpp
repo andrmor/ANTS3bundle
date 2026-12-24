@@ -1518,7 +1518,7 @@ bool AGraphWindow::onScriptDrawTree(TTree * tree, QString what, QString cond, QS
     const std::vector<QString> vDisreguard = {"func", "same", "pfc", "plc", "pmc", "lego", "col", "candle", "violin", "cont", "list", "cyl", "pol", "scat"};
     for (const QString & s : vDisreguard) howProc.remove(s, Qt::CaseInsensitive);
     bool bHistToGraph = ( num == 2 && ( howProc.contains("L") || howProc.contains("C") ) );
-    qDebug() << "Graph instead of hist?"<< bHistToGraph;
+    //qDebug() << "Graph instead of hist?"<< bHistToGraph;
 
     QVariantList defaultBR;
     defaultBR << (int)100 << (double)0 << (double)0;
@@ -2273,7 +2273,7 @@ void AGraphWindow::onBasketItemDoubleClicked(QTreeWidgetItem * item)
 {
     if (!item) return;
 
-    qDebug() << Basket->getName(lwBasket->getBasketIndex(item)) << Basket->getParentGroup(lwBasket->getBasketIndex(item));
+    //qDebug() << Basket->getName(lwBasket->getBasketIndex(item)) << Basket->getParentGroup(lwBasket->getBasketIndex(item));
 
     if (lwBasket->isGroup(item))
         item->setExpanded(!item->isExpanded());
@@ -2682,7 +2682,7 @@ void AGraphWindow::onBasketAction_AddGroup(int iBasketIndex, bool isGroup)
         }
     }
 
-    qDebug() << "Add group triggered for index" << iBasketIndex << "Target is group?" << isGroup << "Parent group:" << parentGroup << "Insert position:" << insertRow;
+    //qDebug() << "Add group triggered for index" << iBasketIndex << "Target is group?" << isGroup << "Parent group:" << parentGroup << "Insert position:" << insertRow;
 
     err = Basket->addGroup(name, parentGroup, insertRow);
 
@@ -2692,7 +2692,7 @@ void AGraphWindow::onBasketAction_AddGroup(int iBasketIndex, bool isGroup)
 
 void AGraphWindow::onBasketReorderRequested(std::vector<int> & indexes, int toRow, int on0above1below2viewport3)
 {
-    qDebug() << "Basker reorder --> to" << toRow << "( of" << Basket->size() << ")  and on0above1below2viewport3 is" << on0above1below2viewport3;
+    //qDebug() << "Basker reorder --> to" << toRow << "( of" << Basket->size() << ")  and on0above1below2viewport3 is" << on0above1below2viewport3;
 
     QString newParentGroup;
     int insertRow = toRow;
@@ -2794,7 +2794,7 @@ void AGraphWindow::onBasketReorderRequested(std::vector<int> & indexes, int toRo
         return;
     }
 
-    qDebug() << "Requesting reorder for items" << indexes << "To new parent:" << newParentGroup << "and insert position " << insertRow << " and on0above1below2viewport3:" << on0above1below2viewport3;
+    //qDebug() << "Requesting reorder for items" << indexes << "To new parent:" << newParentGroup << "and insert position " << insertRow << " and on0above1below2viewport3:" << on0above1below2viewport3;
 
     QString error = Basket->reorder(indexes, insertRow, newParentGroup);
     if (!error.isEmpty())
@@ -3678,7 +3678,7 @@ void AGraphWindow::show3D(QString castorFileName, bool keepSettings)
 
 void AGraphWindow::addObjectToBasket(TObject * obj, QString options, QString name)
 {
-    qDebug() << "Requested to add object" << obj << "with options" << options << "as" << name;
+    //qDebug() << "Requested to add object" << obj << "with options" << options << "as" << name;
 
     std::vector<ADrawObject> tmp;
     tmp.push_back( ADrawObject(obj, options) );
