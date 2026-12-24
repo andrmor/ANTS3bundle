@@ -1509,8 +1509,7 @@ void ACore_SI::save3DBinaryArray(QVariantList data, QString fileName, int iDataI
             outStream << char(dataId);
 
             QVariantList lev2array = lev1array[i1].toList();
-
-            qDebug() << lev2array << DataFormatSelector;
+            //qDebug() << lev2array << DataFormatSelector;
 
             if (lev2array.size() > DataFormatSelector.size())
             {
