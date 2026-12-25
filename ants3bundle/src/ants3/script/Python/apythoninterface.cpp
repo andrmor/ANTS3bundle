@@ -1,5 +1,11 @@
 #include "apythoninterface.h"
 
+#include <algorithm>
+#include <array>
+#include <cmath>
+#include <limits>
+#include <utility>
+
 #include <QObject>
 #include <QDebug>
 #include <QMetaMethod>
@@ -51,652 +57,528 @@ bool APythonInterface::registerUnit(QObject * unit, const QString & unitName)  /
     return true;
 }
 
-bool APythonInterface::pyObjectToVariant(PyObject * po, QVariant & var)
+// Python -> Qt. Keep all mutable state local to the call: an iterator can
+// itself call another script method while we are preparing the arguments.
+namespace
 {
-    if (PyBool_Check(po))
-    {
-        bool res = PyObject_IsTrue(po);
-        var = res;
-        return true;
-    }
-    if (PyLong_Check(po))
-    {
-        int i = PyLong_AsLong(po);
-        var = i;
-        return true;
-    }
-    if (PyFloat_Check(po))
-    {
-        double d = PyFloat_AsDouble(po);
-        var = d;
-        return true;
-    }
-    if (PyUnicode_Check(po))
-    {
-        QString s(PyUnicode_AsUTF8(po));
-        var = s;
-        return true;
-    }
-    if (PyTuple_Check(po))
-    {
-        QVariantList vl;
-        bool ok = pyObjectToVariantList(po, vl);
-        if (!ok) return false;
-        var = vl;
-        return true;
-    }
-    if (PyDict_Check(po))
-    {
-        QVariantMap vm;
-        bool ok = pyObjectToVariantMap(po, vm);
-        if (!ok) return false;
-        var = vm;
-        return true;
-    }
-
-    if (PyList_Check(po))
-    {
-        QVariantList vl;
-        bool ok = pyObjectToVariantList(po, vl);
-        if (!ok) return false;
-        var = vl;
-        return true;
-    }
-    if (PySet_Check(po))
-    {
-        QVariantList vl;
-        bool ok = pyObjectToVariantList(po, vl);
-        if (!ok) return false;
-        var = vl;
-        return true;
-    }
-
-    return false;
-}
-
-bool APythonInterface::pyObjectToVariantList(PyObject * po, QVariantList & list)
-{
-    int res = PyTuple_Check(po);
-    if (res)
-    {
-        const int size = PyTuple_Size(po);
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        list.clear(); list.reserve(size); for (int i = 0; i < size; i++) list << QVariant();
-#else
-        list.resize(size);
-#endif
-        for (int i = 0; i < size; i++)
-        {
-            PyObject * el = PyTuple_GetItem(po, i); // borrowed
-            bool ok = pyObjectToVariant(el, list[i]);
-            if (!ok) break;
-        }
-        return true;
-    }
-
-    res = PyList_Check(po);
-    if (res)
-    {
-        const int size = PyList_Size(po);
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        list.clear(); list.reserve(size); for (int i = 0; i < size; i++) list << QVariant();
-#else
-        list.resize(size);
-#endif
-        for (int i = 0; i < size; i++)
-        {
-            PyObject * el = PyList_GetItem(po, i); // borrowed
-            bool ok = pyObjectToVariant(el, list[i]);
-            if (!ok) break;
-        }
-        return true;
-    }
-
-    // last resort: check if it is possible to iterate over items
-    list.clear();
-    PyObject * iterator = PyObject_GetIter(po); // new ref
-    if (!iterator) return false;
-    PyObject * item = nullptr;
-    bool ok = false;
-    while ((item = PyIter_Next(iterator)))  // new ref
-    {
-        QVariant var;
-        ok = pyObjectToVariant(item, var);
-        Py_DECREF(item);
-        if (!ok) break;
-        list.push_back(var);
-    }
-    Py_DECREF(iterator);
-    return ok;
-}
-
-bool APythonInterface::pyObjectToVariantMap(PyObject * po, QVariantMap & map)
-{
-    int res = PyDict_Check(po);
-    if (res)
-    {
-        PyObject * keys = PyDict_Keys(po);   // new ref
-        PyObject * vals = PyDict_Values(po); // new ref
-
-        const int size = PyList_Size(keys);
-        //qDebug() << "++++++++++++++++++++++++" << size;
-        for (int i = 0; i < size; i++)
-        {
-            QString  s(PyUnicode_AsUTF8( PyList_GetItem(keys, i) ));     // borrowed
-            QVariant val;
-            bool ok = pyObjectToVariant( PyList_GetItem(vals, i), val);  // borrowed
-            if (!ok)
-            {
-                Py_DecRef(keys);
-                Py_DecRef(vals);
-                return false;
-            }
-            map[s] = val;
-        }
-        Py_DecRef(keys);
-        Py_DecRef(vals);
-        return true;
-    }
-
-    return false;
-}
-
-// infrastructure for Python->Qt argument conversion
 struct AArgDataHolder
 {
-    bool         Bool;
-    int          Int;
-    double       Double;
+    bool         Bool = false;
+    int          Int = 0;
+    float        Float = 0;
+    double       Double = 0;
     QString      String;
     QVariant     Variant;
     QVariantList List;
     QVariantMap  Map;
 };
-//  !!!*** max number of parameters is 20 !!!!
-static std::array<AArgDataHolder,20> ArgDataHolders;
+
 #if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-bool parseArg(int iArg, PyObject * args, QMetaMethod & met, QGenericArgument & arg)
+using AMethodArg = QGenericArgument;
 #else
-bool parseArg(int iArg, PyObject * args, QMetaMethod & met, QMetaMethodArgument & arg)
+using AMethodArg = QMetaMethodArgument;
 #endif
+
+class AInputConversion
 {
-    PyObject * po = PyTuple_GetItem(args, iArg);  // borrowed
-    AArgDataHolder & h = ArgDataHolders[iArg];
+public:
+    bool argument(PyObject * obj, int type, AArgDataHolder & data, AMethodArg & arg);
+    bool variant(PyObject * obj, QVariant & value);
+    bool sequence(PyObject * obj, QVariantList & list);
+    bool dictionary(PyObject * obj, QVariantMap & map);
 
-    int asType = met.parameterType(iArg); // QMetaType asType = met.parameterMetaType(iArg);
+    // Construct the path only on failure, while unwinding nested containers.
+    QString Path;
+    QString Reason;
+    PyObject * ErrorType = PyExc_TypeError;
 
-    if (asType == QMetaType::Bool) // if (asType == QMetaType(QMetaType::Bool))
+    bool report(const QString & context)
     {
-        int res = PyObject_IsTrue(po);
-        if (res != -1)
-        {
-            h.Bool = res;
-            arg = Q_ARG(bool, h.Bool);
-            return true;
-        }
-    }
-    else if (asType == QMetaType::Int) // else if (asType == QMetaType(QMetaType::Int))
-    {
-        int res = PyLong_Check(po);
-        if (res)
-        {
-            h.Int = PyLong_AsLong(po);
-            arg = Q_ARG(int, h.Int);
-            return true;
-        }
-        res = PyFloat_Check(po);
-        if (res)
-        {
-            h.Int = PyFloat_AsDouble(po);
-            arg = Q_ARG(int, h.Int);
-            return true;
-        }
-    }
-    else if (asType == QMetaType::Double) // else if (asType == QMetaType(QMetaType::Double))
-    {
-        int res = PyFloat_Check(po);
-        if (res)
-        {
-            h.Double = PyFloat_AsDouble(po);
-            arg = Q_ARG(double, h.Double);
-            return true;
-        }
-        res = PyLong_Check(po);
-        if (res)
-        {
-            h.Double = PyLong_AsLong(po);
-            arg = Q_ARG(double, h.Double);
-            return true;
-        }
-    }
-    else if (asType == QMetaType::QString) // else if (asType == QMetaType(QMetaType::QString))
-    {
-        int res = PyUnicode_Check(po);
-        if (res)
-        {
-            h.String = PyUnicode_AsUTF8(po);
-            arg = Q_ARG(QString, h.String);
-            return true;
-        }
-    }
-    else if (asType == QMetaType::QVariant) // else if (asType == QMetaType(QMetaType::QVariant))
-    {
-        bool ok = APythonInterface::pyObjectToVariant(po, h.Variant);
-        if (ok)
-        {
-            arg = Q_ARG(QVariant, h.Variant);
-            return true;
-        }
-    }
-    else if (asType == QMetaType::QVariantList) //  else if (asType == QMetaType(QMetaType::QVariantList))
-    {
-        bool ok = APythonInterface::pyObjectToVariantList(po, h.List);
-        if (ok)
-        {
-            arg = Q_ARG(QVariantList, h.List);
-            return true;
-        }
-    }
-    else if (asType == QMetaType::QVariantMap) // else if (asType == QMetaType(QMetaType::QVariantMap))
-    {
-        bool ok = APythonInterface::pyObjectToVariantMap(po, h.Map);
-        if (ok)
-        {
-            arg = Q_ARG(QVariantMap, h.Map);
-            return true;
-        }
+        // Preserve exceptions raised by user iterators and by the Python API.
+        if (!PyErr_Occurred())
+            PyErr_SetString(ErrorType, (context + Path + ": " + Reason).toUtf8().constData());
+        return false;
     }
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    PyErr_SetString(PyExc_TypeError, QString("Method '%1' argument %2 conversion error to %3").arg(met.name().data()).arg(iArg).arg(QMetaType(asType).name().data()).toLatin1().data());
-#else
-    //PyErr_SetString(PyExc_TypeError, QString("Method '%1' argument %2 conversion error to %3").arg(met.name()).arg(iArg).arg(asType.name()).toLatin1().data());
-    PyErr_SetString(PyExc_TypeError, QString("Method '%1' argument %2 conversion error to %3").arg(met.name()).arg(iArg).arg(QMetaType(asType).name()).toLatin1().data());
-#endif
-    return false;
+private:
+    std::vector<PyObject*> Active;
+
+    bool fail(const QString & reason, PyObject * type = PyExc_TypeError)
+    {
+        Reason = reason;
+        ErrorType = type;
+        return false;
+    }
+
+    bool string(PyObject * obj, QString & value);
+    bool integer(PyObject * obj, qlonglong & value);
+    bool real(PyObject * obj, double & value);
+    bool enter(PyObject * obj);
+    void leave();
+    bool readSequence(PyObject * obj, QVariantList & result);
+    bool readDictionary(PyObject * obj, QVariantMap & result);
+};
+
+bool AInputConversion::string(PyObject * obj, QString & value)
+{
+    if (!PyUnicode_Check(obj)) return fail("expected a string");
+    Py_ssize_t size;
+    const char * text = PyUnicode_AsUTF8AndSize(obj, &size);
+    if (!text) return false;
+    if (size > std::numeric_limits<int>::max()) return fail("string too large", PyExc_OverflowError);
+    value = QString::fromUtf8(text, int(size));
+    return true;
 }
 
-PyObject* APythonInterface::variantToPyObject(const QVariant & var) // returns new ref
+bool AInputConversion::integer(PyObject * obj, qlonglong & value)
 {
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    const int mtype = var.type();
-#else
-    const int mtype = var.metaType().id(); // const QMetaType mtype = var.metaType();
-    //qDebug() << var.typeName();
-#endif
-    if      (mtype == QMetaType::Void)         Py_RETURN_NONE; // return Py_NewRef(Py_None);
-    else if (mtype == QMetaType::Bool)         return PyBool_FromLong(var.toBool()); // else if (mtype == QMetaType(QMetaType::Bool))
-    else if (mtype == QMetaType::Int)          return PyLong_FromLong(var.toInt());
-    else if (mtype == QMetaType::LongLong)     return PyLong_FromLong(var.toInt());
-    else if (mtype == QMetaType::Double)       return PyFloat_FromDouble(var.toDouble());
-    else if (mtype == QMetaType::QString)      return PyUnicode_FromString(var.toString().toLatin1().data());
-    else if (mtype == QMetaType::QVariantList) return listToTuple(var.toList());
-    else if (mtype == QMetaType::QVariantMap)  return mapToDict(var.toMap());
-    return nullptr;
+    value = PyLong_AsLongLong(obj);
+    if (value != -1 || !PyErr_Occurred()) return true;
+    if (!PyErr_ExceptionMatches(PyExc_OverflowError)) return false;
+    PyErr_Clear();
+    return fail("integer outside signed 64-bit range", PyExc_OverflowError);
+}
+
+bool AInputConversion::real(PyObject * obj, double & value)
+{
+    if (PyBool_Check(obj)) return fail("expected a number, got bool");
+    if (PyFloat_Check(obj)) value = PyFloat_AsDouble(obj);
+    else if (PyLong_Check(obj)) value = PyLong_AsDouble(obj);
+    else return fail("expected a real number");
+    if (PyErr_Occurred()) return false;
+    if (!std::isfinite(value)) return fail("expected a finite number", PyExc_ValueError);
+    return true;
+}
+
+bool AInputConversion::argument(PyObject * obj, int type, AArgDataHolder & data, AMethodArg & arg)
+{
+    switch (type)
+    {
+    case QMetaType::Bool:
+        {
+            if (!PyLong_Check(obj)) return fail("expected bool or integer 0 or 1");
+            qlonglong number;
+            if (!integer(obj, number)) return false;
+            if (number != 0 && number != 1) return fail("expected bool or integer 0 or 1", PyExc_ValueError);
+            data.Bool = (number == 1);
+            arg = Q_ARG(bool, data.Bool);
+            return true;
+        }
+    case QMetaType::Int:
+        {
+            double number;
+            if (!real(obj, number)) return false;
+            if (number < std::numeric_limits<int>::min() || number > std::numeric_limits<int>::max())
+                return fail("outside int range", PyExc_OverflowError);
+            if (number != std::trunc(number)) return fail("expected an integral value", PyExc_ValueError);
+            data.Int = static_cast<int>(number);
+            arg = Q_ARG(int, data.Int);
+            return true;
+        }
+    case QMetaType::Float:
+        if (!real(obj, data.Double)) return false;
+        if (std::abs(data.Double) > std::numeric_limits<float>::max())
+            return fail("outside float range", PyExc_OverflowError);
+        data.Float = static_cast<float>(data.Double);
+        if (data.Float == 0 && data.Double != 0)
+            return fail("float underflow", PyExc_OverflowError);
+        arg = Q_ARG(float, data.Float);
+        return true;
+    case QMetaType::Double:
+        if (!real(obj, data.Double)) return false;
+        arg = Q_ARG(double, data.Double);
+        return true;
+    case QMetaType::QString:
+        if (!string(obj, data.String)) return false;
+        arg = Q_ARG(QString, data.String);
+        return true;
+    case QMetaType::QVariant:
+        if (!variant(obj, data.Variant)) return false;
+        arg = Q_ARG(QVariant, data.Variant);
+        return true;
+    case QMetaType::QVariantList:
+        if (!sequence(obj, data.List)) return false;
+        arg = Q_ARG(QVariantList, data.List);
+        return true;
+    case QMetaType::QVariantMap:
+        if (!dictionary(obj, data.Map)) return false;
+        arg = Q_ARG(QVariantMap, data.Map);
+        return true;
+    default:
+        return fail("unsupported Qt argument type");
+    }
+}
+
+bool AInputConversion::variant(PyObject * obj, QVariant & value)
+{
+    if (PyBool_Check(obj)) value = (obj == Py_True);
+    else if (PyLong_Check(obj))
+    {
+        qlonglong number;
+        if (!integer(obj, number)) return false;
+        if (number >= std::numeric_limits<int>::min() && number <= std::numeric_limits<int>::max())
+            value = static_cast<int>(number);
+        else value = number;
+    }
+    else if (PyFloat_Check(obj))
+    {
+        value = PyFloat_AsDouble(obj);
+        if (PyErr_Occurred()) return false;
+    }
+    else if (PyUnicode_Check(obj))
+    {
+        QString text;
+        if (!string(obj, text)) return false;
+        value = text;
+    }
+    else if (PyList_Check(obj) || PyTuple_Check(obj) || PyRange_Check(obj))
+    {
+        QVariantList list;
+        if (!sequence(obj, list)) return false;
+        value = list;
+    }
+    else if (PyDict_Check(obj))
+    {
+        QVariantMap map;
+        if (!dictionary(obj, map)) return false;
+        value = map;
+    }
+    else return fail(QString("unsupported Python type %1").arg(QString::fromUtf8(Py_TYPE(obj)->tp_name)));
+    return true;
+}
+
+bool AInputConversion::enter(PyObject * obj)
+{
+    if (std::find(Active.begin(), Active.end(), obj) != Active.end())
+        return fail("recursive container", PyExc_ValueError);
+    if (Py_EnterRecursiveCall(" while converting an ANTS3 argument")) return false;
+    Active.push_back(obj);
+    return true;
+}
+
+void AInputConversion::leave()
+{
+    Active.pop_back();
+    Py_LeaveRecursiveCall();
+}
+
+bool AInputConversion::sequence(PyObject * obj, QVariantList & list)
+{
+    if (PyAnySet_Check(obj) || PyDict_Check(obj) || PyUnicode_Check(obj) ||
+        PyBytes_Check(obj) || PyByteArray_Check(obj) || PyDictKeys_Check(obj) ||
+        PyDictItems_Check(obj) || PyDictValues_Check(obj))
+        return fail("expected an ordered sequence of values");
+    if (!enter(obj)) return false;
+    QVariantList result;
+    const bool ok = readSequence(obj, result);
+    leave();
+    if (ok) list.swap(result);
+    return ok;
+}
+
+bool AInputConversion::readSequence(PyObject * obj, QVariantList & result)
+{
+    const bool tuple = PyTuple_Check(obj);
+    if (tuple || PyList_Check(obj))
+    {
+        const Py_ssize_t size = tuple ? PyTuple_Size(obj) : PyList_Size(obj);
+        if (size > std::numeric_limits<int>::max()) return fail("sequence too large", PyExc_OverflowError);
+        result.reserve(int(size));
+        for (int i = 0; i < size; ++i)
+        {
+            PyObject * item = tuple ? PyTuple_GetItem(obj, i) : PyList_GetItem(obj, i); // borrowed
+            QVariant value;
+            if (!item || !variant(item, value))
+            {
+                Path.prepend(QString("[%1]").arg(i));
+                return false;
+            }
+            result.append(value);
+        }
+        return true;
+    }
+
+    PyObject * iterator = PyObject_GetIter(obj);
+    if (!iterator) return false;
+    while (PyObject * item = PyIter_Next(iterator))
+    {
+        QVariant value;
+        bool ok = variant(item, value);
+        Py_DECREF(item);
+        if (ok && result.size() == std::numeric_limits<int>::max())
+            ok = fail("sequence too large", PyExc_OverflowError);
+        if (!ok || PyErr_Occurred())
+        {
+            Path.prepend(QString("[%1]").arg(result.size()));
+            Py_DECREF(iterator);
+            return false;
+        }
+        result.append(value);
+    }
+    Py_DECREF(iterator);
+    return !PyErr_Occurred(); // distinguish an empty iterator from a raised exception
+}
+
+bool AInputConversion::dictionary(PyObject * obj, QVariantMap & map)
+{
+    if (!PyDict_Check(obj)) return fail("expected a dictionary");
+    if (!enter(obj)) return false;
+    QVariantMap result;
+    const bool ok = readDictionary(obj, result);
+    leave();
+    if (ok) map.swap(result);
+    return ok;
+}
+
+bool AInputConversion::readDictionary(PyObject * obj, QVariantMap & result)
+{
+    Py_ssize_t position = 0;
+    PyObject * key;
+    PyObject * item;
+    while (PyDict_Next(obj, &position, &key, &item))
+    {
+        if (!PyUnicode_Check(key)) return fail("dictionary keys must be strings");
+        QString name;
+        if (!string(key, name)) return false;
+        QVariant value;
+        if (!variant(item, value))
+        {
+            Path.prepend("['" + name + "']");
+            return false;
+        }
+        result.insert(name, value);
+    }
+    return true;
+}
+}
+
+bool APythonInterface::pyObjectToVariant(PyObject * obj, QVariant & value)
+{
+    AInputConversion conversion;
+    return conversion.variant(obj, value) || conversion.report("QVariant");
+}
+
+bool APythonInterface::pyObjectToVariantList(PyObject * obj, QVariantList & list)
+{
+    AInputConversion conversion;
+    return conversion.sequence(obj, list) || conversion.report("QVariantList");
+}
+
+bool APythonInterface::pyObjectToVariantMap(PyObject * obj, QVariantMap & map)
+{
+    AInputConversion conversion;
+    return conversion.dictionary(obj, map) || conversion.report("QVariantMap");
+}
+
+// Qt -> Python. A null PyObject pointer always means a Python exception.
+// Only an explicit null value (or a void method) produces Python None.
+static PyObject * pythonString(const QString & text)
+{
+    const QByteArray utf8 = text.toUtf8();
+    return PyUnicode_DecodeUTF8(utf8.constData(), utf8.size(), "strict");
+}
+
+PyObject * APythonInterface::variantToPyObject(const QVariant & value)
+{
+    if (!value.isValid())
+    {
+        PyErr_SetString(PyExc_RuntimeError, "ANTS3 returned an invalid QVariant");
+        return nullptr;
+    }
+    switch (value.userType())
+    {
+    case QMetaType::Nullptr:      Py_RETURN_NONE;
+    case QMetaType::Bool:         return PyBool_FromLong(value.toBool());
+    case QMetaType::Char:         return PyLong_FromLong(value.value<char>());
+    case QMetaType::SChar:
+    case QMetaType::Short:
+    case QMetaType::Int:
+    case QMetaType::Long:
+    case QMetaType::LongLong:     return PyLong_FromLongLong(value.toLongLong());
+    case QMetaType::UChar:
+    case QMetaType::UShort:
+    case QMetaType::UInt:
+    case QMetaType::ULong:
+    case QMetaType::ULongLong:    return PyLong_FromUnsignedLongLong(value.toULongLong());
+    case QMetaType::Float:
+    case QMetaType::Double:       return PyFloat_FromDouble(value.toDouble());
+    case QMetaType::QString:      return pythonString(value.toString());
+    case QMetaType::QVariantList: return listToTuple(value.toList());
+    case QMetaType::QVariantMap:  return mapToDict(value.toMap());
+    default:
+        PyErr_Format(PyExc_TypeError, "Unsupported ANTS3 return type '%s'", value.typeName());
+        return nullptr;
+    }
 }
 
 PyObject * APythonInterface::listToTuple(const QVariantList & list)
 {
-    const size_t size = list.size();
-    PyObject * tu = PyTuple_New(size); // new ref
-    for (size_t i = 0; i < size; i++)
+    PyObject * tuple = PyTuple_New(list.size());
+    if (!tuple) return nullptr;
+    for (Py_ssize_t i = 0; i < list.size(); ++i)
     {
-        PyObject * el = variantToPyObject(list[i]);
-        PyTuple_SetItem(tu, i, el);  // steals ref
-    }
-    return tu;
-}
-
-PyObject* APythonInterface::mapToDict(const QVariantMap & map)
-{
-    PyObject * dic = PyDict_New(); // new ref
-    QMap<QString, QVariant>::const_iterator it = map.constBegin();
-    while (it != map.constEnd())
-    {
-        //qDebug() << it.key() << ": " << it.value();
-        PyObject * newVal = variantToPyObject(it.value());
-        PyDict_SetItemString(dic, it.key().toLatin1().data(), newVal); // does NOT steal ref
-        Py_DecRef(newVal);
-        ++it;
-    }
-    return dic;
-}
-
-bool         retBool;
-int          retInt;
-double       retDouble;
-QString      retString;
-QVariant     retVariant;
-QVariantList retList;
-QVariantMap  retMap;
-
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-template <size_t arraySize, size_t... indices>
-constexpr auto create_parameter_pack(const std::array<QMetaMethodArgument, arraySize> & array, std::index_sequence<indices...>)
-{
-    return std::make_tuple(array[indices]...);
-}
-
-template <size_t numberOfArguments, size_t arraySize>
-constexpr auto extract_elements_from_array(const std::array<QMetaMethodArgument, arraySize> & array)
-{
-    return create_parameter_pack(array, std::make_index_sequence<numberOfArguments>{});
-}
-
-template<size_t num>
-bool invokeMetaMethod(QObject * obj, QMetaMethod * met, std::array<QMetaMethodArgument, 20> & methodArgumentArray)
-{
-    auto pack = extract_elements_from_array<num, 20>(methodArgumentArray);
-
-    const int mtype = met->returnType(); // const QMetaType mtype = met.returnMetaType();
-    //qDebug() << "return argument type:" << QMetaType(mtype).name(); // qDebug() << "==============>" << mtype.name();
-    if      (mtype == QMetaType::Void)
-        std::apply([obj, met](auto &&... args) { met->invoke(obj, Qt::DirectConnection, args...); }, pack);
-    else if (mtype == QMetaType::Bool)
-        std::apply([obj, met](auto &&... args) { met->invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(bool, retBool), args...); }, pack);
-    else if (mtype == QMetaType::Int)
-        std::apply([obj, met](auto &&... args) { met->invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(int, retInt), args...); }, pack);
-    else if (mtype == QMetaType::Double)
-        std::apply([obj, met](auto &&... args) { met->invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(double, retDouble), args...); }, pack);
-    else if (mtype == QMetaType::QString)
-        std::apply([obj, met](auto &&... args) { met->invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(QString, retString), args...); }, pack);
-    else if (mtype == QMetaType::QVariant)
-        std::apply([obj, met](auto &&... args) { met->invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(QVariant, retVariant), args...); }, pack);
-    else if (mtype == QMetaType::QVariantList)
-        std::apply([obj, met](auto &&... args) { met->invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(QVariantList, retList), args...); }, pack);
-    else if (mtype == QMetaType::QVariantMap)
-        std::apply([obj, met](auto &&... args) { met->invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(QVariantMap, retMap), args...); }, pack);
-    else
-    {
-        PyErr_SetString(PyExc_TypeError, (QString("Method '%1' has unsupported return argument of type %2").arg(met->name()).arg(QMetaType(mtype).name())).toLatin1().data());
-        return false;
-    }
-    return true;
-}
-
-static PyObject* baseFunction_Qt67(PyObject * caller, PyObject * args)
-{
-    //qDebug() << "Base function called!";
-    //qDebug() << "caller-->" << caller->ob_type->tp_name << "caller size:" << PyTuple_Size(caller);
-    const int iModule = PyLong_AsLong(PyTuple_GetItem(caller, 0));
-    QObject * obj = ModData[iModule]->Object;
-    //qDebug() << "script interface object:" << obj;
-
-    // optimized for non-overloaded methods
-    int iMethod = PyLong_AsLong(PyTuple_GetItem(caller, 1));
-    QMetaMethod met = obj->metaObject()->method(iMethod);
-    //qDebug() << "called method name:" << met.name();
-    int numArgs = met.parameterCount();
-    //qDebug() << "num arguments:" << numArgs;
-    if (PyTuple_Size(args) != numArgs)
-    {
-        const int numMethods = PyTuple_Size(caller) - 1;
-        //qDebug() << "There are" << numMethods << "method versions";
-        if (numMethods == 1)
+        PyObject * value = variantToPyObject(list.at(i));
+        if (!value || PyTuple_SetItem(tuple, i, value) < 0) // steals the reference
         {
-            PyErr_SetString(PyExc_TypeError, (QString("Method '%1' requires %2 argument(s)").arg(met.name()).arg(numArgs)).toLatin1().data());
+            Py_DECREF(tuple);
             return nullptr;
         }
-        else
-        {
-            //check overloaded
-            bool bFound = false;
-            for (int methodIndex = 1; methodIndex < numMethods; methodIndex++)
-            {
-                iMethod = PyLong_AsLong(PyTuple_GetItem(caller, 1 + methodIndex)); // 1 is for the iModule!
-                met = obj->metaObject()->method(iMethod);
-                numArgs = met.parameterCount();
-                if (PyTuple_Size(args) == numArgs)
-                {
-                    bFound = true;
-                    break;
-                }
-            }
-            if (!bFound)
-            {
-                PyErr_SetString(PyExc_TypeError, (QString("Non of the overloaded versions of method '%1' takes %2 argument(s)").arg(met.name()).arg(PyTuple_Size(args))).toLatin1().data());
-                return nullptr;
-            }
-        }
     }
-
-    std::array<QMetaMethodArgument, 20> argumentArray;
-    for (int i = 0; i < numArgs; i++)
-    {
-        bool ok = parseArg(i, args, met, argumentArray[i]);
-        //qDebug() << "Argument #" << i << "ok?--->" << ok;
-        if (!ok) return nullptr;
-    }
-
-    //qDebug() << "invoking...";
-    //qDebug() << "-------Num args" << numArgs << "Retuns void?" << returnsVoid;
-
-    bool ok;
-    switch (numArgs)
-    {
-    //case 0  : met.invoke(obj, Qt::DirectConnection); break;
-    case 0  : ok = invokeMetaMethod<0>(obj, &met, argumentArray); break;
-    case 1  : ok = invokeMetaMethod<1>(obj, &met, argumentArray); break;
-    case 2  : ok = invokeMetaMethod<2>(obj, &met, argumentArray); break;
-    case 3  : ok = invokeMetaMethod<3>(obj, &met, argumentArray); break;
-    case 4  : ok = invokeMetaMethod<4>(obj, &met, argumentArray); break;
-    case 5  : ok = invokeMetaMethod<5>(obj, &met, argumentArray); break;
-    case 6  : ok = invokeMetaMethod<6>(obj, &met, argumentArray); break;
-    case 7  : ok = invokeMetaMethod<7>(obj, &met, argumentArray); break;
-    case 8  : ok = invokeMetaMethod<8>(obj, &met, argumentArray); break;
-    case 9  : ok = invokeMetaMethod<9>(obj, &met, argumentArray); break;
-    case 10 : ok = invokeMetaMethod<10>(obj, &met, argumentArray); break;
-    case 11 : ok = invokeMetaMethod<11>(obj, &met, argumentArray); break;
-    case 12 : ok = invokeMetaMethod<12>(obj, &met, argumentArray); break;
-    case 13 : ok = invokeMetaMethod<13>(obj, &met, argumentArray); break;
-    case 14 : ok = invokeMetaMethod<14>(obj, &met, argumentArray); break;
-    case 15 : ok = invokeMetaMethod<15>(obj, &met, argumentArray); break;
-    case 16 : ok = invokeMetaMethod<16>(obj, &met, argumentArray); break;
-    case 17 : ok = invokeMetaMethod<17>(obj, &met, argumentArray); break;
-    case 18 : ok = invokeMetaMethod<18>(obj, &met, argumentArray); break;
-    case 19 : ok = invokeMetaMethod<19>(obj, &met, argumentArray); break;
-    case 20 : ok = invokeMetaMethod<20>(obj, &met, argumentArray); break;
-    default:
-        PyErr_SetString(PyExc_TypeError, (QString("Method '%1' has unsupported number of arguments: maximum is 20").arg(met.name())).toLatin1().data());
-        qCritical("Cannot be more than 20 arguments in Pythom interface call"); exit(333);
-    }
-    if (!ok) return nullptr;
-
-    //qDebug() << "converting and returning result...";
-    const int mtype = met.returnType(); // const QMetaType mtype = met.returnMetaType();
-    if      (mtype == QMetaType::Void)         Py_RETURN_NONE; // return Py_NewRef(Py_None);
-    else if (mtype == QMetaType::Bool)         return PyBool_FromLong(retBool); // else if (mtype == QMetaType(QMetaType::Bool))
-    else if (mtype == QMetaType::Int)          return PyLong_FromLong(retInt);
-    else if (mtype == QMetaType::Double)       return PyFloat_FromDouble(retDouble);
-    else if (mtype == QMetaType::QString)      return PyUnicode_FromString(retString.toLatin1().data());
-    else if (mtype == QMetaType::QVariant)     return APythonInterface::variantToPyObject(retVariant);
-    else if (mtype == QMetaType::QVariantList) return APythonInterface::listToTuple(retList);
-    else if (mtype == QMetaType::QVariantMap)  return APythonInterface::mapToDict(retMap);
-
-    PyErr_SetString(PyExc_TypeError, QString("Unexpected mismatch in return type of method '%1'").arg(met.name()).toLatin1().data());
-    return nullptr;
+    return tuple;
 }
-#endif
 
-static PyObject* baseFunction(PyObject * caller, PyObject *args)
+PyObject * APythonInterface::mapToDict(const QVariantMap & map)
 {
-    // too drastic change in Qt 6.7, making a separate method
-#if QT_VERSION >= QT_VERSION_CHECK(6, 7, 0)
-    return baseFunction_Qt67(caller, args);
-#endif
-
-    //qDebug() << "Base function called!";
-    //qDebug() << "caller-->" << caller->ob_type->tp_name << "caller size:" << PyTuple_Size(caller);
-    const int iModule = PyLong_AsLong(PyTuple_GetItem(caller, 0));
-    QObject * obj = ModData[iModule]->Object;
-    //qDebug() << "script interface object:" << obj;
-
-    // optimized for non-overloaded methods
-    int iMethod = PyLong_AsLong(PyTuple_GetItem(caller, 1));
-    QMetaMethod met = obj->metaObject()->method(iMethod);
-    //qDebug() << "called method name:" << met.name();
-    int numArgs = met.parameterCount();
-    //qDebug() << "num arguments:" << numArgs;
-    if (PyTuple_Size(args) != numArgs)
+    PyObject * dict = PyDict_New();
+    if (!dict) return nullptr;
+    for (auto it = map.constBegin(); it != map.constEnd(); ++it)
     {
-        const int numMethods = PyTuple_Size(caller) - 1;
-        //qDebug() << "There are" << numMethods << "method versions";
-        if (numMethods == 1)
+        PyObject * key = pythonString(it.key());
+        PyObject * value = key ? variantToPyObject(it.value()) : nullptr;
+        const bool ok = value && PyDict_SetItem(dict, key, value) == 0;
+        Py_XDECREF(value);
+        Py_XDECREF(key);
+        if (!ok)
         {
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-            PyErr_SetString(PyExc_TypeError, (QString("Method '%1' requires %2 argument(s)").arg(met.name().data()).arg(numArgs)).toLatin1().data());
-#else
-            PyErr_SetString(PyExc_TypeError, (QString("Method '%1' requires %2 argument(s)").arg(met.name()).arg(numArgs)).toLatin1().data());
-#endif
+            Py_DECREF(dict);
             return nullptr;
         }
-        else
-        {
-            //check overloaded
-            bool bFound = false;
-            for (int methodIndex = 1; methodIndex < numMethods; methodIndex++)
-            {
-                iMethod = PyLong_AsLong(PyTuple_GetItem(caller, 1 + methodIndex)); // 1 is for the iModule!
-                met = obj->metaObject()->method(iMethod);
-                numArgs = met.parameterCount();
-                if (PyTuple_Size(args) == numArgs)
-                {
-                    bFound = true;
-                    break;
-                }
-            }
-            if (!bFound)
-            {
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-                PyErr_SetString(PyExc_TypeError, (QString("Non of the overloaded versions of method '%1' takes %2 argument(s)").arg(met.name().data()).arg(PyTuple_Size(args))).toLatin1().data());
-#else
-                PyErr_SetString(PyExc_TypeError, (QString("Non of the overloaded versions of method '%1' takes %2 argument(s)").arg(met.name()).arg(PyTuple_Size(args))).toLatin1().data());
-#endif
-                return nullptr;
-            }
-        }
     }
+    return dict;
+}
 
-    const int mtype = met.returnType(); // const QMetaType mtype = met.returnMetaType();
-    //qDebug() << "return argument type:" << QMetaType(mtype).name(); // qDebug() << "==============>" << mtype.name();
+namespace
+{
+// Keep the original argument-count dispatch, including Qt's default-argument
+// slots. Q_ARG points into the caller's holders until the direct call finishes.
 #if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-    QGenericReturnArgument ret;
+constexpr int MaxArguments = 10;
 #else
-    QMetaMethodReturnArgument ret;
+constexpr int MaxArguments = 20;
 #endif
-    bool returnsVoid = false;
-    if      (mtype == QMetaType::Void)         returnsVoid = true; // keep default ret
-    else if (mtype == QMetaType::Bool)         ret = Q_RETURN_ARG(bool,         retBool); //  else if (mtype == QMetaType(QMetaType::Bool))
-    else if (mtype == QMetaType::Int)          ret = Q_RETURN_ARG(int,          retInt);
-    else if (mtype == QMetaType::Double)       ret = Q_RETURN_ARG(double,       retDouble);
-    else if (mtype == QMetaType::QString)      ret = Q_RETURN_ARG(QString,      retString);
-    else if (mtype == QMetaType::QVariant)     ret = Q_RETURN_ARG(QVariant,     retVariant);
-    else if (mtype == QMetaType::QVariantList) ret = Q_RETURN_ARG(QVariantList, retList);
-    else if (mtype == QMetaType::QVariantMap)  ret = Q_RETURN_ARG(QVariantMap,  retMap);
-    else
+
+template<typename... Args>
+PyObject * invokeMethod(QObject * obj, const QMetaMethod & method, Args... args)
+{
+    AArgDataHolder result;
+    bool ok;
+    const int type = method.returnType();
+    switch (type)
     {
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-        PyErr_SetString(PyExc_TypeError, (QString("Method '%1' has unsupported return argument of type %2").arg(met.name().data()).arg(QMetaType(mtype).name().data())).toLatin1().data());
-#else
-        PyErr_SetString(PyExc_TypeError, (QString("Method '%1' has unsupported return argument of type %2").arg(met.name()).arg(QMetaType(mtype).name())).toLatin1().data());
-#endif
+    case QMetaType::Void:
+        ok = method.invoke(obj, Qt::DirectConnection, args...);
+        break;
+    case QMetaType::Bool:
+        ok = method.invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(bool, result.Bool), args...);
+        break;
+    case QMetaType::Int:
+        ok = method.invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(int, result.Int), args...);
+        break;
+    case QMetaType::Float:
+        ok = method.invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(float, result.Float), args...);
+        break;
+    case QMetaType::Double:
+        ok = method.invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(double, result.Double), args...);
+        break;
+    case QMetaType::QString:
+        ok = method.invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(QString, result.String), args...);
+        break;
+    case QMetaType::QVariant:
+        ok = method.invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(QVariant, result.Variant), args...);
+        break;
+    case QMetaType::QVariantList:
+        ok = method.invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(QVariantList, result.List), args...);
+        break;
+    case QMetaType::QVariantMap:
+        ok = method.invoke(obj, Qt::DirectConnection, Q_RETURN_ARG(QVariantMap, result.Map), args...);
+        break;
+    default:
+        PyErr_Format(PyExc_TypeError, "Method '%s' has unsupported return type '%s'",
+                     method.name().constData(), method.typeName());
         return nullptr;
     }
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-    std::array<QGenericArgument,20> ar;
-    std::fill(ar.begin(), ar.end(), QGenericArgument());    // !!!*** why this?
-#else
-    std::vector<QMetaMethodArgument> ar(numArgs, QMetaMethodArgument{});
-    //std::fill(ar.begin(), ar.end(), QMetaMethodArgument{}); // !!!*** why this?
-#endif
-    for (int i = 0; i < numArgs; i++)
+    if (PyErr_Occurred()) return nullptr;
+    if (!ok)
     {
-        bool ok = parseArg(i, args, met, ar[i]);
-        //qDebug() << "Argument #" << i << "ok?--->" << ok;
-        if (!ok) return nullptr;
+        PyErr_Format(PyExc_RuntimeError, "Cannot invoke '%s'", method.methodSignature().constData());
+        return nullptr;
     }
 
-    //qDebug() << "invoking...";
-#if QT_VERSION < QT_VERSION_CHECK(6, 5, 0)
-    if (!ret.name()) met.invoke(obj, Qt::DirectConnection,      ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9]);
-    else             met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9]); // !!!*** is there a better way?
-#else
-    //if (!ret.name) met.invoke(obj, Qt::DirectConnection,      ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9]);
-    //else           met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9]);
-
-    //if (!ret.name) // cannot use anymore, default QMetaMethodReturnArgument can have non-empty name after default constructor
-    if (returnsVoid)
+    switch (type)
     {
-        // at least until(and including) Qt 6.5.1 there is still no invoke with std::vector of arguments
-        // see ArgDataHolders - it's max size is limited above to 20!
-        switch (numArgs)
-        {
-        case 0  : met.invoke(obj, Qt::DirectConnection); break;
-        case 1  : met.invoke(obj, Qt::DirectConnection, ar[0]); break;
-        case 2  : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1]); break;
-        case 3  : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2]); break;
-        case 4  : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3]); break;
-        case 5  : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4]); break;
-        case 6  : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5]); break;
-        case 7  : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6]); break;
-        case 8  : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7]); break;
-        case 9  : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8]); break;
-        case 10 : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9]); break;
-        case 11 : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10]); break;
-        case 12 : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11]); break;
-        case 13 : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12]); break;
-        case 14 : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12], ar[13]); break;
-        case 15 : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12], ar[13], ar[14]); break;
-        case 16 : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12], ar[13], ar[14], ar[15]); break;
-        case 17 : met.invoke(obj, Qt::DirectConnection, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12], ar[13], ar[14], ar[15], ar[16]); break;
-        default: qCritical("Num arguments is > 17"); exit(333);
-        }
+    case QMetaType::Void:         Py_RETURN_NONE;
+    case QMetaType::Bool:         return PyBool_FromLong(result.Bool);
+    case QMetaType::Int:          return PyLong_FromLong(result.Int);
+    case QMetaType::Float:        return PyFloat_FromDouble(result.Float);
+    case QMetaType::Double:       return PyFloat_FromDouble(result.Double);
+    case QMetaType::QString:      return pythonString(result.String);
+    case QMetaType::QVariant:     return APythonInterface::variantToPyObject(result.Variant);
+    case QMetaType::QVariantList: return APythonInterface::listToTuple(result.List);
+    case QMetaType::QVariantMap:  return APythonInterface::mapToDict(result.Map);
+    default:
+        PyErr_SetString(PyExc_RuntimeError, "Unexpected ANTS3 return type");
+        return nullptr;
     }
-    else
-    {
-        //qDebug() << "---" << met.name() << ret.name;
-        switch (numArgs)
-        {
-        case 0  : met.invoke(obj, Qt::DirectConnection, ret); break;
-        case 1  : met.invoke(obj, Qt::DirectConnection, ret, ar[0]); break;
-        case 2  : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1]); break;
-        case 3  : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2]); break;
-        case 4  : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3]); break;
-        case 5  : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4]); break;
-        case 6  : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5]); break;
-        case 7  : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6]); break;
-        case 8  : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7]); break;
-        case 9  : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8]); break;
-        case 10 : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9]); break;
-        case 11 : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10]); break;
-        case 12 : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11]); break;
-        case 13 : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12]); break;
-        case 14 : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12], ar[13]); break;
-        case 15 : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12], ar[13], ar[14]); break;
-        case 16 : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12], ar[13], ar[14], ar[15]); break;
-        case 17 : met.invoke(obj, Qt::DirectConnection, ret, ar[0], ar[1], ar[2], ar[3], ar[4], ar[5], ar[6], ar[7], ar[8], ar[9], ar[10], ar[11], ar[12], ar[13], ar[14], ar[15], ar[16]); break;
-        default: qCritical("Num arguments is > 17"); exit(333);
-        }
-    }
-#endif
+}
 
-    //qDebug() << "converting and returning result...";
-    if      (mtype == QMetaType::Void)         Py_RETURN_NONE; // return Py_NewRef(Py_None);
-    else if (mtype == QMetaType::Bool)         return PyBool_FromLong(retBool); // else if (mtype == QMetaType(QMetaType::Bool))
-    else if (mtype == QMetaType::Int)          return PyLong_FromLong(retInt);
-    else if (mtype == QMetaType::Double)       return PyFloat_FromDouble(retDouble);
-    else if (mtype == QMetaType::QString)      return PyUnicode_FromString(retString.toLatin1().data());
-    else if (mtype == QMetaType::QVariant)     return APythonInterface::variantToPyObject(retVariant);
-    else if (mtype == QMetaType::QVariantList) return APythonInterface::listToTuple(retList);
-    else if (mtype == QMetaType::QVariantMap)  return APythonInterface::mapToDict(retMap);
+// QMetaMethod::invoke takes a parameter pack, not a dynamic argument array.
+template<size_t... I>
+PyObject * dispatch(QObject * obj, const QMetaMethod & method, const AMethodArg * args,
+                    std::index_sequence<I...>)
+{
+    return invokeMethod(obj, method, args[I]...);
+}
 
-#if QT_VERSION < QT_VERSION_CHECK(6, 0, 0)
-    PyErr_SetString(PyExc_TypeError, QString("Unexpected mismatch in return type of method '%1'").arg(met.name().data()).toLatin1().data());
-#else
-    PyErr_SetString(PyExc_TypeError, QString("Unexpected mismatch in return type of method '%1'").arg(met.name()).toLatin1().data());
-#endif
+template<size_t N = 0>
+PyObject * dispatch(QObject * obj, const QMetaMethod & method, const AMethodArg * args, int count)
+{
+    if (count == int(N)) return dispatch(obj, method, args, std::make_index_sequence<N>{});
+    if constexpr (N < MaxArguments) return dispatch<N + 1>(obj, method, args, count);
+    PyErr_SetString(PyExc_TypeError, "Too many arguments for this Qt version");
     return nullptr;
+}
+}
+
+static PyObject * baseFunction(PyObject * caller, PyObject * args)
+{
+    const int module = PyLong_AsLong(PyTuple_GetItem(caller, 0));
+    QObject * obj = ModData[module]->Object;
+    QMetaMethod method;
+    const Py_ssize_t count = PyTuple_Size(args);
+    for (Py_ssize_t i = 1; i < PyTuple_Size(caller); ++i)
+    {
+        const int index = PyLong_AsLong(PyTuple_GetItem(caller, i));
+        method = obj->metaObject()->method(index);
+        if (count == method.parameterCount()) break;
+    }
+    if (count != method.parameterCount())
+    {
+        PyErr_Format(PyExc_TypeError, "No overload of '%s' takes %zd argument(s)",
+                     method.name().constData(), count);
+        return nullptr;
+    }
+    if (count > MaxArguments)
+    {
+        PyErr_Format(PyExc_TypeError, "Method '%s' exceeds the limit of %d arguments for this Qt version",
+                     method.name().constData(), MaxArguments);
+        return nullptr;
+    }
+
+    std::array<AArgDataHolder, MaxArguments> holders;
+    std::array<AMethodArg, MaxArguments> arguments{};
+    AInputConversion conversion;
+    for (int i = 0; i < count; ++i)
+    {
+        if (!conversion.argument(PyTuple_GetItem(args, i), method.parameterType(i), holders[i], arguments[i]))
+        {
+            conversion.report(QString("Method '%1' argument %2 conversion error to %3")
+                              .arg(QString::fromLatin1(method.name())).arg(i)
+                              .arg(QString::fromLatin1(method.parameterTypes().at(i))));
+            return nullptr;
+        }
+    }
+    return dispatch(obj, method, arguments.data(), int(count));
 }
 
 static PyMethodDef baseMethodDef = {"dummy",
