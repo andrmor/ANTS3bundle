@@ -11,14 +11,14 @@ double AFunctorJS::operator()(const double * p)
     AJScriptManager & ScriptManager = AScriptHub::getInstance().getJScriptManager();
     if (ScriptManager.isAborted()) return 1e30;
 
-        QString str;
-        for (int i=0; i<ScriptManager.MiniNumVariables; i++)
-        str += QString::number(p[i]) + "  ";
-        qDebug() << "Functor call with parameters:"<<str;
+        //QString str;
+        //for (int i=0; i<ScriptManager.MiniNumVariables; i++)
+        //str += QString::number(p[i]) + "  ";
+        //qDebug() << "Functor call with parameters:"<<str;
 
     const double result = ScriptManager.runMinimizationFunction(p);
 
-        qDebug() << "Minimization parameter value obtained:"<<result;
+        //qDebug() << "Minimization parameter value obtained:"<<result;
 
     return result;
 }

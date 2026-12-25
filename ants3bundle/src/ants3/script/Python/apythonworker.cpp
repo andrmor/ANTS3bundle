@@ -20,7 +20,7 @@ APythonWorker::~APythonWorker()
 
 void APythonWorker::abort()
 {
-    qDebug() << "Python Worker abort triggered";
+    //qDebug() << "Python Worker abort triggered";
     PyInterface->abort();
 
     for (AScriptInterface * inter : Interfaces)
@@ -106,10 +106,10 @@ bool APythonWorker::isCallable(const QString & name) const
 
     if (obj && PyCallable_Check(obj))
     {
-        qDebug() << name << "is callable!";
+        //qDebug() << name << "is callable!";
         return true;
     }
-    qDebug() << name << "is NOT callable";
+    //qDebug() << name << "is NOT callable";
     return false;
 }
 

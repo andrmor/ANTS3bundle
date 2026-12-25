@@ -11,12 +11,12 @@ double AFunctorPython::operator()(const double *p)
     APythonScriptManager & psm = AScriptHub::getInstance().getPythonManager();
     if (psm.isAborted()) return 1e30;
 
-    QString str;
-    for (int i = 0; i < psm.MiniNumVariables; i++)
-    {
-        if (i != 0) str += ", ";
-        str += QString::number(p[i]);
-    }
+    //QString str;
+    //for (int i = 0; i < psm.MiniNumVariables; i++)
+    //{
+        //if (i != 0) str += ", ";
+        //str += QString::number(p[i]);
+    //}
     //qDebug() << "Functor call with parameters:"<<str;
 
     const double result = psm.runMinimizationFunction(p);
