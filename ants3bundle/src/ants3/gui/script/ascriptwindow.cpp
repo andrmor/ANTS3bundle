@@ -1,4 +1,5 @@
 #include "ascriptwindow.h"
+#include <QScopedValueRollback>
 #include "ui_ascriptwindow.h"
 #include "atabrecord.h"
 #include "ahighlighters.h"
@@ -522,9 +523,28 @@ void AScriptWindow::clearOutput()
 
 #include "ageometryhub.h"
 #include "aconfig.h"
+bool AScriptWindow::RunInProgress = false;
+
+bool AScriptWindow::isScriptActive()
+{
+    AScriptHub & hub = AScriptHub::getInstance();
+    if (RunInProgress || !hub.getJScriptManager().isEvalFinished()) return true;
+#ifdef ANTS3_PYTHON
+    if (!hub.getPythonManager().isEvalFinished()) return true;
+#endif
+    return false;
+}
+
 void AScriptWindow::on_pbRunScript_clicked()
 {
-    if (ScriptManager->isRunning() || !ScriptManager->isEvalFinished()) return;
+    if (isScriptActive())
+    {
+        guitools::message("A script is already running. Finish or stop it first.", this);
+        return;
+    }
+    // Both language windows share the same resources. Guard nested event handling
+    // through the last UI update, even after the worker has finished.
+    QScopedValueRollback<bool> running(RunInProgress, true);
 
     lHelp->hide();
 

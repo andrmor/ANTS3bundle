@@ -41,6 +41,7 @@ public:
     AScriptWindow(EScriptLanguage lang, QWidget * parent);
     ~AScriptWindow();
 
+    static bool isScriptActive();
     void registerInterfaces();
     void updateGui(); //highlighter, helper etc - call it to take into account all changes introduced by introduction of new interface units!
 
@@ -56,6 +57,7 @@ public:
     AGuiWindow * ScriptMsgWin = nullptr;
 
 private:
+    static bool RunInProgress;
     EScriptLanguage     ScriptLanguage = EScriptLanguage::JavaScript;
 
     QLabel            * lHelp = nullptr;

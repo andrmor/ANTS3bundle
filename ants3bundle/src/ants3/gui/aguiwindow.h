@@ -1,6 +1,7 @@
 #ifndef AGUIWINDOW_H
 #define AGUIWINDOW_H
 
+#include <functional>
 #include <QMainWindow>
 #include <QObject>
 #include <QVariantList>
@@ -12,6 +13,9 @@ class AGuiWindow : public QMainWindow
     Q_OBJECT
 public:
     AGuiWindow(const QString & idStr, QWidget * parent);
+
+    // Synchronous. Capture outputs by reference. Never wait for the caller from the GUI thread.
+    bool runOnGuiThread(const std::function<void()> & operation);
 
     void storeGeomStatus();
     virtual void restoreGeomStatus();

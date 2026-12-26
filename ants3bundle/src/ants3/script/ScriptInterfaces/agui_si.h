@@ -3,7 +3,9 @@
 
 #include "ascriptinterface.h"
 
-//#include <functional>
+#include <atomic>
+#include <functional>
+#include <vector>
 
 #include <QString>
 #include <QVariant>
@@ -11,7 +13,7 @@
 
 class AGuiFromScrWin;
 class QLayout;
-class QVBoxLayout;
+class QWidget;
 
 // abstract base class: JS and Python have different function call implementation --> see below
 class AGui_SI : public AScriptInterface
@@ -27,37 +29,33 @@ public:
 public slots:
     void buttonNew(QString name, QString addTo, QString text = "");
     void buttonSetText(QString name, QString text, bool bold = false);
-    //void buttonOnRightClick --> see below
-    //void buttonOnClick --> see below
 
     void labelNew(QString name, QString addTo, QString text);
     void labelSetText(QString name, QString labelText);
 
     void editNew(QString name, QString addTo, QString text = "");
     void editSetText(QString name, QString text);
-    QString editGetText(QString name); // use only inside action functions
+    QString editGetText(QString name);
     void editSetIntValidator(QString name, int min, int max);
     void editSetDoubleValidator(QString name, double min, double max, int decimals);
     void editSetCompleter(QString name, QVariant arrayOfStrings);
-    //void editOnTextChanged --> see below
 
     void comboboxNew(QString name, QString addTo);
     void comboboxAppend(QString name, QVariant entries);
+    void comboboxSetSelected(QString name, QString text);
     void comboboxClear(QString name);
-    QString comboboxGetSelected(QString name); // use only inside action functions
-    //void comboboxOnTextChanged --> see below
+    QString comboboxGetSelected(QString name);
 
     void textNew(QString name, QString addTo, QString text = "");
     void textClear(QString name);
     void textAppendPlainText(QString name, QString text);
     void textAppendHtml(QString name, QString text);
-    QString textGet(QString name); // use only inside action functions
+    QString textGet(QString name);
 
     void checkboxNew(QString name, QString addTo, QString text = "", bool checked = false);
     void checkboxSetText(QString name, QString text);
     void checkboxSetChecked(QString name, bool checked);
-    bool checkboxIsChecked(QString name);  // use only inside action functions
-    //void checkboxOnClick --> see below
+    bool checkboxIsChecked(QString name);
 
     void setMinimumWidth(QString name, int min);
     void setMinimumHeight(QString name, int min);
@@ -67,7 +65,7 @@ public slots:
     void setToolTip(QString name, QString text);
 
     void addStretch(QString addTo);
-    void addHoizontalLine(QString addTo);
+    void addHorizontalLine(QString addTo);
     void addVerticalLine(QString addTo);
 
     void verticalLayout(QString name, QString addTo);
@@ -76,7 +74,7 @@ public slots:
     void messageBox(QString text);
 
     void show();
-    void hide();
+    void close();
     void resize(int width, int height);
     void move(int x, int y);
     void setAlwaysOnTop();
@@ -85,33 +83,36 @@ public slots:
     void setEnabled(QString name, bool flag);
     void setVisible(QString name, bool flag);
 
-    void blockGui(bool flag);
+    QString getOpenFileName(QString title = "", QString initialPath = "", QString filter = "");
+    QString getSaveFileName(QString title = "", QString initialPath = "", QString filter = "");
+    QString getExistingDirectory(QString title = "", QString initialPath = "");
 
 protected:
     AGuiFromScrWin * Win = nullptr;
+
+    enum class Action { Click, RightClick, Edit, Select, Check };
+    using Callback = std::function<bool()>;
+    void bindAction(const QString & name, Action action, Callback callback);
+
+private:
+    // Only the script worker owns and invokes callbacks. The window sends an index.
+    struct Handler
+    {
+        QString Widget;
+        Callback Call;
+    };
+    std::vector<Handler> Handlers;
+    enum State { Aborted = -4, Closed = -3, Executing = -2, Ready = -1 };
+    std::atomic<int> Pending {Closed}; // non-negative values are handler indices
+
     QMap<QString, QWidget*> Widgets;
     QMap<QString, QLayout*> Layouts;
+    bool NeedsInit = true;
+    bool Updating = false;
 
-    bool  KeepLoop = false;
-
-private slots:
-    void init();
-    void doShow();
-    void doHide();
-    void doResize(int w, int h);
-    void doMove(int x, int y);
-    void doSetOnTop();
-    void onWindowClosed();
-    void doBlock(bool on);
-
-signals:
-    void requestInit();
-    void requestShow();
-    void requestHide();
-    void requestResize(int w, int h);
-    void requestMove(int x, int y);
-    void requestOnTop();
-    void requestBlock(bool on);
+    void runGui(const std::function<void(QString &)> & operation);
+    void requestAction(int index);
+    void windowClosed();
 };
 
 // ---- JavaScript ----
@@ -135,6 +136,8 @@ public slots:
 
     void checkboxOnClick(QString name, QJSValue scriptFunction);
 
+private:
+    void bind(const QString & name, Action action, const QJSValue & function);
 };
 
 #ifdef ANTS3_PYTHON
@@ -157,6 +160,9 @@ public slots:
     void comboboxOnSelectionChanged(QString name, QString scriptFunctionName);
 
     void checkboxOnClick(QString name, QString scriptFunctionName);
+
+private:
+    void bind(const QString & name, Action action, const QString & function);
 };
 #endif
 

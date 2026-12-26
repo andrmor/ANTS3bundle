@@ -3,6 +3,7 @@
 #include "guitools.h"
 
 //#include <QEvent>
+#include <QThread>
 #include <QSettings>
 #include <QResizeEvent>
 #include <QMoveEvent>
@@ -10,6 +11,24 @@
 
 AGuiWindow::AGuiWindow(const QString & idStr, QWidget * parent) :
     QMainWindow(parent), IdStr(idStr) {}
+
+bool AGuiWindow::runOnGuiThread(const std::function<void()> & operation)
+{
+    if (!operation) return false;
+    if (QThread::currentThread() == thread())
+    {
+        operation();
+        return true;
+    }
+
+    bool completed = false;
+    const bool queued = QMetaObject::invokeMethod(this, [&]()
+    {
+        operation();
+        completed = true;
+    }, Qt::BlockingQueuedConnection);
+    return queued && completed;
+}
 
 void AGuiWindow::storeGeomStatus()
 {

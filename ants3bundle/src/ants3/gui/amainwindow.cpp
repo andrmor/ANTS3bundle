@@ -39,6 +39,7 @@
 #include "alightresponsehub.h"
 #endif
 
+#include <QCloseEvent>
 #include <QDebug>
 #include <QTimer>
 #include <QFile>
@@ -658,8 +659,15 @@ void AMainWindow::on_pbFunctionalModels_customContextMenuRequested(const QPoint 
 }
 
 #include <QThread>
-void AMainWindow::closeEvent(QCloseEvent *)
+void AMainWindow::closeEvent(QCloseEvent * event)
 {
+    if (AScriptWindow::isScriptActive())
+    {
+        event->ignore();
+        guitools::message("A script is running. Finish or stop it before closing ANTS3.", this);
+        return;
+    }
+
     qDebug() << "\n<MainWindow shutdown initiated";
     clearFocus();
 
