@@ -602,13 +602,17 @@ void AScriptWindow::on_pbRunScript_clicked()
         return;
     }
 
+    /*
     do
     {
         QThread::msleep(50);
         qApp->processEvents();
     }
-    //while (ScriptManager->isRunning());
     while (!ScriptManager->isEvalFinished());
+    */
+    QEventLoop loop;
+    while (!ScriptManager->isEvalFinished())
+        loop.processEvents(QEventLoop::AllEvents | QEventLoop::WaitForMoreEvents);
 
     //ScriptHub.clearScriptBooksSnapshot(ScriptLanguage);
 
