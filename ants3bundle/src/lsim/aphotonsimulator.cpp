@@ -4,6 +4,7 @@
 #include "ainterfacerulehub.h"
 #include "ageometryhub.h"
 #include "asensorhub.h"
+#include "agridhub.h"
 #include "aphotonsimhub.h"
 #include "astatisticshub.h"
 #include "amonitorhub.h"
@@ -787,6 +788,8 @@ void APhotonSimulator::loadConfig()
     Error = ASensorHub::getConstInstance().checkModelReferences();
     if (!Error.isEmpty()) terminate(Error);
     Error = ASensorHub::getConstInstance().checkCustomAssignmentSize();
+    if (!Error.isEmpty()) terminate(Error);
+    Error = AGridHub::getConstInstance().checkReadyForRun();
     if (!Error.isEmpty()) terminate(Error);
     Error = AInterfaceRuleHub::getConstInstance().checkVolumeRuleNames();
     if (!Error.isEmpty()) terminate(Error);

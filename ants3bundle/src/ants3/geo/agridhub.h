@@ -1,6 +1,7 @@
 #ifndef AGRIDHUB_H
 #define AGRIDHUB_H
 
+#include <QString>
 #include <vector>
 
 class AGeoObject;
@@ -25,6 +26,11 @@ public:
     std::vector<AGridElementRecord*> GridRecords;
 
     void clear();
+
+    static constexpr double Clearance = 0.001; // mm on each face, independent of photon navigation
+    static QString checkCellDimensions(int shape, double size1, double size2, double dz);
+    static QString checkGeneration(int shape, double p0, double p1, double p2);
+    QString checkReadyForRun() const;
 
     AGridElementRecord * createGridRecord(AGeoObject * obj);
     void                 convertObjToGrid(AGeoObject * obj);

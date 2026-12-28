@@ -1164,7 +1164,7 @@ void APhotSimWin::loadStatistics(bool suppressMessage)
         "Max transitions reached: "+ QString::number(Stat.MaxTransitions)       + "\n" +
         "Monitor kill: "           + QString::number(Stat.MonitorKill)          + "\n" +
         "Functional model kill: "  + QString::number(Stat.FunctionalKill)       + "\n" +
-        "Optical grid loss: "      + QString::number(Stat.LossOnGrid)           + "\n" +
+        "Grid navigation loss: "      + QString::number(Stat.LossOnGrid)           + "\n" +
         "Tracing skipped: "        + QString::number(Stat.TracingSkipped)       + "\n" +
         "---\n"
         "Sum of all above: "       + QString::number(sum);

@@ -1,6 +1,9 @@
 #include "agridelementdialog.h"
 #include "ui_agridelementdialog.h"
 #include "amaterialhub.h"
+#include "agridhub.h"
+
+#include <QMessageBox>
 
 AGridElementDialog::AGridElementDialog(QWidget *parent) :
     QDialog(parent),
@@ -30,19 +33,19 @@ void AGridElementDialog::setValues(int shape, double p0, double p1, double p2)
     switch (shape)
     {
     case 0:
-        ui->ledPitch->setText(QString::number(2.0*p0));
-        ui->ledMaxLength->setText(QString::number(2.0*p1));
-        ui->ledWireDiameter->setText(QString::number(2.0*p2));
+        ui->ledPitch->setText(QString::number(2.0*p0, 'g', 15));
+        ui->ledMaxLength->setText(QString::number(2.0*p1, 'g', 15));
+        ui->ledWireDiameter->setText(QString::number(2.0*p2, 'g', 15));
         break;
     case 1:
-        ui->ledPitchX->setText(QString::number(2.0*p0));
-        ui->ledPitchY->setText(QString::number(2.0*p1));
-        ui->ledWireDiameter->setText(QString::number(2.0*p2));
+        ui->ledPitchX->setText(QString::number(2.0*p0, 'g', 15));
+        ui->ledPitchY->setText(QString::number(2.0*p1, 'g', 15));
+        ui->ledWireDiameter->setText(QString::number(2.0*p2, 'g', 15));
         break;
     case 2:
-        ui->ledOut->setText(QString::number(2.0*p0));
-        ui->ledIn->setText(QString::number(2.0*p1));
-        ui->ledHeight->setText(QString::number(2.0*p2));
+        ui->ledOut->setText(QString::number(2.0*p0, 'g', 15));
+        ui->ledIn->setText(QString::number(2.0*p1, 'g', 15));
+        ui->ledHeight->setText(QString::number(2.0*p2, 'g', 15));
         break;
     }
 }
@@ -121,6 +124,19 @@ void AGridElementDialog::on_cobGridType_currentIndexChanged(int index)
 
 void AGridElementDialog::on_pbAccept_clicked()
 {
+    QString error;
+    switch (shape())
+    {
+    case 0: error = AGridHub::checkGeneration(0, pitch(), length(), diameter()); break;
+    case 1: error = AGridHub::checkGeneration(1, pitchX(), pitchY(), diameter()); break;
+    case 2: error = AGridHub::checkGeneration(2, outer(), inner(), height()); break;
+    default: error = "Unknown grid type";
+    }
+    if (!error.isEmpty())
+    {
+        QMessageBox::warning(this, "Optical grid", error);
+        return;
+    }
     accept();
 }
 

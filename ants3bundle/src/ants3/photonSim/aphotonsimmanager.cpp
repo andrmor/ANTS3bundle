@@ -14,6 +14,7 @@
 #include "aphotonfilehandler.h"
 #include "aerrorhub.h"
 #include "asensorhub.h"
+#include "agridhub.h"
 #include "ainterfacerulehub.h"
 #include "anoderecord.h"
 #include "adeporecord.h"
@@ -61,6 +62,13 @@ bool APhotonSimManager::simulate(int numLocalProc)
     if (!sensorError.isEmpty())
     {
         AErrorHub::addQError(sensorError);
+        return false;
+    }
+
+    const QString gridError = AGridHub::getConstInstance().checkReadyForRun();
+    if (!gridError.isEmpty())
+    {
+        AErrorHub::addQError(gridError);
         return false;
     }
 

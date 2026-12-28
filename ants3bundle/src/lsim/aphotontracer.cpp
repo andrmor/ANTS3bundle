@@ -20,6 +20,7 @@
 #include <QTextStream>
 
 #include <algorithm>
+#include <cmath>
 
 #include "TGeoManager.h"
 #include "TMath.h"
@@ -165,7 +166,7 @@ void APhotonTracer::tracePhoton(const APhoton & phot)
         //--- Making a step towards the interface ---
         Navigator->Step(true, false); //stopped right before the crossing
 
-        if (bGridShiftOn && Step > 0.001 && isOutsideGridBulk()) // !!!*** why 0.001?
+        if (bGridShiftOn && Step > GridStepThreshold && isOutsideGridBulk())
         {
             endTracing();
             return;
@@ -232,7 +233,7 @@ void APhotonTracer::tracePhoton(const APhoton & phot)
         }
 
         //--- Transfer to the next volume is confirmed ---
-        if (bGridShiftOn && Step > 0.001) exitGrid(); // before refactor it was called before doFresnel-case transmission
+        if (bGridShiftOn && Step > GridStepThreshold) exitGrid();
 
         bool returnEndTracingFlag = false;
         checkSpecialVolume(NodeAfter, returnEndTracingFlag);
@@ -420,6 +421,10 @@ bool APhotonTracer::isOutsideGridBulk()
     //qDebug() << "...!!!...Photon would be outside the bulk if it takes the Step! -> killing the photon";
     //qDebug() << "Conflicting position:"<<R_afterStep[0] << R_afterStep[1] << R_afterStep[2];
     SimStat.LossOnGrid++;
+    // The rejected step has no physical endpoint. Mark the last valid point in the shifted frame.
+    if (SaveLog)
+        PhLog.push_back(APhotonHistoryLog(PhLog.back().Position, NameFrom, VolumeIndexFrom,
+                                          Photon.time, Photon.waveIndex, APhotonHistoryLog::Grid_Loss));
     return true;
 }
 
@@ -754,6 +759,14 @@ void APhotonTracer::savePhotonLogRecord()
     AddedLogs++;
 }
 
+void APhotonTracer::addBulkTrackPoint(const double * point)
+{
+    AVector3 position(point);
+    if (bGridShiftOn)
+        for (int i = 0; i < 3; i++) position[i] += FromGridToGlobal[i];
+    Track.Positions.push_back(position);
+}
+
 EBulkProcessResult APhotonTracer::checkBulkProcesses()
 {
     bool DoAbsorption = false;
@@ -814,7 +827,7 @@ EBulkProcessResult APhotonTracer::checkBulkProcesses()
                 point[0] = Navigator->GetCurrentPoint()[0] + Photon.v[0]*AbsPath;
                 point[1] = Navigator->GetCurrentPoint()[1] + Photon.v[1]*AbsPath;
                 point[2] = Navigator->GetCurrentPoint()[2] + Photon.v[2]*AbsPath;
-                if (SimSet.RunSet.SaveTracks) Track.Positions.push_back(AVector3(point));
+                if (SimSet.RunSet.SaveTracks) addBulkTrackPoint(point);
                 if (SaveLog) PhLog.push_back( APhotonHistoryLog(point, NameFrom, VolumeIndexFrom, Photon.time, Photon.waveIndex, APhotonHistoryLog::Absorbed, MatIndexFrom) );
             }
 
@@ -879,7 +892,7 @@ EBulkProcessResult APhotonTracer::checkBulkProcesses()
             Photon.time += RayleighPath / SpeedOfLight;
             SimStat.Rayleigh++;
 
-            if (SimSet.RunSet.SaveTracks)    Track.Positions.push_back(AVector3(R));
+            if (SimSet.RunSet.SaveTracks) addBulkTrackPoint(R);
             if (SaveLog) PhLog.push_back( APhotonHistoryLog(R, NameFrom, VolumeIndexFrom, Photon.time, Photon.waveIndex, APhotonHistoryLog::Rayleigh, MatIndexFrom) );
 
             return EBulkProcessResult::Scattered;
@@ -899,7 +912,7 @@ EBulkProcessResult APhotonTracer::checkBulkProcesses()
             Photon.time += CustomScatPath / SpeedOfLight;
             SimStat.CustomScatter++;
 
-            if (SimSet.RunSet.SaveTracks)    Track.Positions.push_back(AVector3(R));
+            if (SimSet.RunSet.SaveTracks) addBulkTrackPoint(R);
             if (SaveLog) PhLog.push_back( APhotonHistoryLog(R, NameFrom, VolumeIndexFrom, Photon.time, Photon.waveIndex, APhotonHistoryLog::CustomScatter, MatIndexFrom) );
 
             return EBulkProcessResult::Scattered;
@@ -1140,8 +1153,9 @@ bool APhotonTracer::enterGrid(int GridNumber)
     else
     {
         //hexagonal grid - the size is given in radius of circle inside!
-        double dx = GridHub.GridRecords[GridNumber]->dx * 1.1547; // 1.0/cos(30)
-        double dy = dx*0.866; //sqrt(3)*2
+        const double sqrt3 = std::sqrt(3.0);
+        const double dy = GridHub.GridRecords[GridNumber]->dx;
+        const double dx = 2.0 * dy / sqrt3;
         //        qDebug() << "-->dx,dy:"<<dx<<dy;
         const int ix = fabs(local[0]/dx/1.5);
         const int iy = fabs(local[1]/dy);
@@ -1156,8 +1170,7 @@ bool APhotonTracer::enterGrid(int GridNumber)
         {
             CenterX = ix*1.5*dx;
             CenterY = iy*dy;
-            //            qDebug() << "-->aaaaaa"<<y<<1.7320508*(dx-x);
-            if (y > 1.7320508*(dx-x) ) //sqrt(3)
+            if (y > sqrt3 * (dx - x))
             {
                 CenterX += 1.5*dx;
                 CenterY += dy;
@@ -1167,7 +1180,7 @@ bool APhotonTracer::enterGrid(int GridNumber)
         {
             CenterX = ix*1.5*dx;
             CenterY = (iy+1)*dy;
-            if (y < 1.7320508*(x-0.5*dx) ) //sqrt(3)
+            if (y < sqrt3 * (x - 0.5*dx))
             {
                 CenterX += 1.5*dx;
                 CenterY -= dy;

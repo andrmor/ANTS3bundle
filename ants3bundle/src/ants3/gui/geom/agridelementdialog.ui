@@ -470,6 +470,16 @@ photons should not be able to enter the wires!</string>
     </layout>
    </item>
    <item>
+    <widget class="QLabel" name="labRegeneration">
+     <property name="text">
+      <string>Applying these settings replaces all objects inside the grid element.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
     <spacer name="verticalSpacer">
      <property name="orientation">
       <enum>Qt::Vertical</enum>

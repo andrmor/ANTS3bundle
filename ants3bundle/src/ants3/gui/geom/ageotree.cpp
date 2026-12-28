@@ -239,17 +239,7 @@ void AGeoTree::onGridReshapeRequested(QString objName)
     ATypeGridElementObject * GE = static_cast<ATypeGridElementObject*>(obj->getGridElement()->Type);
 
     AGridElementDialog * d = new AGridElementDialog(EditWidget);
-    switch (GE->shape)
-    {
-    case 0: d->setValues(0, GE->size1, GE->size2, obj->getGridElement()->Shape->getHeight()-0.001); break;
-    case 1: d->setValues(1, GE->size1, GE->size2, obj->getGridElement()->Shape->getHeight()-0.001); break;
-    case 2:
-        {
-            AGeoPgon * pg = dynamic_cast<AGeoPgon*>(obj->getGridElement()->Shape);
-            if (pg) d->setValues(2, GE->size1, GE->size2, obj->getGridElement()->Shape->getHeight()-0.001);
-            break;
-        }
-    }
+    d->setValues(GE->shape, GE->size1, GE->size2, GE->dz - AGridHub::Clearance);
 
     //setting materials
     d->setBulkMaterial(obj->Material);
@@ -276,6 +266,7 @@ void AGeoTree::onGridReshapeRequested(QString objName)
         }
 
         obj->Material = d->bulkMaterial();
+        obj->getGridElement()->Material = obj->Material;
 
         emit RequestRebuildDetector();
         UpdateGui(objName);

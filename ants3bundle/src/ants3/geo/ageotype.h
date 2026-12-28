@@ -255,6 +255,8 @@ public:
     void doWriteToJson(QJsonObject & json) const override;
     void readFromJson(const QJsonObject & json) override;
 
+    void scale(double factor) override {size1 *= factor; size2 *= factor; dz *= factor;}
+
     int    shape = 1;       //0 : rectanglar-2wires, 1 : rectangular-crossed,  2 : hexagonal
     double size1 = 10.0;    //half sizes for rectangular, size1 is size of hexagon
     double size2 = 10.0;

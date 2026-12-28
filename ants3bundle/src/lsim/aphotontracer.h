@@ -84,6 +84,8 @@ private:
     const AMaterial  * MaterialFrom = nullptr; // material before the interface
     const AMaterial  * MaterialTo   = nullptr; // material after the interface
 
+    // Suppress tiny navigation steps independently of the 0.001 mm grid face clearance.
+    static constexpr double GridStepThreshold = 1.0e-6; // mm
     bool               bGridShiftOn = false;
     double             R_afterStep[3];
     double             FromGridToGlobal[3];          // add to xyz of the current point in glob coordinates of the grid element to obtain true global point coordinates
@@ -105,6 +107,7 @@ private:
     bool enterGrid(int GridNumber);
     bool isOutsideGridBulk();
     void exitGrid();
+    void addBulkTrackPoint(const double * point);
     void appendHistoryRecord();
     void savePhotonLogRecord();
     void saveTrack();

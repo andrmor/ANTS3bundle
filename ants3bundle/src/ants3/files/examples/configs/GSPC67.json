@@ -178,7 +178,7 @@
             },
             {
                 "Container": "Mesh",
-                "Material": 0,
+                "Material": 4,
                 "Name": "GridElement_Grid1",
                 "Phi": 0,
                 "Psi": 0,

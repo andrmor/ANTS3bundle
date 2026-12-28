@@ -1,6 +1,7 @@
 #include "agridelementdelegate.h"
 #include "ageoobject.h"
 #include "ageotype.h"
+#include "agridhub.h"
 
 #include <QDebug>
 #include <QWidget>
@@ -111,19 +112,21 @@ bool AGridElementDelegate::updateObject(AGeoObject * obj) const
     if (!obj->Type->isGridElement()) return false;
 
     ATypeGridElementObject* GE = static_cast<ATypeGridElementObject*>(obj->Type);
-    int shape = cobShape->currentIndex();
-    if (shape == 0)
+    const int shape = cobShape->currentIndex() == 1 ? 2 : (GE->shape == 0 ? 0 : 1);
+    const double size1 = ledDX->text().toDouble();
+    const double size2 = shape == 2 ? GE->size2 : ledDY->text().toDouble();
+    const double dz = ledDZ->text().toDouble();
+    const QString error = AGridHub::checkCellDimensions(shape, size1, size2, dz);
+    if (!error.isEmpty())
     {
-        if (GE->shape == 2) GE->shape = 1;
+        QMessageBox::warning(Widget, "Optical grid", error);
+        return false;
     }
-    else
-    {
-        if (GE->shape != 2) GE->shape = 2;
-    }
-    GE->dz =    ledDZ->text().toDouble();
-    GE->size1 = ledDX->text().toDouble();
-    GE->size2 = ledDY->text().toDouble();
 
+    GE->shape = shape;
+    GE->size1 = size1;
+    GE->size2 = size2;
+    GE->dz = dz;
     obj->updateGridElementShape();
 
     return true;
@@ -160,9 +163,9 @@ void AGridElementDelegate::updateGui(const AGeoObject *obj)
     else cobShape->setCurrentIndex(1);
     updateVisibility();
 
-    ledDZ->setText( QString::number(GE->dz));
-    ledDX->setText( QString::number(GE->size1));
-    ledDY->setText( QString::number(GE->size2));
+    ledDZ->setText( QString::number(GE->dz, 'g', 15));
+    ledDX->setText( QString::number(GE->size1, 'g', 15));
+    ledDY->setText( QString::number(GE->size2, 'g', 15));
 }
 
 void AGridElementDelegate::onContentChanged()
@@ -179,25 +182,16 @@ void AGridElementDelegate::StartDialog()
 
 void AGridElementDelegate::onInstructionsForGridRequested()
 {
-    QString s = "There are two requirements which MUST be fullfiled!\n\n"
-                "1. Photons are not allowed to enter objects (\"wires\")\n"
-                "   placed within the grid element:\n"
-                "   the user has to properly define the optical overrides\n"
-                "   for the bulk -> wires interface.\n\n"
-                "2. Photons are allowed to leave the grid element only\n"
-                "   when they exit the grid object:\n"
-                "   the user has to properly position the wires inside the\n"
-                "   grid element, so photons cannot cross the border \"sideways\"\n"
-                "   \n"
-                "Grid generation dialog generates a correct grid element automatically\n"
-                "   \n "
-                "For modification of all properties of the grid except\n"
-                "  - the position/orientation/XYsize of the grid bulk\n"
-                "  - materials of the bulk and the wires\n"
-                "it is _strongly_ recommended to use the auto-generation dialog.\n"
-                "\n"
-                "Press the \"Open generation/edit dialog\" button";
-
+    const QString s =
+        "1. Photons must never enter the wires. Set the optical interface from the grid "
+        "bulk to the wires to absorb or reflect every photon. The cell inherits the bulk material.\n\n"
+        "2. Photons should leave the cell only when they leave the grid. "
+        "Avoid open lateral paths. Parallel wire ends, grazing rays and grid edges "
+        "can violate this assumption. Check Grid navigation loss in the photon statistics. "
+        "This counter excludes physical absorption at wires.\n\n"
+        "Use the generation dialog for standard cells. It replaces the cell contents. "
+        "Direct edits use half dimensions and do not resize the wires. Keep the cell and "
+        "grid thicknesses equal and check for overlaps and protrusions.";
 
     QMessageBox::information(Widget, "", s);
 }
