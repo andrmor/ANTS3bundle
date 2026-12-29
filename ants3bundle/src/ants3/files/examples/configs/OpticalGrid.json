@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Run the photon simulation with only the OpticalGrid enabled.\nExplore the photon tracks, then inspect the XY distribution on th eMonitor (save to basket).\n\nDisable the OpticalGrid and enable the array \"WiresDirectly\". Repeat the simulation and compare the tracks and the monitor XY distributions.\n\nFor visual inspection (overlap of the elemntary cell) enable both the DirectWires and the OpticalGrid.",
+    "ConfigDescription": "Run the photon simulation with only the OpticalGrid enabled.\nExplore the photon tracks, then inspect the XY distribution on the Monitor (save to basket).\n\nDisable the OpticalGrid and enable the array \"WiresDirectly\". Repeat the simulation and compare the tracks and the monitor XY distributions.\n\nFor visual inspection enable both the WiresDirectly array and the OpticalGrid:\nthe central array cell exactly overlaps the grid element. Do not run simulations with both enabled!",
     "ConfigName": "Optical grid example",
     "Geometry": {
         "GeoConsts": [
