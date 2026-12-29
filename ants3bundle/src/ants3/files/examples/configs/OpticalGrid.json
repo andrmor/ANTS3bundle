@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Run photon simulation --> check spatial distriution on the monitor.\nThen enable both arrays in the geometry and disable the grid --> repeat the simulation. The results are identical.\nNote that there are overlaps in the horizontal and vertical wires of the arrays, do not repeat such \"quick and dirty\" approach in the simulations!",
+    "ConfigDescription": "Run the photon simulation with only the OpticalGrid enabled.\nExplore the photon tracks, then inspect the XY distribution on th eMonitor (save to basket).\n\nDisable the OpticalGrid and enable the array \"WiresDirectly\". Repeat the simulation and compare the tracks and the monitor XY distributions.\n\nFor visual inspection (overlap of the elemntary cell) enable both the DirectWires and the OpticalGrid.",
     "ConfigName": "Optical grid example",
     "Geometry": {
         "GeoConsts": [
@@ -11,9 +11,9 @@
                 "Name": "World",
                 "Shape": "TGeoBBox",
                 "ShapeSpecific": {
-                    "dx": 139.49596768365743,
-                    "dy": 139.49596768365743,
-                    "dz": 139.49596768365743
+                    "dx": 130.40729465792933,
+                    "dy": 130.40729465792933,
+                    "dz": 130.40729465792933
                 },
                 "Type": {
                     "FixedSize": false,
@@ -36,63 +36,15 @@
             },
             {
                 "Container": "World",
-                "Name": "Array1",
+                "Name": "WiresDirectly",
                 "Phi": 0,
                 "Psi": 0,
                 "Theta": 0,
                 "Type": {
                     "Type": "Array",
                     "centerSymmetric": true,
-                    "numX": 1,
-                    "numY": 6,
-                    "numZ": 1,
-                    "startIndex": 0,
-                    "stepX": 25,
-                    "stepY": 10,
-                    "stepZ": 25
-                },
-                "X": 0,
-                "Y": 0,
-                "Z": 0,
-                "fActive": false,
-                "fExpanded": false
-            },
-            {
-                "Container": "Array1",
-                "Material": 1,
-                "Name": "WireX",
-                "Phi": 90,
-                "Psi": 0,
-                "Shape": "TGeoTube",
-                "ShapeSpecific": {
-                    "dz": 25,
-                    "rmax": 1.5,
-                    "rmin": 0
-                },
-                "Theta": 90,
-                "Type": {
-                    "Type": "Single"
-                },
-                "X": 0,
-                "Y": 0,
-                "Z": 0,
-                "color": 4,
-                "fActive": true,
-                "fExpanded": true,
-                "style": 1,
-                "width": 1
-            },
-            {
-                "Container": "World",
-                "Name": "Array2",
-                "Phi": 0,
-                "Psi": 0,
-                "Theta": 0,
-                "Type": {
-                    "Type": "Array",
-                    "centerSymmetric": true,
-                    "numX": 6,
-                    "numY": 1,
+                    "numX": 5,
+                    "numY": 5,
                     "numZ": 1,
                     "startIndex": 0,
                     "stepX": 10,
@@ -106,14 +58,127 @@
                 "fExpanded": false
             },
             {
-                "Container": "Array2",
-                "Material": 1,
-                "Name": "WireY",
+                "Container": "WiresDirectly",
+                "Material": 0,
+                "Name": "DirectCell",
                 "Phi": 0,
                 "Psi": 0,
-                "Shape": "TGeoTube",
+                "Shape": "TGeoBBox",
                 "ShapeSpecific": {
-                    "dz": 25,
+                    "dx": 5,
+                    "dy": 5,
+                    "dz": 1.501
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "DirectCell",
+                "Material": 1,
+                "Name": "DirectWires",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoCompositeShape",
+                "ShapeSpecific": {
+                    "GenerationString": "TGeoCompositeShape( DirectSide1 + DirectSide2 + DirectSide3 + DirectSide4 )"
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Composite"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "DirectWires",
+                "Name": "Logicals_DirectWires",
+                "Type": {
+                    "Type": "CompositeContainer"
+                },
+                "fActive": true,
+                "fExpanded": true
+            },
+            {
+                "Container": "Logicals_DirectWires",
+                "Material": 1,
+                "Name": "DirectSide1",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoTubeSeg",
+                "ShapeSpecific": {
+                    "dz": 5,
+                    "phi1": -90,
+                    "phi2": 90,
+                    "rmax": 1.5,
+                    "rmin": 0
+                },
+                "Theta": 90,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": -5,
+                "Y": 0,
+                "Z": 0,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "Logicals_DirectWires",
+                "Material": 1,
+                "Name": "DirectSide2",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoTubeSeg",
+                "ShapeSpecific": {
+                    "dz": 5,
+                    "phi1": 90,
+                    "phi2": 270,
+                    "rmax": 1.5,
+                    "rmin": 0
+                },
+                "Theta": 90,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 5,
+                "Y": 0,
+                "Z": 0,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "Logicals_DirectWires",
+                "Material": 1,
+                "Name": "DirectSide3",
+                "Phi": 90,
+                "Psi": 0,
+                "Shape": "TGeoTubeSeg",
+                "ShapeSpecific": {
+                    "dz": 5,
+                    "phi1": 90,
+                    "phi2": 270,
                     "rmax": 1.5,
                     "rmin": 0
                 },
@@ -122,9 +187,36 @@
                     "Type": "Single"
                 },
                 "X": 0,
-                "Y": 0,
+                "Y": 5,
                 "Z": 0,
-                "color": 8,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "Logicals_DirectWires",
+                "Material": 1,
+                "Name": "DirectSide4",
+                "Phi": 90,
+                "Psi": 0,
+                "Shape": "TGeoTubeSeg",
+                "ShapeSpecific": {
+                    "dz": 5,
+                    "phi1": -90,
+                    "phi2": 90,
+                    "rmax": 1.5,
+                    "rmin": 0
+                },
+                "Theta": 90,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 0,
+                "Y": -5,
+                "Z": 0,
+                "color": 4,
                 "fActive": true,
                 "fExpanded": true,
                 "style": 1,
@@ -133,13 +225,13 @@
             {
                 "Container": "World",
                 "Material": 0,
-                "Name": "Grid1",
+                "Name": "OpticalGrid",
                 "Phi": 0,
                 "Psi": 0,
                 "Shape": "TGeoBBox",
                 "ShapeSpecific": {
-                    "dx": 26.5,
-                    "dy": 26.5,
+                    "dx": 25,
+                    "dy": 25,
                     "dz": 1.501
                 },
                 "Theta": 0,
@@ -149,16 +241,16 @@
                 "X": 0,
                 "Y": 0,
                 "Z": 0,
-                "color": 1,
+                "color": 2,
                 "fActive": true,
                 "fExpanded": true,
                 "style": 1,
                 "width": 1
             },
             {
-                "Container": "Grid1",
+                "Container": "OpticalGrid",
                 "Material": 0,
-                "Name": "GridElement_Grid1",
+                "Name": "GridElement_OpticalGrid",
                 "Phi": 0,
                 "Psi": 0,
                 "Shape": "TGeoBBox",
@@ -185,7 +277,7 @@
                 "width": 1
             },
             {
-                "Container": "GridElement_Grid1",
+                "Container": "GridElement_OpticalGrid",
                 "Material": 1,
                 "Name": "Wires1",
                 "Phi": 0,
@@ -201,7 +293,7 @@
                 "X": 0,
                 "Y": 0,
                 "Z": 0,
-                "color": -1,
+                "color": 2,
                 "fActive": true,
                 "fExpanded": true,
                 "style": 1,
@@ -327,7 +419,7 @@
             {
                 "Container": "World",
                 "Material": 0,
-                "Name": "Monitor1",
+                "Name": "Monitor",
                 "Phi": 0,
                 "Psi": 0,
                 "Theta": 0,
@@ -387,13 +479,20 @@
                 "SurfaceProperties": {
                     "KillPhotonsRefractedBackward": false,
                     "Model": "Polished",
-                    "OrientationProbabilityCorrection": true
+                    "NormalDeviation": [
+                    ],
+                    "OrientationProbabilityCorrection": true,
+                    "Polish": 0.85,
+                    "SigmaAlpha": 0.1
                 },
                 "Symmetric": false
             }
         ],
         "VolumeRules": [
         ]
+    },
+    "LightResponse": {
+        "Model": ""
     },
     "Materials": [
         {
@@ -423,9 +522,9 @@
             "Dielectric": true,
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
-            "ElDriftVelo": 0,
+            "ElDriftVelo": 10000000000,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -461,6 +560,7 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 0
@@ -492,9 +592,9 @@
             "Dielectric": true,
             "ElDiffusionL": 0,
             "ElDiffusionT": 0,
-            "ElDriftVelo": 0,
+            "ElDriftVelo": 10000000000,
+            "FanoS1": 1,
             "IgnoreEnergyConservationInReemission": false,
-            "IntrEnergyRes": 0,
             "PhotonYield": 0,
             "PrimScintDecay": [
                 [
@@ -530,6 +630,7 @@
             ],
             "SecScint_PhYield": 0,
             "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
             "Tags": [
             ],
             "W": 0
@@ -538,9 +639,14 @@
     "ParticleSim": {
         "Events": 1,
         "Geant4Settings": {
+            "AcolinearityFWHM": 0.5,
+            "AcolinearityModel": 0,
+            "AcolinearityVolumes": [
+            ],
             "Commands": [
             ],
             "PhysicsList": "QGSP_BERT_HP",
+            "SimulateAnnihilAcolinearity": false,
             "StepLimits": [
             ],
             "UseNCrystal": false,
@@ -578,6 +684,18 @@
             "FileNameDeposition": "Deposition.dat",
             "FileNameSaveConfig": "Config_ParticleSim.json",
             "FileNameTrackingHistory": "TrackingData.dat",
+            "InteractionLogger": {
+                "Enabled": false,
+                "FileName": "InteractionLog.dat",
+                "Particles": [
+                ],
+                "Primary": true,
+                "Processes": [
+                ],
+                "Secondary": true,
+                "Volumes": [
+                ]
+            },
             "MonitorSettings": {
                 "Enabled": false,
                 "FileName": "ParticleMonitors.json"
@@ -612,39 +730,43 @@
             "FileFormat": "Undefined",
             "FileName": "",
             "LastModified": 0,
-            "NumEvents": 0,
-            "Primary": true,
-            "Secondary": false
+            "NumEvents": 0
         },
         "Optimization": {
-            "CheckQeBeforeTracking": false,
-            "MaxPhotonTransitions": 500
+            "LRF": {
+                "PhotoElectrons": 1,
+                "PhotonsPerNode": 20000
+            },
+            "MaxPhotonTransitions": 500,
+            "TracingMode": "Normal"
+        },
+        "PhGenOverrides": {
+            "Direction": {
+                "ConeAngle": 10,
+                "DirectionMode": "Fixed",
+                "DirectionVector": [
+                    0.5,
+                    0,
+                    -1
+                ]
+            },
+            "Time": {
+                "DecayTime": 5,
+                "Enabled": false
+            },
+            "Wave": {
+                "Enabled": false,
+                "FixedWavelength": 550
+            }
         },
         "PhotonBombs": {
             "Advanced": {
-                "Direction": {
-                    "ConeAngle": 10,
-                    "DirectionMode": "Fixed",
-                    "DirectionVector": [
-                        0.5,
-                        0,
-                        -1
-                    ]
-                },
                 "SkipBombs": {
                     "EnableOnlyMat": false,
                     "EnableOnlyVol": false,
                     "Material": "",
                     "MaxNodeAttempts": 1000,
                     "Volume": ""
-                },
-                "Time": {
-                    "DecayTime": 5,
-                    "Enabled": false
-                },
-                "Wave": {
-                    "Enabled": false,
-                    "FixedWavelength": 550
                 }
             },
             "File": {
@@ -654,20 +776,121 @@
                 "NumEvents": 0
             },
             "Flood": {
-                "CenterX": 0,
+                "Axis": "Z",
+                "CenterX": -5,
+                "CenterXStr": "",
                 "CenterY": 0,
+                "CenterYStr": "",
+                "CenterZ": 10,
+                "CenterZStr": "",
                 "InnerDiameter": 0,
+                "InnerDiameterStr": "",
+                "Length": 0,
+                "LengthStr": "",
                 "Number": 100000,
                 "OuterDiameter": 300,
-                "Shape": "rectangle",
-                "Xfrom": -20,
-                "Xto": 20,
-                "Yfrom": -22,
-                "Yto": 22,
-                "Zfixed": 10,
-                "Zfrom": 0,
-                "Zmode": "fixed",
-                "Zto": 0
+                "OuterDiameterStr": "",
+                "ProfileAxial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileSphereRadial": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileX": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileY": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "ProfileZ": {
+                    "AttenuationLength": 10,
+                    "AttenuationLengthStr": "",
+                    "Data": [
+                    ],
+                    "Direction": "+",
+                    "Formula": "",
+                    "Mean": 0,
+                    "MeanStr": "",
+                    "SamplingBins": 1000,
+                    "Sigma": 1,
+                    "SigmaStr": "",
+                    "TableMode": "points",
+                    "Type": "uniform"
+                },
+                "Shape": "box",
+                "SizeX": 40,
+                "SizeXStr": "",
+                "SizeY": 40,
+                "SizeYStr": "",
+                "SizeZ": 0,
+                "SizeZStr": "",
+                "SphereInnerDiameter": 0,
+                "SphereInnerDiameterStr": "",
+                "SphereOuterDiameter": 300,
+                "SphereOuterDiameterStr": ""
             },
             "GenerationMode": "flood",
             "Grid": {
@@ -677,29 +900,41 @@
                         "Enabled": true,
                         "Nodes": 10,
                         "dX": 10,
+                        "dXStr": "",
                         "dY": 0,
-                        "dZ": 0
+                        "dYStr": "",
+                        "dZ": 0,
+                        "dZStr": ""
                     },
                     {
                         "BiDirect": false,
                         "Enabled": false,
                         "Nodes": 10,
                         "dX": 0,
+                        "dXStr": "",
                         "dY": 10,
-                        "dZ": 0
+                        "dYStr": "",
+                        "dZ": 0,
+                        "dZStr": ""
                     },
                     {
                         "BiDirect": false,
                         "Enabled": false,
                         "Nodes": 10,
                         "dX": 0,
+                        "dXStr": "",
                         "dY": 0,
-                        "dZ": 10
+                        "dYStr": "",
+                        "dZ": 10,
+                        "dZStr": ""
                     }
                 ],
                 "ScanX0": 0,
+                "ScanX0Str": "",
                 "ScanY0": 0,
-                "ScanZ0": 0
+                "ScanY0Str": "",
+                "ScanZ0": 0,
+                "ScanZ0Str": ""
             },
             "PhotonsPerBomb": {
                 "CustomDist": [
@@ -717,6 +952,11 @@
                     0,
                     0,
                     0
+                ],
+                "PositionStr": [
+                    "",
+                    "",
+                    ""
                 ]
             }
         },
@@ -729,7 +969,8 @@
         "Run": {
             "BinaryFormat": false,
             "FileNameConfig": "Config_OpticalSim.json",
-            "FileNameMonitors": "PhotonMonitors.txt",
+            "FileNameMonitorLog": "PhotonMonitorLog.dat",
+            "FileNameMonitors": "PhotonMonitors.json",
             "FileNamePhotonBombs": "PhotonBombs.txt",
             "FileNameReceipt": "DummyReceipt.txt",
             "FileNameSensorLog": "SensorLog.dat",
@@ -752,18 +993,23 @@
                 ]
             },
             "SaveConfig": false,
+            "SaveMonitorLog": false,
             "SaveMonitors": true,
             "SavePhotonBombs": false,
             "SaveSensorLog": false,
             "SaveSensorSignals": false,
-            "SaveStatistics": false,
+            "SaveStatistics": true,
             "SaveTracks": true,
-            "Seed": 0,
+            "Seed": 1000,
             "SensorLogAngle": false,
             "SensorLogTime": true,
             "SensorLogWave": false,
             "SensorLogXY": false,
             "UpperTimeLimit": 100
+        },
+        "Scintillation": {
+            "Primary": true,
+            "Secondary": false
         },
         "SimulationType": "bomb",
         "WaveResolved": {
@@ -774,11 +1020,15 @@
         }
     },
     "Sensors": {
-        "ModelAssignment": [
-        ],
+        "CustomModelAssignment": {
+            "Enabled": false,
+            "ModelAssignment": [
+            ]
+        },
         "Models": [
             {
                 "AngularResponse": {
+                    "Angular_Wavelength": 600,
                     "Data": [
                     ]
                 },
@@ -793,12 +1043,12 @@
                 "Name": "Ideal",
                 "PDE": {
                     "Effective": 1,
+                    "PDE_model": 0,
                     "Spectral": [
                     ]
                 },
                 "PhElToSignals": {
                     "AverageSignalPerPhEl": 1,
-                    "ElectronicGainFactor": 1,
                     "GammaShape": 2,
                     "Model": "Constant",
                     "NormalSigma": 0,
@@ -806,6 +1056,14 @@
                     ]
                 },
                 "PreampSigma": 0,
+                "PromptCrosstalk": {
+                    "BorelProbability": 0,
+                    "CustomMultiplicity": [
+                    ],
+                    "FourNeighboursProbability": 0,
+                    "LinearProbability": 0,
+                    "Model": "None"
+                },
                 "SiPM": {
                     "PixelSizeX": 3,
                     "PixelSizeY": 3,
@@ -816,10 +1074,65 @@
                     "isSiPM": false
                 }
             }
-        ]
+        ],
+        "SensorGains": {
+            "Enabled": false,
+            "Gains": [
+            ]
+        }
     },
     "gui": {
         "GeometryWindow": {
+            "GeoMarkProps": {
+                "PropertiesByType": [
+                    {
+                        "Properties": [
+                            2,
+                            1.5,
+                            860,
+                            1
+                        ],
+                        "Type": "PointOfOrigin"
+                    },
+                    {
+                        "Properties": [
+                            2,
+                            2,
+                            2,
+                            1
+                        ],
+                        "Type": "PosReconstructed"
+                    },
+                    {
+                        "Properties": [
+                            5,
+                            2,
+                            860,
+                            1
+                        ],
+                        "Type": "PosTrue"
+                    },
+                    {
+                        "Properties": [
+                            3,
+                            3,
+                            51,
+                            1
+                        ],
+                        "Type": "PrimarySource"
+                    },
+                    {
+                        "Properties": [
+                            1,
+                            2,
+                            1,
+                            1
+                        ],
+                        "Type": "Undefined"
+                    }
+                ],
+                "SizeMultiplier": 1
+            },
             "GeoWriter": {
                 "SizeForAnalyzers": 10,
                 "SizeForCalorimeters": 10,
@@ -889,6 +1202,55 @@
                 }
             },
             "AutoLoadAllResults": true,
+            "ParticleTrackAttributes": {
+                "CustomAttribtes": [
+                    [
+                        "e+",
+                        {
+                            "color": 6,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "e-",
+                        {
+                            "color": 9,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "gamma",
+                        {
+                            "color": 1,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "neutron",
+                        {
+                            "color": 3,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ],
+                    [
+                        "proton",
+                        {
+                            "color": 2,
+                            "style": 1,
+                            "width": 1
+                        }
+                    ]
+                ],
+                "DefaultAttributes": {
+                    "color": 15,
+                    "style": 1,
+                    "width": 2
+                }
+            },
             "Seed": {
                 "FixedSeed": 1000,
                 "Random": true
@@ -896,9 +1258,29 @@
         },
         "PhotonSimWindow": {
             "AutoLoadAllResults": true,
+            "FloodTester": {
+            },
+            "PhotonTrackAttributes": {
+                "HitSensorPhotonTracks": {
+                    "color": 2,
+                    "style": 1,
+                    "width": 1
+                },
+                "PrimaryPhotonTracks": {
+                    "color": 7,
+                    "style": 1,
+                    "width": 1
+                },
+                "SecondaryPhotonTracks": {
+                    "color": 6,
+                    "style": 1,
+                    "width": 1
+                },
+                "UseHitSensorAttributes": true
+            },
             "Seed": {
                 "FixedSeed": 1000,
-                "Random": true
+                "Random": false
             },
             "SensorGroups": {
                 "AllEnabled": true,
@@ -908,6 +1290,11 @@
                 "G2Enabled": false,
                 "G3": "",
                 "G3Enabled": false
+            },
+            "SensorTable": {
+                "ColumnNumber": 1,
+                "HideIndex": false,
+                "Swap": false
             }
         }
     }
