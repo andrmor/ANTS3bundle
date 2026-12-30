@@ -22,20 +22,24 @@ AGridDelegate::AGridDelegate(const QStringList & materials, QWidget * parent) :
     cbScale->hide();
     pbTransform->hide();
     pbShapeInfo->setText("Info");
-    lMF->setSpacing(1);
     ShapeHelp =
-        "Bulk and cell dimensions are full sizes in mm. GeoConst expressions are allowed.\n"
-        "Cylinder and Polygon are solid. Polygon size is the diameter of its inscribed circle.\n"
-        "For hexagonal cells, cell and opening diameters refer to the respective inscribed circles.\n"
-        "The cell inherits the bulk material and total thickness. Use the displayed total "
-        "when positioning adjacent objects.\n\n"
-        "Changing the envelope does not resize its contents. Use shared GeoConsts for "
-        "dimensions that should change together. The generation dialog replaces the contents.\n\n"
-        "1. Photons must never enter the wires. Set the bulk to wire interface to absorb "
-        "or reflect every photon.\n\n"
-        "2. Photons should leave the cell only when they leave the grid. Avoid open lateral "
-        "paths. Check overlaps, protrusions and Grid navigation loss, especially for "
-        "parallel wires, grazing rays and grid edges. This counter excludes wire absorption.";
+        "Enter full dimensions as numbers or GeoConst expressions. "
+        "The cell inherits the bulk material and thickness. "
+        "Use the displayed total thickness when positioning adjacent objects.\n"
+        "Polygon and hexagonal cell diameters refer to inscribed circles. "
+        "Cell diameter includes the walls. Opening diameter excludes them.\n\n"
+        "Editing the bulk or pattern does not resize the wires or walls. Use shared GeoConsts "
+        "for dimensions that should change together. The generation/edit dialog replaces "
+        "all cell contents.\n\n"
+        "Requirements for photon tracing\n\n"
+        "1. Set the optical interface from the bulk to the wires or walls to absorb or "
+        "reflect every photon. Photons must never enter them.\n\n"
+        "2. Photons should leave the cell only when they leave the bulk. "
+        "Parallel wires leave the cell open at both Y ends. For a Box, set Wire length Y "
+        "equal to the bulk Y size. For a Cylinder or Polygon, check cell containment "
+        "and assess edge effects.\n\n"
+        "Check Grid navigation loss in photon statistics, especially for grazing rays. "
+        "It excludes absorption at wires and walls.";
 }
 
 static void showTotalThickness(QLabel * label, QString text)
@@ -177,11 +181,8 @@ void AGridDelegate::updateGui(const AGeoObject * obj)
     connect(Thickness, &AOneLineTextEdit::textChanged, this, updateTotal);
     updateTotal();
 
-    auto * separator = new QFrame();
-    separator->setFrameShape(QFrame::HLine);
-    separator->setFrameShadow(QFrame::Sunken);
-    layout->addWidget(separator, row++, 0, 1, 3);
-
+    const int sectionGap = lMF->spacing();
+    layout->setRowMinimumHeight(row++, sectionGap);
     auto * patternLabel = new QLabel("Pattern");
     patternLabel->setFont(heading);
     layout->addWidget(patternLabel, row, 0);
@@ -220,12 +221,19 @@ void AGridDelegate::updateGui(const AGeoObject * obj)
         connect(CellEnabled, &QCheckBox::toggled, this, &AGeoBaseDelegate::onContentChangedBase);
     }
 
+    layout->setRowMinimumHeight(row++, sectionGap);
     auto * generate = new QPushButton("Open generation/edit dialog");
-    layout->addWidget(generate, row, 0, 1, 3);
+    layout->addWidget(generate, row++, 0, 1, 3);
     generate->setEnabled(problem.isEmpty());
     generate->setToolTip("Confirm pending edits first. Generation replaces all cell contents.");
     connect(generate, &QPushButton::clicked, this, [this]() { emit RequestReshapeGrid(CurrentObject->Name); });
     connect(this, &AGeoBaseDelegate::contentChanged, generate, [generate]() { generate->setEnabled(false); });
+
+    layout->setRowMinimumHeight(row++, sectionGap);
+    auto * separator = new QFrame();
+    separator->setFrameShape(QFrame::HLine);
+    separator->setFrameShadow(QFrame::Sunken);
+    layout->addWidget(separator, row, 0, 1, 3);
 }
 
 bool AGridDelegate::updateObject(AGeoObject * obj) const
