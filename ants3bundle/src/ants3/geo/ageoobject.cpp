@@ -434,8 +434,11 @@ void AGeoObject::introduceGeoConstValues()
         if (!ok) errorStr += "in Psi orientation\n";
     }
 
-    if (Shape) Shape->introduceGeoConstValues(errorStr);
-    if (Type)  Type->introduceGeoConstValues(errorStr);
+    // The grid cell solid is derived. Never evaluate expressions on its saved copy.
+    const bool gridCell = Type && Type->isGridElement();
+    if (Shape && !gridCell) Shape->introduceGeoConstValues(errorStr);
+    if (Type) Type->introduceGeoConstValues(errorStr);
+    if (gridCell) updateGridElementShape();
     if (Role)  Role->introduceGeoConstValues(errorStr);
 
     if (!errorStr.isEmpty())
@@ -634,7 +637,15 @@ void AGeoObject::updateGridElementShape()
 
     ATypeGridElementObject* GE = static_cast<ATypeGridElementObject*>(Type);
 
-    if (Shape) delete Shape;
+    // GeoConsts are evaluated parent first. Leave all daughters intact.
+    if (Container && Container->Type && Container->Type->isGrid())
+    {
+        Material = Container->Material;
+        if (Container->Shape && Container->Shape->getHeight() > 0)
+            GE->dz = Container->Shape->getHeight();
+    }
+
+    delete Shape;
     if (GE->shape == 0 || GE->shape == 1)
         Shape = new AGeoBox(GE->size1, GE->size2, GE->dz);
     else

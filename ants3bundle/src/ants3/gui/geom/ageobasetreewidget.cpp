@@ -102,6 +102,7 @@ void AGeoBaseTreeWidget::dropEvent(QDropEvent * event)
     //qDebug() <<"start of drop";
     if (!showDropIndicator())
     {
+        if (AGeoObject * cell = objTo->getGridElement()) objTo = cell;
         ContainerTo = objTo;
         //qDebug() <<"ON ITEM";
     }

@@ -466,6 +466,8 @@ ATypeGridElementObject::ATypeGridElementObject() {pType = &GridElement;}
 
 void ATypeGridElementObject::doWriteToJson(QJsonObject & json) const
 {
+    if (!str2size1.isEmpty()) json["str2size1"] = str2size1;
+    if (!str2size2.isEmpty()) json["str2size2"] = str2size2;
     json["size1"] = size1;
     json["size2"] = size2;
     json["shape"] = shape;
@@ -474,10 +476,28 @@ void ATypeGridElementObject::doWriteToJson(QJsonObject & json) const
 
 void ATypeGridElementObject::readFromJson(const QJsonObject &json)
 {
+    str2size1 = json.value("str2size1").toString();
+    str2size2 = json.value("str2size2").toString();
     jstools::parseJson(json, "size1", size1);
     jstools::parseJson(json, "size2", size2);
     jstools::parseJson(json, "shape", shape);
     jstools::parseJson(json, "dz",    dz);
 }
 
-// ---
+bool ATypeGridElementObject::isGeoConstInUse(const QRegularExpression & nameRegExp) const
+{
+    return str2size1.contains(nameRegExp) || str2size2.contains(nameRegExp);
+}
+
+void ATypeGridElementObject::replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName)
+{
+    str2size1.replace(nameRegExp, newName);
+    str2size2.replace(nameRegExp, newName);
+}
+
+void ATypeGridElementObject::introduceGeoConstValues(QString & errorStr)
+{
+    const AGeoConsts & gc = AGeoConsts::getConstInstance();
+    if (!gc.updateDoubleParameter(errorStr, str2size1, size1)) errorStr += " in grid cell size 1\n";
+    if (!gc.updateDoubleParameter(errorStr, str2size2, size2)) errorStr += " in grid cell size 2\n";
+}

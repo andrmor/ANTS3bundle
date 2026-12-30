@@ -1,197 +1,192 @@
 #include "agridelementdelegate.h"
+#include "agridelementdialog.h"
+#include "ageoconsts.h"
 #include "ageoobject.h"
+#include "ageoshape.h"
 #include "ageotype.h"
 #include "agridhub.h"
+#include "aonelinetextedit.h"
 
-#include <QDebug>
-#include <QWidget>
-#include <QFrame>
-#include <QVBoxLayout>
+#include <QCheckBox>
+#include <QComboBox>
 #include <QGridLayout>
 #include <QLabel>
-#include <QFont>
-#include <QComboBox>
-#include <QLineEdit>
-#include <QPushButton>
-#include <QDoubleValidator>
 #include <QMessageBox>
+#include <QPushButton>
 
-AGridElementDelegate::AGridElementDelegate(QWidget * ParentWidget)
-    : AGeoBaseDelegate(ParentWidget)
+AGridDelegate::AGridDelegate(const QStringList & materials, QWidget * parent) :
+    AGeoObjectDelegate(materials, parent)
 {
-    QFrame * frMainFrame = new QFrame();
-    frMainFrame->setFrameShape(QFrame::Box);
-
-    Widget = frMainFrame;
-
-    QPalette palette = frMainFrame->palette();
-    //palette.setColor( frMainFrame->backgroundRole(), QColor( 255, 255, 255 ) );
-    palette.setColor( frMainFrame->backgroundRole(), palette.color(QPalette::AlternateBase) );
-    frMainFrame->setPalette( palette );
-    frMainFrame->setAutoFillBackground( true );
-    //frMainFrame->setMinimumHeight(150);
-    //frMainFrame->setMaximumHeight(150);
-
-    QVBoxLayout* vl = new QVBoxLayout();
-
-    //object type
-    QLabel * labType = new QLabel("Elementary block of the grid");
-    labType->setAlignment(Qt::AlignCenter);
-    QFont font = labType->font();
-    font.setBold(true);
-    labType->setFont(font);
-    vl->addWidget(labType);
-
-    QGridLayout *lay = new QGridLayout();
-    lay->setContentsMargins(20, 5, 20, 5);
-    lay->setVerticalSpacing(3);
-
-      QLabel *la = new QLabel("Shape:");
-      lay->addWidget(la, 0, 0);
-      lSize1 = new QLabel("dX, mm:");
-      lay->addWidget(lSize1, 1, 0);
-      la = new QLabel("    dZ, mm:");
-      la->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-      lay->addWidget(la, 0, 2);
-      lSize2 = new QLabel("    dY, mm:");
-      lSize2->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
-      lay->addWidget(lSize2, 1, 2);
-
-      cobShape = new QComboBox();
-      cobShape->addItem("Rectangular");
-      cobShape->addItem("Hexagonal");
-      connect(cobShape, SIGNAL(activated(int)), this, SLOT(onContentChanged()));
-      lay->addWidget(cobShape, 0, 1);
-
-      ledDZ = new QLineEdit();
-      connect(ledDZ, SIGNAL(textChanged(QString)), this, SLOT(onContentChanged()));
-      lay->addWidget(ledDZ, 0, 3);
-      ledDX = new QLineEdit();
-      connect(ledDX, SIGNAL(textChanged(QString)), this, SLOT(onContentChanged()));
-      lay->addWidget(ledDX, 1, 1);
-      ledDY = new QLineEdit();
-      connect(ledDY, SIGNAL(textChanged(QString)), this, SLOT(onContentChanged()));
-      lay->addWidget(ledDY, 1, 3);
-
-    vl->addLayout(lay);
-    QPushButton* pbInstructions = new QPushButton();
-    connect(pbInstructions, SIGNAL(clicked(bool)), this, SLOT(onInstructionsForGridRequested()));
-    pbInstructions->setText("Read me");
-    pbInstructions->setMinimumWidth(200);
-    pbInstructions->setMaximumWidth(200);
-    vl->addWidget(pbInstructions);
-    vl->setAlignment(pbInstructions, Qt::AlignHCenter);
-
-    QPushButton* pbAuto = new QPushButton();
-    connect(pbAuto, SIGNAL(clicked(bool)), this, SLOT(StartDialog()));
-    pbAuto->setText("Open generation/edit dialog");
-    pbAuto->setMinimumWidth(200);
-    pbAuto->setMaximumWidth(200);
-    vl->addWidget(pbAuto);
-    vl->setAlignment(pbAuto, Qt::AlignHCenter);
-
-    frMainFrame->setLayout(vl);
-
-    //installing double validators for edit boxes
-    QDoubleValidator* dv = new QDoubleValidator(this);
-    dv->setNotation(QDoubleValidator::ScientificNotation);
-    ledDX->setValidator(dv);
-    ledDY->setValidator(dv);
-    ledDZ->setValidator(dv);
+    cbScale->hide();
+    pbShapeInfo->setText("Read me");
+    ShapeHelp =
+        "Bulk and cell dimensions are full sizes in mm. GeoConst expressions are allowed.\n"
+        "The cell inherits the bulk material and total thickness. Use the displayed total "
+        "when positioning adjacent objects.\n\n"
+        "Changing the envelope does not resize its contents. Use shared GeoConsts for "
+        "dimensions that should change together. The generation dialog replaces the contents.\n\n"
+        "1. Photons must never enter the wires. Set the bulk to wire interface to absorb "
+        "or reflect every photon.\n\n"
+        "2. Photons should leave the cell only when they leave the grid. Avoid open lateral "
+        "paths. Check overlaps, protrusions and Grid navigation loss, especially for "
+        "parallel wires, grazing rays and grid edges. This counter excludes wire absorption.";
 }
 
-QString AGridElementDelegate::getName() const
+static QString valueText(double value, const QString & expression)
 {
-    if (!CurrentObject) return "Undefined";
-    return CurrentObject->Name;
+    return expression.isEmpty() ? QString::number(value, 'g', 15) : expression;
 }
 
-bool AGridElementDelegate::updateObject(AGeoObject * obj) const
+void AGridDelegate::updateGui(const AGeoObject * obj)
 {
-    if (!obj) return false;
-    if (!obj->Type->isGridElement()) return false;
+    AGeoObjectDelegate::updateGui(obj);
+    // The delegate factory has checked the bulk shape and presence of the cell.
+    const AGeoObject * cell = obj->HostedObjects.front();
+    const auto * ge = static_cast<const ATypeGridElementObject*>(cell->Type);
+    auto * layout = new QGridLayout();
+    addLocalLayout(layout);
+    layout->setColumnStretch(1, 1);
+    int row = 0;
+    auto addEdit = [&](const QString & text, int span = 2)
+    {
+        auto * edit = new AOneLineTextEdit();
+        configureHighligherAndCompleter(edit);
+        edit->setText(text);
+        connect(edit, &AOneLineTextEdit::textChanged, this, &AGeoBaseDelegate::onContentChangedBase);
+        layout->addWidget(edit, row, 1, 1, span);
+        return edit;
+    };
+    auto addBulkField = [&](const QString & label, double value, QString & expression)
+    {
+        layout->addWidget(new QLabel(label), row, 0);
+        auto * edit = addEdit(valueText(value, expression));
+        BulkFields.push_back({edit, &expression});
+        ++row;
+        return edit;
+    };
 
-    ATypeGridElementObject* GE = static_cast<ATypeGridElementObject*>(obj->Type);
-    const int shape = cobShape->currentIndex() == 1 ? 2 : (GE->shape == 0 ? 0 : 1);
-    const double size1 = ledDX->text().toDouble();
-    const double size2 = shape == 2 ? GE->size2 : ledDY->text().toDouble();
-    const double dz = ledDZ->text().toDouble();
-    const QString error = AGridHub::checkCellDimensions(shape, size1, size2, dz);
+    if (auto * box = dynamic_cast<AGeoBox*>(ShapeCopy))
+    {
+        labType->setText("Optical grid — Box");
+        addBulkField("X size, mm", 2*box->dx, box->str2dx);
+        addBulkField("Y size, mm", 2*box->dy, box->str2dy);
+    }
+    else if (auto * tube = dynamic_cast<AGeoTube*>(ShapeCopy))
+    {
+        labType->setText("Optical grid — Cylinder");
+        addBulkField("Outer diameter, mm", 2*tube->rmax, tube->str2rmax);
+        addBulkField("Inner diameter, mm", 2*tube->rmin, tube->str2rmin);
+    }
+    else if (auto * polygon = dynamic_cast<AGeoPolygon*>(ShapeCopy))
+    {
+        labType->setText("Optical grid — Polygon");
+        addBulkField("Edges", polygon->nedges, polygon->strNedges)->bIntegerTooltip = true;
+        addBulkField("Angle, deg", polygon->dphi, polygon->strdPhi);
+        addBulkField("Lower outer flats, mm", 2*polygon->rmaxL, polygon->str2rmaxL);
+        addBulkField("Lower inner flats, mm", 2*polygon->rminL, polygon->str2rminL);
+        addBulkField("Upper outer flats, mm", 2*polygon->rmaxU, polygon->str2rmaxU);
+        addBulkField("Upper inner flats, mm", 2*polygon->rminU, polygon->str2rminU);
+    }
+
+    layout->addWidget(new QLabel("Thickness, mm"), row, 0);
+    Thickness = addEdit(AGridHub::contentThickness(ShapeCopy), 1);
+    auto * total = new QLabel();
+    layout->addWidget(total, row++, 2);
+    auto updateTotal = [this, total]()
+    {
+        AGridElementDialog::showTotalThickness(total, Thickness->text());
+    };
+    connect(Thickness, &AOneLineTextEdit::textChanged, this, updateTotal);
+    updateTotal();
+
+    layout->addWidget(new QLabel("Cell"), row, 0);
+    Pattern = new QComboBox();
+    Pattern->addItems({"Parallel", "Crossed", "Hexagonal"});
+    Pattern->setToolTip("Cell settings alone do not modify wires. Use the generation dialog to replace them.");
+    Pattern->setCurrentIndex(ge->shape);
+    layout->addWidget(Pattern, row++, 1, 1, 2);
+
+    auto * first = new QLabel();
+    auto * second = new QLabel();
+    layout->addWidget(first, row, 0);
+    Size1 = addEdit(valueText(2*ge->size1, ge->str2size1));
+    layout->addWidget(second, ++row, 0);
+    Size2 = addEdit(valueText(2*ge->size2, ge->str2size2));
+    ++row;
+    auto updateLabels = [this, first, second](int shape)
+    {
+        first->setText(shape == 2 ? "Across flats, mm" : "Pitch X, mm");
+        second->setText(shape == 0 ? "Length Y, mm" : "Pitch Y, mm");
+        second->setVisible(shape != 2);
+        Size2->setVisible(shape != 2);
+    };
+    updateLabels(ge->shape);
+    connect(Pattern, qOverload<int>(&QComboBox::currentIndexChanged), this, updateLabels);
+    connect(Pattern, qOverload<int>(&QComboBox::currentIndexChanged), this, &AGeoBaseDelegate::onContentChangedBase);
+
+    if (!cell->fActive)
+    {
+        CellEnabled = new QCheckBox("Enable disabled grid element");
+        layout->addWidget(CellEnabled, row++, 0, 1, 3);
+        connect(CellEnabled, &QCheckBox::toggled, this, &AGeoBaseDelegate::onContentChangedBase);
+    }
+
+    auto * generate = new QPushButton("Open generation/edit dialog");
+    layout->addWidget(generate, row, 0, 1, 3);
+    generate->setToolTip("Confirm pending edits first. Generation replaces all cell contents.");
+    connect(generate, &QPushButton::clicked, this, [this]() { emit RequestReshapeGrid(CurrentObject->Name); });
+    connect(this, &AGeoBaseDelegate::contentChanged, generate, [generate]() { generate->setEnabled(false); });
+    connect(this, &AGeoBaseDelegate::contentChanged, pbTransform, [this]() { pbTransform->setEnabled(false); });
+}
+
+bool AGridDelegate::updateObject(AGeoObject * obj) const
+{
+    AGeoObject * cell = obj->getGridElement();
+    if (!cell) return false;
+    auto * ge = static_cast<ATypeGridElementObject*>(cell->Type);
+    const int shape = Pattern->currentIndex();
+    QString expr1 = Size1->text().trimmed();
+    QString expr2 = shape == 2 ? ge->str2size2 : Size2->text().trimmed();
+    QString thickness = Thickness->text().trimmed();
+
+    for (const BulkField & field : BulkFields)
+    {
+        *field.expression = field.edit->text().trimmed();
+        if (field.expression->isEmpty())
+        {
+            QMessageBox::warning(ParentWidget, "Optical grid", "Enter all bulk dimensions.");
+            return false;
+        }
+    }
+
+    QString error;
+    double size1 = 0, size2 = ge->size2, depth = 0;
+    const AGeoConsts & gc = AGeoConsts::getConstInstance();
+    if (expr1.isEmpty() || (shape != 2 && expr2.isEmpty()) || thickness.isEmpty())
+        error = "Enter all dimensions in mm or use GeoConst expressions.";
+    else if (gc.updateDoubleParameter(error, expr1, size1) &&
+             (shape == 2 || gc.updateDoubleParameter(error, expr2, size2)) &&
+             gc.updateDoubleParameter(error, thickness, depth, true, true, false))
+        error = AGridHub::checkCellDimensions(shape, size1, size2, 0.5*depth);
     if (!error.isEmpty())
     {
-        QMessageBox::warning(Widget, "Optical grid", error);
+        QMessageBox::warning(ParentWidget, "Optical grid", error);
         return false;
     }
 
-    GE->shape = shape;
-    GE->size1 = size1;
-    GE->size2 = size2;
-    GE->dz = dz;
-    obj->updateGridElementShape();
-
-    return true;
-}
-
-void AGridElementDelegate::updateVisibility()
-{
-    if (cobShape->currentIndex() == 0)
-    {  //rectangular
-       lSize1->setText("dX, mm:");
-       lSize2->setVisible(true);
-       ledDY->setVisible(true);
-    }
+    // Preserve a manually specified total expression on unrelated edits.
+    if (Thickness->text().trimmed() == AGridHub::contentThickness(obj->Shape))
+        AGridHub::setBulkHeight(ShapeCopy, obj->Shape->getHeight(), obj->Shape->getFullHeightString());
     else
-    {
-        lSize1->setText("dR, mm:");
-        lSize2->setVisible(false);
-        ledDY->setVisible(false);
-    }
-}
+        AGridHub::setContentThickness(ShapeCopy, depth, thickness);
+    if (!AGeoObjectDelegate::updateObject(obj)) return false;
 
-void AGridElementDelegate::updateGui(const AGeoObject *obj)
-{
-    ATypeGridElementObject * GE = dynamic_cast<ATypeGridElementObject*>(obj->Type);
-    if (!GE)
-    {
-        qWarning() << "Attempt to use non-grid element object to update grid element delegate!";
-        return;
-    }
-
-    CurrentObject = obj;
-
-    if (GE->shape==0 || GE->shape==1) cobShape->setCurrentIndex(0);
-    else cobShape->setCurrentIndex(1);
-    updateVisibility();
-
-    ledDZ->setText( QString::number(GE->dz, 'g', 15));
-    ledDX->setText( QString::number(GE->size1, 'g', 15));
-    ledDY->setText( QString::number(GE->size2, 'g', 15));
-}
-
-void AGridElementDelegate::onContentChanged()
-{
-    updateVisibility();
-    onContentChangedBase();
-}
-
-void AGridElementDelegate::StartDialog()
-{
-    if (!CurrentObject->Container) return;
-    emit RequestReshapeGrid(CurrentObject->Container->Name);
-}
-
-void AGridElementDelegate::onInstructionsForGridRequested()
-{
-    const QString s =
-        "1. Photons must never enter the wires. Set the optical interface from the grid "
-        "bulk to the wires to absorb or reflect every photon. The cell inherits the bulk material.\n\n"
-        "2. Photons should leave the cell only when they leave the grid. "
-        "Avoid open lateral paths. Parallel wire ends, grazing rays and grid edges "
-        "can violate this assumption. Check Grid navigation loss in the photon statistics. "
-        "This counter excludes physical absorption at wires.\n\n"
-        "Use the generation dialog for standard cells. It replaces the cell contents. "
-        "Direct edits use half dimensions and do not resize the wires. Keep the cell and "
-        "grid thicknesses equal and check for overlaps and protrusions.";
-
-    QMessageBox::information(Widget, "", s);
+    ge->shape = shape;
+    ge->size1 = size1;
+    ge->size2 = size2;
+    ge->str2size1 = expr1;
+    ge->str2size2 = expr2;
+    if (CellEnabled) cell->fActive = CellEnabled->isChecked();
+    cell->updateGridElementShape();
+    return true;
 }

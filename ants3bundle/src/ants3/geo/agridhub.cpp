@@ -55,44 +55,75 @@ QString AGridHub::checkGeneration(int shape, double p0, double p1, double p2)
     return "";
 }
 
+static QString * bulkHeightExpression(AGeoShape * shape)
+{
+    if (auto * box = dynamic_cast<AGeoBox*>(shape)) return &box->str2dz;
+    if (auto * tube = dynamic_cast<AGeoTube*>(shape)) return &tube->str2dz;
+    if (auto * polygon = dynamic_cast<AGeoPolygon*>(shape)) return &polygon->str2dz;
+    return nullptr;
+}
+
+QString AGridHub::checkBulkShape(const AGeoObject * grid)
+{
+    if (!bulkHeightExpression(grid->Shape))
+        return "Unsupported bulk shape. Use Box, Cylinder or Polygon.";
+    return "";
+}
+
+void AGridHub::setBulkHeight(AGeoShape * shape, double halfHeight, const QString & expression)
+{
+    if (QString * height = bulkHeightExpression(shape))
+    {
+        shape->setHeight(halfHeight);
+        *height = expression;
+    }
+}
+
+// Undo only the generator's outer parentheses. A manually edited bulk may
+// contain several parenthesized terms and still end in the same suffix.
+QString AGridHub::contentThickness(AGeoShape * bulk)
+{
+    const QString height = bulk->getFullHeightString().trimmed();
+    if (height.isEmpty())
+        return QString::number(2 * (bulk->getHeight() - AGridHub::Clearance), 'g', 15);
+
+    const QString clearance = QString::number(2 * AGridHub::Clearance);
+    const QString suffix = ") + " + clearance;
+    if (height.startsWith('(') && height.endsWith(suffix))
+    {
+        int depth = 0;
+        for (int i = 0; i < height.size(); ++i)
+        {
+            if (height[i] == '(') ++depth;
+            if (height[i] == ')') --depth;
+            if (depth == 0)
+            {
+                if (i == height.size() - suffix.size()) return height.mid(1, i - 1);
+                break;
+            }
+        }
+    }
+    return "(" + height + ") - " + clearance;
+}
+
+void AGridHub::setContentThickness(AGeoShape * bulk, double thickness, const QString & expression)
+{
+    QString height;
+    if (!expression.isEmpty())
+        height = "(" + expression + ") + " + QString::number(2 * Clearance);
+    setBulkHeight(bulk, 0.5 * thickness + Clearance, height);
+}
+
 static QString checkGrid(AGeoObject * grid)
 {
+    const QString error = AGridHub::checkBulkShape(grid);
+    if (!error.isEmpty()) return error;
+
     AGeoObject * cell = grid->getGridElement();
     if (!cell || !cell->fActive || !cell->Shape) return "Missing or disabled grid element";
 
     const auto * ge = static_cast<const ATypeGridElementObject*>(cell->Type);
-    QString error = AGridHub::checkCellDimensions(ge->shape, ge->size1, ge->size2, ge->dz);
-    if (!error.isEmpty()) return error;
-
-    // The navigator uses the solid, while the tracer uses the dimensions in Type.
-    if (!grid->Shape || !qFuzzyCompare(grid->Shape->getHeight(), ge->dz))
-        return "The grid and its elementary cell must have the same thickness";
-
-    if (ge->shape != 2)
-    {
-        const auto * box = dynamic_cast<const AGeoBox*>(cell->Shape);
-        if (box && qFuzzyCompare(box->dx, ge->size1) && qFuzzyCompare(box->dy, ge->size2) &&
-            qFuzzyCompare(box->dz, ge->dz)) return "";
-    }
-    else
-    {
-        const auto * hex = dynamic_cast<const AGeoPolygon*>(cell->Shape);
-        if (hex && hex->nedges == 6 && hex->dphi == 360.0 && hex->rminL == 0 && hex->rminU == 0 &&
-            qFuzzyCompare(hex->rmaxL, ge->size1) && qFuzzyCompare(hex->rmaxU, ge->size1) &&
-            qFuzzyCompare(hex->dz, ge->dz)) return "";
-
-        // Also accept a polygon with explicit end sections.
-        const auto * pg = dynamic_cast<const AGeoPgon*>(cell->Shape);
-        if (pg && pg->nedges == 6 && pg->phi == 0 && pg->dphi == 360.0 && pg->Sections.size() == 2)
-        {
-            const auto & low = pg->Sections.front();
-            const auto & high = pg->Sections.back();
-            if (low.rmin == 0 && high.rmin == 0 && qFuzzyCompare(low.rmax, ge->size1) &&
-                qFuzzyCompare(high.rmax, ge->size1) && qFuzzyCompare(low.z, -ge->dz) &&
-                qFuzzyCompare(high.z, ge->dz)) return "";
-        }
-    }
-    return "Grid element shape or dimensions disagree with Type in the geometry configuration";
+    return AGridHub::checkCellDimensions(ge->shape, ge->size1, ge->size2, grid->Shape->getHeight());
 }
 
 static QString checkActiveGrids(AGeoObject * obj)
@@ -138,24 +169,21 @@ void AGridHub::convertObjToGrid(AGeoObject * obj)
     delete elObj->Type;
     ATypeGridElementObject * GE = new ATypeGridElementObject();
     elObj->Type = GE;
-    GE->dz = obj->Shape->getHeight();
-    if (GE->dz == 0) GE->dz = 1.001;
     elObj->Name = "GridElement_" + name;
     elObj->color = 1;
     elObj->Material = obj->Material;
     obj->addObjectFirst(elObj);
-    elObj->updateGridElementShape();
 
-    shapeGrid(obj, 1, 10, 10, 1, 0);
-        //mesh - 1, pitchX, pitchY, wireDiameter
+    shapeGrid(obj, 1, {10, 10, 1, {}, {}, {}}, 0); // crossed wires
 }
 
-void AGridHub::shapeGrid(AGeoObject *obj, int shape, double p0, double p1, double p2, int wireMat)
+void AGridHub::shapeGrid(AGeoObject *obj, int shape, const AGridDimensions & dimensions, int wireMat)
 {
-    //qDebug() << "Grid shape request:"<<shape<<p0<<p1<<p2;
-    if (!obj) return;
-    if (!obj->Type->isGrid()) return;
+    if (!obj || !obj->Type->isGrid() || !checkBulkShape(obj).isEmpty()) return;
 
+    const double p0 = dimensions.size1;
+    const double p1 = dimensions.size2;
+    const double p2 = dimensions.thickness;
     AGeoObject * GEobj = obj->getGridElement();
     if (!GEobj) return;
 
@@ -176,29 +204,46 @@ void AGridHub::shapeGrid(AGeoObject *obj, int shape, double p0, double p1, doubl
     GEobj->HostedObjects.clear();
 
     GE->shape = shape;
-    GE->dz    = 0.5*p2 + Clearance;
-    obj->Shape->setHeight(GE->dz);
     GE->size1 = 0.5 * p0;
     GE->size2 = 0.5 * p1;
+    GE->str2size1 = dimensions.expr1;
+    GE->str2size2 = dimensions.expr2;
+    setContentThickness(obj->Shape, p2, dimensions.exprThickness);
+
+    // Daughters own ordinary expressions after generation, including composite members.
+    enum Edge {Left, Right, Top, Bottom};
+    auto makeWire = [&](Edge edge)
+    {
+        const bool alongY = edge == Left || edge == Right;
+        const bool positive = edge == Right || edge == Top;
+        const double length = alongY ? p1 : p0;
+        const double offset = alongY ? GE->size1 : GE->size2;
+        const QString & pitch = alongY ? dimensions.expr1 : dimensions.expr2;
+        auto * tube = new AGeoTubeSeg(0, 0.5*p2, 0.5*length, positive ? 90 : -90, positive ? 270 : 90);
+        tube->str2rmax = dimensions.exprThickness;
+        tube->str2dz = alongY ? dimensions.expr2 : dimensions.expr1;
+
+        auto * wire = new AGeoObject(new ATypeSingleObject(), tube);
+        const int axis = alongY ? 0 : 1;
+        wire->Position[axis] = positive ? offset : -offset;
+        if (!pitch.isEmpty())
+            wire->PositionStr[axis] = (positive ? "0.5*(" : "-0.5*(") + pitch + ")";
+        wire->Orientation[0] = alongY ? 0 : 90;
+        wire->Orientation[1] = 90;
+        wire->Material = wireMat;
+        return wire;
+    };
 
     switch (shape)
     {
     case 0: // parallel wires
     {
-        AGeoObject * w = new AGeoObject(new ATypeSingleObject(), new AGeoTubeSeg(0, 0.5*p2, 0.5*p1, 90, 270));
-        w->Position[0] = 0.5 * p0;
-        w->Orientation[1] = 90.0;
-        w->Material = wireMat;
-        w->Name = GeoHub.generateObjectName("Wire");
-        GEobj->addObjectFirst(w);
-
-        w = new AGeoObject(new ATypeSingleObject(), new AGeoTubeSeg(0, 0.5*p2, 0.5*p1, -90, 90));
-        w->Position[0] = -0.5 * p0;
-        w->Orientation[1] = 90.0;
-        w->Material = wireMat;
-        w->Name = AGeometryHub::getInstance().generateObjectName("Wire");
-        GEobj->addObjectFirst(w);
-
+        for (Edge edge : {Right, Left})
+        {
+            AGeoObject * wire = makeWire(edge);
+            wire->Name = GeoHub.generateObjectName("Wire");
+            GEobj->addObjectFirst(wire);
+        }
         break;
     }
     case 1: // mesh
@@ -210,39 +255,15 @@ void AGridHub::shapeGrid(AGeoObject *obj, int shape, double p0, double p1, doubl
         com->clearCompositeMembers();
         AGeoObject * logicals = com->getContainerWithLogical();
 
-        AGeoObject * w1 = new AGeoObject();
+        AGeoObject * w1 = makeWire(Left);
+        AGeoObject * w2 = makeWire(Right);
+        AGeoObject * w3 = makeWire(Top);
+        AGeoObject * w4 = makeWire(Bottom);
         w1->Name = GeoHub.generateObjectName("Wire_1");
-        delete w1->Shape; w1->Shape = new AGeoTubeSeg(0, 0.5*p2, 0.5*p1, -90.0, 90.0);
-        w1->Position[0] = -0.5 * p0;
-        w1->Orientation[1] = 90.0;
-        w1->Material = wireMat;
-        logicals->addObjectFirst(w1);
-
-        AGeoObject * w2 = new AGeoObject();
         w2->Name = GeoHub.generateObjectName("Wire_2");
-        delete w2->Shape; w2->Shape = new AGeoTubeSeg(0, 0.5*p2, 0.5*p1, 90.0, 270.0);
-        w2->Position[0] = 0.5 * p0;
-        w2->Orientation[1] = 90.0;
-        w2->Material = wireMat;
-        logicals->addObjectLast(w2);
-
-        AGeoObject * w3 = new AGeoObject();
         w3->Name = GeoHub.generateObjectName("Wire_3");
-        delete w3->Shape; w3->Shape = new AGeoTubeSeg(0, 0.5*p2, 0.5*p0, 90.0, 270.0);
-        w3->Position[1] = 0.5 * p1;
-        w3->Orientation[0] = 90.0;
-        w3->Orientation[1] = 90.0;
-        w3->Material = wireMat;
-        logicals->addObjectLast(w3);
-
-        AGeoObject * w4 = new AGeoObject();
         w4->Name = GeoHub.generateObjectName("Wire_4");
-        delete w4->Shape; w4->Shape = new AGeoTubeSeg(0, 0.5*p2, 0.5*p0, -90.0, 90.0);
-        w4->Position[1] = -0.5 * p1;
-        w4->Orientation[0] = 90.0;
-        w4->Orientation[1] = 90.0;
-        w4->Material = wireMat;
-        logicals->addObjectLast(w4);
+        for (AGeoObject * wire : {w1, w2, w3, w4}) logicals->addObjectLast(wire);
 
         AGeoComposite * comSh = static_cast<AGeoComposite*>(com->Shape);
         comSh->GenerationString = "TGeoCompositeShape( " +
@@ -258,6 +279,9 @@ void AGridHub::shapeGrid(AGeoObject *obj, int shape, double p0, double p1, doubl
     {
         if (wallName.isEmpty()) wallName = GeoHub.generateObjectName("Wires");
         auto * polygon = new AGeoPolygon(6, 360.0, 0.5*p2, GE->size2, GE->size1, GE->size2, GE->size1);
+        polygon->str2rmaxL = polygon->str2rmaxU = dimensions.expr1;
+        polygon->str2rminL = polygon->str2rminU = dimensions.expr2;
+        polygon->str2dz = dimensions.exprThickness;
         auto * wall = new AGeoObject(wallName, polygon);
         wall->Material = wireMat;
         GEobj->addObjectFirst(wall);

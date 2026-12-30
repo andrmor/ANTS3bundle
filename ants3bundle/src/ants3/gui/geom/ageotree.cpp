@@ -229,6 +229,7 @@ void AGeoTree::menuActionMoveObject(AGeoObject * obj, int option)
 }
 
 #include "agridhub.h"
+
 void AGeoTree::onGridReshapeRequested(QString objName)
 {
     AGeoObject * obj = World->findObjectByName(objName);
@@ -238,8 +239,18 @@ void AGeoTree::onGridReshapeRequested(QString objName)
     if (!obj->getGridElement()) return;
     ATypeGridElementObject * GE = static_cast<ATypeGridElementObject*>(obj->getGridElement()->Type);
 
+    const QString error = AGridHub::checkBulkShape(obj);
+    if (!error.isEmpty())
+    {
+        QMessageBox::warning(EditWidget, "Optical grid " + objName, error);
+        return;
+    }
+
     AGridElementDialog * d = new AGridElementDialog(EditWidget);
-    d->setValues(GE->shape, GE->size1, GE->size2, GE->dz - AGridHub::Clearance);
+    d->setValues(GE->shape,
+                 GE->str2size1.isEmpty() ? QString::number(2 * GE->size1, 'g', 15) : GE->str2size1,
+                 GE->str2size2.isEmpty() ? QString::number(2 * GE->size2, 'g', 15) : GE->str2size2,
+                 AGridHub::contentThickness(obj->Shape));
 
     //setting materials
     d->setBulkMaterial(obj->Material);
@@ -255,16 +266,7 @@ void AGeoTree::onGridReshapeRequested(QString objName)
     if (res != 0)
     {
         //qDebug() << "Accepted!";
-        AGridHub & GridHub = AGridHub::getInstance();
-        switch (d->shape())
-        {
-        case 0: GridHub.shapeGrid(obj, 0, d->pitch(),  d->length(), d->diameter(), d->wireMaterial()); break;
-        case 1: GridHub.shapeGrid(obj, 1, d->pitchX(), d->pitchY(), d->diameter(), d->wireMaterial()); break;
-        case 2: GridHub.shapeGrid(obj, 2, d->outer(),  d->inner(),  d->height(),   d->wireMaterial()); break;
-        default:
-            qWarning() << "Unknown grid type!";
-        }
-
+        AGridHub::getInstance().shapeGrid(obj, d->shape(), d->dimensions(), d->wireMaterial());
         obj->Material = d->bulkMaterial();
         obj->getGridElement()->Material = obj->Material;
 
@@ -280,6 +282,11 @@ void AGeoTree::populateTreeWidget(QTreeWidgetItem * parent, AGeoObject * Contain
     for (AGeoObject * obj : Container->HostedObjects)
     {
         if (obj->Type->isPrototypeCollection()) continue;
+        if (obj->Type->isGridElement())
+        {
+            populateTreeWidget(parent, obj, fDisabled || !obj->fActive);
+            continue;
+        }
 
         QTreeWidgetItem *item = new QTreeWidgetItem(parent);
 
@@ -299,7 +306,7 @@ void AGeoTree::populateTreeWidget(QTreeWidgetItem * parent, AGeoObject * Contain
             item->setForeground(0, Qt::blue);
             updateIcon(item, obj);
         }
-        else if (obj->Type->isHandlingSet() || obj->Type->isHandlingArray() || obj->Type->isGridElement() || obj->Type->isGroup())
+        else if (obj->Type->isHandlingSet() || obj->Type->isHandlingArray() || obj->Type->isGroup())
         {
             QFont f = item->font(0);
             f.setItalic(true);
@@ -396,6 +403,13 @@ void AGeoTree::onProtoItemSelectionChanged()
         }
         emit ProtoObjectSelectionChanged(""); //with multiple selected do not show EditWidget
     }
+}
+
+// The cell remains the physical parent even though the tree shows its contents under the grid.
+static AGeoObject * contentParent(AGeoObject * obj)
+{
+    if (obj && obj->Type->isGrid()) return obj->getGridElement();
+    return obj;
 }
 
 static bool canAddGroupTo(const AGeoObject * obj)
@@ -524,24 +538,23 @@ void AGeoTree::customMenuRequested(const QPoint &pos)
       if (!obj) return;
       const AGeoType & Type = *obj->Type;
 
-      bool fNotGridNotMonitor = !Type.isGrid() && !Type.isMonitor();
+      const bool canAddContents = contentParent(obj) && !Type.isMonitor();
 
       moveMenu->setEnabled(true);
 
-      addObjMenu->setEnabled(fNotGridNotMonitor);
+      addObjMenu->setEnabled(canAddContents);
       enableDisableA->setEnabled( !obj->isWorld() );
       enableDisableA->setText( (obj->isDisabled() ? "Enable object" : "Disable object" ) );
 
-      newCompositeA->setEnabled(fNotGridNotMonitor);
-      newArrayA->setEnabled(fNotGridNotMonitor);
-      newCircArrayA->setEnabled(fNotGridNotMonitor);
-      newHexArrayA->setEnabled(fNotGridNotMonitor);
-      //newGroupA->setEnabled(fNotGridNotMonitor);
-      newGroupA->setEnabled(canAddGroupTo(obj));
-      addMonitorMenu->setEnabled(fNotGridNotMonitor);
-      newGridA->setEnabled(fNotGridNotMonitor);
+      newCompositeA->setEnabled(canAddContents);
+      newArrayA->setEnabled(canAddContents);
+      newCircArrayA->setEnabled(canAddContents);
+      newHexArrayA->setEnabled(canAddContents);
+      newGroupA->setEnabled(canAddGroupTo(contentParent(obj)));
+      addMonitorMenu->setEnabled(canAddContents);
+      newGridA->setEnabled(canAddContents && !Type.isGrid());
       cloneA->setEnabled(true);
-      removeHostedA->setEnabled(fNotGridNotMonitor);
+      removeHostedA->setEnabled(canAddContents);
       removeWithContA->setEnabled(!Type.isWorld());
       removeKeepContA->setEnabled(!Type.isWorld());
       lineA->setEnabled(true);
@@ -714,7 +727,7 @@ void AGeoTree::customProtoMenuRequested(const QPoint & pos)
     AGeoObject * obj = Prototypes->findObjectByName(objName);
     if (!obj) return;
     const AGeoType & Type = *obj->Type;
-    const bool bNotGridNotMonitor = !Type.isGrid() && !Type.isMonitor();
+    const bool canAddContents = contentParent(obj) && !Type.isMonitor();
     const bool bIsPrototype = Type.isPrototype();
 
     if (selected.size() == 1)
@@ -724,15 +737,14 @@ void AGeoTree::customProtoMenuRequested(const QPoint & pos)
         lineA->setEnabled(!bIsPrototype);
         enableDisableA->setEnabled(!obj->isWorld() && !bIsPrototype);
         enableDisableA->setText( (obj->isDisabled() ? "Enable object" : "Disable object" ) );
-        addObjMenu->setEnabled(bNotGridNotMonitor);
-        newCompositeA->setEnabled(bNotGridNotMonitor);
-        newArrayA->setEnabled(bNotGridNotMonitor);
-        //newGroupA->setEnabled(bNotGridNotMonitor);
-        newGroupA->setEnabled(canAddGroupTo(obj));
-        addMonitorMenu->setEnabled(bNotGridNotMonitor);
+        addObjMenu->setEnabled(canAddContents);
+        newCompositeA->setEnabled(canAddContents);
+        newArrayA->setEnabled(canAddContents);
+        newGroupA->setEnabled(canAddGroupTo(contentParent(obj)));
+        addMonitorMenu->setEnabled(canAddContents);
         cloneA->setEnabled(true);
         groupA->setEnabled(!bIsPrototype);
-        removeHostedA->setEnabled(bNotGridNotMonitor);
+        removeHostedA->setEnabled(canAddContents);
         removeWithContA->setEnabled(true);
         removeKeepContA->setEnabled(!bIsPrototype);
         stackRefA->setEnabled(obj->isStackMember());
@@ -986,8 +998,10 @@ void AGeoTree::menuActionRemoveHostedObjects(AGeoObject * obj)
     msgBox.exec();
     if (msgBox.clickedButton() == cancel) return;
 
-    for (int i = obj->HostedObjects.size()-1; i > -1; i--)
-        obj->HostedObjects[i]->recursiveSuicide();
+    AGeoObject * parent = contentParent(obj);
+    if (!parent) return;
+    for (int i = int(parent->HostedObjects.size()) - 1; i >= 0; --i)
+        parent->HostedObjects[i]->recursiveSuicide();
 
     const QString name = obj->Name;
     emit RequestRebuildDetector();
@@ -1021,6 +1035,7 @@ void AGeoTree::menuActionCloneObject(AGeoObject * obj)
 
 void AGeoTree::menuActionAddNewObject(AGeoObject * contObj, AGeoShape * shape)
 {
+    contObj = contentParent(contObj);
     if (!contObj) return;
 
     const QString objName = Geometry.generateStandaloneObjectName(shape);
@@ -1041,6 +1056,7 @@ void AGeoTree::menuActionAddNewObject(AGeoObject * contObj, AGeoShape * shape)
 
 void AGeoTree::menuActionAddNewArray(AGeoObject * contObj)
 {
+    contObj = contentParent(contObj);
     if (!contObj) return;
 
     const QString name = Geometry.generateObjectName("Array");
@@ -1069,6 +1085,7 @@ void AGeoTree::menuActionAddNewArray(AGeoObject * contObj)
 
 void AGeoTree::menuActionAddNewGroup(AGeoObject * contObj)
 {
+    contObj = contentParent(contObj);
     if (!contObj) return;
 
     /*
@@ -1102,6 +1119,7 @@ void AGeoTree::menuActionAddNewGroup(AGeoObject * contObj)
 
 void AGeoTree::menuActionAddNewCircularArray(AGeoObject * contObj)
 {
+    contObj = contentParent(contObj);
     if (!contObj) return;
 
     const QString name = Geometry.generateObjectName("CircArray");
@@ -1130,6 +1148,7 @@ void AGeoTree::menuActionAddNewCircularArray(AGeoObject * contObj)
 
 void AGeoTree::menuActionAddNewHexagonalArray(AGeoObject * contObj)
 {
+    contObj = contentParent(contObj);
     if (!contObj) return;
 
     const QString name = Geometry.generateObjectName("HexArray");
@@ -1183,6 +1202,7 @@ void AGeoTree::menuActionAddNewGrid(AGeoObject * contObj)
 
 void AGeoTree::menuActionAddNewMonitor(AGeoObject * contObj, bool isPhoton)
 {
+    contObj = contentParent(contObj);
     if (!contObj) return;
 
     const QString name = Geometry.generateObjectName("Monitor");
@@ -1293,6 +1313,7 @@ void AGeoTree::menuActionMoveProtoToWorld(AGeoObject * obj)
 
 void AGeoTree::menuActionAddNewComposite(AGeoObject * contObj)
 {
+    contObj = contentParent(contObj);
   if (!contObj) return;
 
   const QString name = Geometry.generateObjectName("Composite");

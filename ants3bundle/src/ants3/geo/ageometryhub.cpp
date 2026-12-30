@@ -665,8 +665,6 @@ void AGeometryHub::addTGeoVolumeRecursively(AGeoObject * obj, TGeoVolume * paren
         // Positioning this object if it is physical
         if (obj->Type->isGrid())
         {
-            if (AGeoObject * cell = obj->getGridElement()) cell->Material = obj->Material;
-
             AGridHub & GridHub = AGridHub::getInstance();
             GridHub.GridRecords.push_back(GridHub.createGridRecord(obj));
             parent->AddNode(vol, GridHub.GridRecords.size() - 1, lTrans);

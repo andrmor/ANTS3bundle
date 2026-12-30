@@ -9,6 +9,7 @@
 #include "ageobasedelegate.h"
 #include "ageoobjectdelegate.h"
 #include "agridelementdelegate.h"
+#include "agridhub.h"
 #include "amonitordelegate.h"
 #include "guitools.h"
 
@@ -119,8 +120,9 @@ void AGeoDelegateWidget::UpdateGui()
 
     if (CurrentObject->Type->isWorld())
         GeoDelegate = new AWorldDelegate(Materials.getListOfMaterialNames(), this);
-    else if (CurrentObject->Type->isGridElement())
-        GeoDelegate = createAndAddGridElementDelegate();
+    else if (CurrentObject->Type->isGrid() && CurrentObject->getGridElement() &&
+             AGridHub::checkBulkShape(CurrentObject).isEmpty())
+        GeoDelegate = createAndAddGridDelegate();
     else if (CurrentObject->Type->isMonitor())
         GeoDelegate = createAndAddMonitorDelegate();
     else
@@ -215,10 +217,11 @@ AGeoBaseDelegate * AGeoDelegateWidget::createAndAddGeoObjectDelegate()
     return Del;
 }
 
-AGeoBaseDelegate * AGeoDelegateWidget::createAndAddGridElementDelegate()
+AGeoBaseDelegate * AGeoDelegateWidget::createAndAddGridDelegate()
 {
-    AGridElementDelegate * Del = new AGridElementDelegate(this);
-    connect(Del, &AGridElementDelegate::RequestReshapeGrid, tw, &AGeoTree::onGridReshapeRequested);
+    AGridDelegate * Del = new AGridDelegate(Materials.getListOfMaterialNames(), this);
+    connect(Del, &AGridDelegate::RequestReshapeGrid, tw, &AGeoTree::onGridReshapeRequested);
+    connect(Del, &AGeoObjectDelegate::RequestChangeShape, this, &AGeoDelegateWidget::onRequestChangeShape);
     return Del;
 }
 
@@ -273,6 +276,11 @@ void AGeoDelegateWidget::onRequestChangeShape(AGeoShape * NewShape)
     if (!CurrentObject) return;
     if (!NewShape) return;
 
+    if (CurrentObject->Type->isGrid() && AGridHub::checkBulkShape(CurrentObject).isEmpty())
+    {
+        AGeoShape * old = CurrentObject->Shape;
+        AGridHub::setBulkHeight(NewShape, old->getHeight(), old->getFullHeightString());
+    }
     delete CurrentObject->Shape;
     CurrentObject->Shape = NewShape;
     if (!CurrentObject->Type->isGrid()) CurrentObject->removeCompositeStructure();

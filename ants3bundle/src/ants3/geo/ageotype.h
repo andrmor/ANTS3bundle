@@ -257,10 +257,15 @@ public:
 
     void scale(double factor) override {size1 *= factor; size2 *= factor; dz *= factor;}
 
-    int    shape = 1;       //0 : rectanglar-2wires, 1 : rectangular-crossed,  2 : hexagonal
+    bool isGeoConstInUse(const QRegularExpression & nameRegExp) const override;
+    void replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName) override;
+    void introduceGeoConstValues(QString & errorStr) override;
+
+    QString str2size1, str2size2; // full dimensions, including flat-to-flat widths for hexagons
+    int    shape = 1;       // 0 parallel, 1 crossed, 2 hexagonal
     double size1 = 10.0;    //half sizes for rectangular, size1 is size of hexagon
     double size2 = 10.0;
-    double dz    = 5.0;     //half size in z
+    double dz    = 5.0;     // inherited bulk half-height
 };
 
 #endif // ATYPEGEOOBJECT_H

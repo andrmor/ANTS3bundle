@@ -63,7 +63,7 @@ private:
   void exitEditingMode();
   void updateInstancesOnProtoNameChange(QString oldName, QString newName);
   AGeoBaseDelegate * createAndAddGeoObjectDelegate();
-  AGeoBaseDelegate * createAndAddGridElementDelegate();
+  AGeoBaseDelegate * createAndAddGridDelegate();
   AGeoBaseDelegate * createAndAddMonitorDelegate();
 
 signals:

@@ -1,7 +1,11 @@
 #ifndef AGRIDELEMENTDIALOG_H
 #define AGRIDELEMENTDIALOG_H
 
+#include "agridhub.h"
+
 #include <QDialog>
+
+class QLabel;
 
 namespace Ui {
 class AGridElementDialog;
@@ -15,19 +19,13 @@ public:
     explicit AGridElementDialog(QWidget *parent = 0);
     ~AGridElementDialog();
 
-    void setValues(int shape, double p0, double p1, double p2);
+    static void showTotalThickness(QLabel * label, QString text);
+    void setValues(int shape, const QString & first, const QString & second, const QString & thickness);
     void setBulkMaterial(int iMat);
     void setWireMaterial(int iMat);
 
     int shape();
-    double pitch();
-    double length();
-    double pitchX();
-    double pitchY();
-    double diameter();
-    double inner();
-    double outer();
-    double height();
+    const AGridDimensions & dimensions() const { return Dimensions; }
     int    bulkMaterial();
     int    wireMaterial();
 
@@ -37,6 +35,7 @@ private slots:
     void on_pbCancel_clicked();
 
 private:
+    AGridDimensions Dimensions{};
     Ui::AGridElementDialog *ui;
 };
 

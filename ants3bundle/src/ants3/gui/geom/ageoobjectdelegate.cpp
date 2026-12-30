@@ -886,7 +886,10 @@ void AGeoObjectDelegate::onChangeShapePressed()
 
     QVBoxLayout * l = new QVBoxLayout(d);
         QListWidget * w = new QListWidget();
-        w->addItems(ListOfShapesForTransform);
+        if (CurrentObject->Type->isGrid())
+            w->addItems({"Box", "Cylinder", "Polygon"});
+        else
+            w->addItems(ListOfShapesForTransform);
     l->addWidget(w);
     d->resize(d->width(), 400);
 
@@ -1049,7 +1052,12 @@ void AGeoObjectDelegate::rotate(TVector3 & v, double dPhi, double dTheta, double
 
 void AGeoObjectDelegate::onShapeDialogActivated(QDialog * d, QListWidget * w)
 {
-    const QString sel = w->currentItem()->text();
+    QString sel = w->currentItem()->text();
+    if (CurrentObject->Type->isGrid())
+    {
+        if (sel == "Cylinder") sel = "Tube";
+        if (sel == "Polygon") sel = "Polygon simplified";
+    }
     if      (sel == "Box")                  emit RequestChangeShape(new AGeoBox());
     else if (sel == "Parallelepiped")       emit RequestChangeShape(new AGeoPara());
     else if (sel == "Tube")                 emit RequestChangeShape(new AGeoTube());
@@ -1118,6 +1126,7 @@ void AGeoObjectDelegate::updateGui(const AGeoObject *obj)
     updateLineColorFrame(obj);
 
     AGeoScaledShape * scaledShape = dynamic_cast<AGeoScaledShape*>(CurrentObject->Shape);
+    if (CurrentObject->Type->isGrid()) cbScale->setEnabled(false);
     cbScale->setChecked(scaledShape);
     if (scaledShape)
     {
