@@ -9,16 +9,19 @@
 #include "aerrorhub.h"
 
 #include "TGeoNode.h"
+#include "TGeoVolume.h"
+#include "TGeoShape.h"
 
 #include <QJsonArray>
 #include <QStringList>
 #include <algorithm>
 #include <cmath>
+#include <limits>
 
 // synchronize with APhotonFunctionalModel::factory !!!
 QStringList APhotonFunctionalModel::getKnownModels()
 {
-    return {"Dummy", "ThinLens", "OpticalFiber", "Filter"};
+    return {"Dummy", "ThinLens", "OpticalFiber", "Filter", "WireGrid"};
 }
 
 // synchronize with APhotonFunctionalModel::getKnownModels !!!
@@ -28,6 +31,7 @@ APhotonFunctionalModel * APhotonFunctionalModel::factory(const QString & type)
     if (type == "ThinLens")     return new APFM_ThinLens();
     if (type == "OpticalFiber") return new APFM_OpticalFiber();
     if (type == "Filter")       return new APFM_Filter();
+    if (type == "WireGrid")     return new APFM_WireGrid();
 
     AErrorHub::addQError("Unknown photon functional model type: " + type);
     qWarning() << "Photon functional model type (" << type << ") is unknown, returning Dummy model";
@@ -44,6 +48,7 @@ QString APhotonFunctionalModel::validateJson(const QJsonObject & json)
     if (!json.value("Settings").isObject()) return QString("Photon functional model %1: \"Settings\" must be a JSON object.").arg(type);
 
     const QJsonObject settings = json.value("Settings").toObject();
+    if (type == "WireGrid") return APFM_WireGrid::validateSettings(settings);
     for (auto it = settings.constBegin(); it != settings.constEnd(); ++it)
     {
         const QString key = it.key();
@@ -691,3 +696,227 @@ bool APFM_Filter::applyModel(APhotonExchangeData & photonData, int , int)
 }
 
 // ---
+
+QString APFM_WireGrid::fieldName(int field)
+{
+    static const QString names[NumFields] = {"Diameter_mm", "PitchX_mm", "PitchY_mm", "ShiftX_mm", "ShiftY_mm"};
+    return names[field];
+}
+
+QString APFM_WireGrid::validateSettings(const QJsonObject & json)
+{
+    const QString arrangement = json.value("Arrangement").toString();
+    if (arrangement != "Parallel" && arrangement != "Crossed")
+        return "WireGrid requires \"Arrangement\" to be \"Parallel\" or \"Crossed\".";
+
+    APFM_WireGrid grid;
+    grid.Crossed = (arrangement == "Crossed");
+    for (int i = 0; i < NumFields; ++i)
+    {
+        if (!grid.isActive(i)) continue;
+        const QString key = fieldName(i);
+        const QJsonValue number = json.value(key);
+        const QJsonValue expression = json.value("str" + key);
+        if (!expression.isUndefined() && !expression.isString())
+            return QString("WireGrid setting \"str%1\" must be a string.").arg(key);
+        if (!number.isUndefined() && (!number.isDouble() || !std::isfinite(number.toDouble())))
+            return QString("WireGrid setting \"%1\" must be a finite number.").arg(key);
+        if (number.isUndefined() && expression.toString().isEmpty() && i != ShiftX && i != ShiftY)
+            return QString("WireGrid requires \"%1\" or an expression in \"str%1\".").arg(key);
+    }
+    return "";
+}
+
+void APFM_WireGrid::writeSettingsToJson(QJsonObject & json) const
+{
+    json["Arrangement"] = Crossed ? "Crossed" : "Parallel";
+    for (int i = 0; i < NumFields; ++i)
+    {
+        const QString key = fieldName(i);
+        json[key] = Value_mm[i];
+        if (!Expression[i].isEmpty()) json["str" + key] = Expression[i];
+    }
+}
+
+void APFM_WireGrid::readSettingsFromJson(const QJsonObject & json)
+{
+    Crossed = (json.value("Arrangement").toString() == "Crossed");
+    const APFM_WireGrid defaults;
+    for (int i = 0; i < NumFields; ++i)
+    {
+        const QString key = fieldName(i);
+        const QJsonValue number = json.value(key);
+        const QJsonValue expression = json.value("str" + key);
+        Value_mm[i] = number.toDouble(defaults.Value_mm[i]);
+        Expression[i] = expression.toString();
+        if (!isActive(i))
+        {
+            if (!number.isUndefined() && (!number.isDouble() || !std::isfinite(Value_mm[i])))
+            {
+                Value_mm[i] = defaults.Value_mm[i];
+                AErrorHub::addQWarning(QString("WireGrid reset malformed inactive %1 to %2 mm.").arg(key).arg(Value_mm[i]));
+            }
+            if (!expression.isUndefined() && !expression.isString())
+                AErrorHub::addQWarning(QString("WireGrid cleared malformed inactive str%1.").arg(key));
+        }
+    }
+    updateGeoConstRelatedProperties();
+}
+
+QString APFM_WireGrid::updateGeoConstRelatedProperties()
+{
+    ExpressionError.clear();
+    for (int i = 0; i < NumFields; ++i)
+    {
+        if (!isActive(i) || Expression[i].isEmpty()) continue;
+        QString formula = Expression[i];
+        QString error;
+        double value = 0;
+        if (formula.contains("ParentIndex"))
+            error = "Use a GeoConst or a per-copy override instead of ParentIndex.";
+        else if (!formula.trimmed().isEmpty() &&
+                 AGeoConsts::getConstInstance().updateDoubleParameter(error, formula, value, false, false, false) &&
+                 std::isfinite(value))
+        {
+            Value_mm[i] = value;
+            continue;
+        }
+
+        ExpressionError = QString("Cannot resolve %1 expression \"%2\" to a finite value in mm. %3")
+                          .arg(fieldName(i), Expression[i], error);
+        break;
+    }
+    return ExpressionError;
+}
+
+bool APFM_WireGrid::isGeoConstInUse(const QRegularExpression & nameRegExp) const
+{
+    for (const QString & formula : Expression)
+        if (formula.contains(nameRegExp)) return true;
+    return false;
+}
+
+void APFM_WireGrid::replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName)
+{
+    for (QString & formula : Expression) formula.replace(nameRegExp, newName);
+}
+
+QString APFM_WireGrid::printSettingsToString() const
+{
+    QString text = Crossed ? "Crossed" : "Parallel";
+    if (!ExpressionError.isEmpty()) return text + ", unresolved expression";
+    text += QString(", D = %1, pitch = %2").arg(Value_mm[Diameter]).arg(Value_mm[PitchX]);
+    if (Crossed) text += QString(" × %1").arg(Value_mm[PitchY]);
+    text += QString(", shift = %1").arg(Value_mm[ShiftX]);
+    if (Crossed) text += QString(", %1").arg(Value_mm[ShiftY]);
+    return text + " mm";
+}
+
+QString APFM_WireGrid::checkModel(bool) const
+{
+    if (!ExpressionError.isEmpty()) return ExpressionError;
+    for (int i = 0; i < NumFields; ++i)
+        if (isActive(i) && !std::isfinite(Value_mm[i]))
+            return fieldName(i) + " must be finite.";
+
+    const double diameter = Value_mm[Diameter];
+    if (diameter <= 0)
+        return QString("Wire diameter must be positive. Received %1 mm.").arg(diameter);
+    for (int i : {PitchX, PitchY})
+        if (isActive(i) && Value_mm[i] <= diameter)
+            return QString("%1 (%2 mm) must exceed the wire diameter (%3 mm).").arg(fieldName(i)).arg(Value_mm[i]).arg(diameter);
+    return "";
+}
+
+QString APFM_WireGrid::updateRuntimeProperties(int index)
+{
+    const QString error = checkModel(true);
+    if (!error.isEmpty() || index < 0) return error;
+
+    const auto & entry = AGeometryHub::getConstInstance().PhotonFunctionals[index];
+    const AGeoObject * obj = std::get<0>(entry);
+    const TGeoNode * node = std::get<1>(entry);
+    if (!node || !node->GetVolume() || !node->GetVolume()->GetShape())
+        return "WireGrid requires a physical carrier volume.";
+    if (node->GetVolume()->GetNdaughters() != 0)
+        return "WireGrid cannot contain daughter volumes.";
+
+    const AGeoShape * shape = obj->Shape;
+    if (const auto * tube = dynamic_cast<const AGeoTube*>(shape))
+    {
+        if (tube->rmin != 0) return "WireGrid requires a cylinder with zero inner radius.";
+    }
+    else if (const auto * polygon = dynamic_cast<const AGeoPolygon*>(shape))
+    {
+        if (polygon->dphi != 360 || polygon->rminL != 0 || polygon->rminU != 0 || polygon->rmaxL != polygon->rmaxU)
+            return "WireGrid requires a full solid polygon with equal upper and lower apothems.";
+    }
+    else if (!dynamic_cast<const AGeoBox*>(shape))
+        return "WireGrid requires a box, solid cylinder or solid regular polygonal prism.";
+
+    const double thickness = 2.0 * shape->getHeight();
+    if (thickness < Value_mm[Diameter])
+        return QString("WireGrid thickness (%1 mm) must be at least the wire diameter (%2 mm).")
+               .arg(thickness).arg(Value_mm[Diameter]);
+    return "";
+}
+
+// In the plane normal to the wires, the ray starts inside the wire layer.
+// Only the two axes bracketing x can be hit first. Reaching a further axis
+// while still in the layer would require crossing one of these wires.
+double APFM_WireGrid::firstHit(double x, double z, double vx, double vz, double radius, double pitch, double shift)
+{
+    // At zero shift the origin is in the middle of an opening.
+    const double offset = std::remainder(x - std::remainder(shift, pitch), pitch);
+    const double a = vx*vx + vz*vz;
+    double first = std::numeric_limits<double>::infinity();
+    for (double dx : {-0.5*pitch - offset, 0.5*pitch - offset})
+    {
+        const double c = dx*dx + (z - radius)*(z + radius);
+        if (c <= 0) return 0;  // lateral entry through a cut wire
+        const double projection = vx*dx - vz*z;
+        if (projection <= 0) continue;  // also covers a ray parallel to the wire
+
+        const double cross = vx*z + vz*dx;
+        const double discriminant = a*radius*radius - cross*cross;
+        if (discriminant < 0) continue;
+
+        // Rationalized smaller root avoids cancellation close to a surface.
+        const double distance = c / (projection + std::sqrt(discriminant));
+        if (distance < first) first = distance;
+    }
+    return first;
+}
+
+bool APFM_WireGrid::applyModel(APhotonExchangeData & photonData, int index, int)
+{
+    const double * pos = photonData.LocalPosition;
+    const double * dir = photonData.LocalDirection;
+    const double radius = 0.5 * Value_mm[Diameter];
+
+    // Start at the first point in |z| <= radius, including side entries.
+    double start = 0;
+    double z = pos[2];
+    if (std::abs(z) > radius)
+    {
+        if (dir[2] == 0 || (z > 0) == (dir[2] > 0)) return true;
+        const double face = std::copysign(radius, z);
+        start = (face - z) / dir[2];
+        if (!std::isfinite(start)) return true;
+        z = face;
+    }
+
+    const double x = pos[0] + start * dir[0];
+    const double y = pos[1] + start * dir[1];
+    double hit = firstHit(x, z, dir[0], dir[2], radius, Value_mm[PitchX], Value_mm[ShiftX]);
+    if (Crossed)
+        hit = std::min(hit, firstHit(y, z, dir[1], dir[2], radius, Value_mm[PitchY], Value_mm[ShiftY]));
+    if (!std::isfinite(hit)) return true;
+    if (start == 0 && hit == 0) return false;
+
+    // A convex carrier cannot be re-entered after an earlier lateral exit.
+    // Leave the exchange record untouched so ordinary transport resumes at entry.
+    const double point[3] = {x + hit*dir[0], y + hit*dir[1], z + hit*dir[2]};
+    const auto & entry = AGeometryHub::getConstInstance().PhotonFunctionals[index];
+    return !std::get<1>(entry)->GetVolume()->GetShape()->Contains(point);
+}

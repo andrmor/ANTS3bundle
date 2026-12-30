@@ -78,9 +78,9 @@ AGeo_SI::AGeo_SI() :
 
     Help["setPhotonFunctional"] = "Assign a model and its settings to a geometry template before geo.updateGeometry().";
     Help["getPhotonFunctionalIndices"] = "Global indices in registration order for this template across all Instances or within one named Instance. Call geo.updateGeometry() after geometry edits and before using indices. No match aborts.";
-    Help["getConfigObjectForPhotonFunctional"] = "Return effective settings for this index. For OpticalFiber, Length_mm is the resolved length and strLength_mm is the expression.";
+    Help["getConfigObjectForPhotonFunctional"] = "Return effective settings for this index. For OpticalFiber length and active WireGrid dimensions, the numeric value is resolved and the corresponding str field stores the expression.";
     Help["configurePhotonFunctional"] = "Override settings of the same model type. The optional target also establishes a directional link. Use connectPhotonFunctionals alone to inherit settings. "
-                                        "For OpticalFiber, a nonempty strLength_mm takes precedence. Clear it to assign Length_mm directly.";
+                                        "For OpticalFiber length and WireGrid dimensions a nonempty expression takes precedence. Clear e.g. strPitchX_mm to assign PitchX_mm directly.";
     Help["connectPhotonFunctionals"] = "Connect source to destination, optionally both ways. Reactivates endpoints. Disconnect conflicting outgoing links first. Fiber self-links are deprecated.";
     Help["disconnectPhotonFunctional"] = "Remove only the outgoing link. Retain the model settings.";
     Help["clearPhotonFunctionalAttribution"] = "Remove all overrides, connections and disabled states.";

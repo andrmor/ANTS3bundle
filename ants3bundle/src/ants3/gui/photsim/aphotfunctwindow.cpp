@@ -459,8 +459,9 @@ void APhotFunctWindow::on_pbHelp_clicked()
 {
     guitools::message(
         "An entering photon is processed after transmission through the interface. "
-        "Set the default model in the geometry designer. Filter changes transmission, ThinLens redirects rays "
-        "and OpticalFiber transports photons between cylindrical endpoints.\n\n"
+        "Set the default model in the geometry designer. Filter changes transmission, WireGrid blocks rays at opaque wires, "
+        "ThinLens redirects rays and OpticalFiber transports photons between cylindrical endpoints.\n\n"
+        "WireGrid carrier shape, thickness and daughters are checked at simulation startup.\n\n"
         "Select a row and edit settings to override this copy (*). Restore default settings resumes inheritance. "
         "Changing only a connection keeps the existing settings. Indices follow geometry registration order. "
         "Recheck assignments after geometry changes.\n\n"

@@ -6,6 +6,8 @@
 #include "guitools.h"
 #include "agraphbuilder.h"
 
+#include <QComboBox>
+#include <QGridLayout>
 #include <QVBoxLayout>
 #include <QHBoxLayout>
 #include <QLabel>
@@ -52,6 +54,9 @@ AFunctionalModelWidget * AFunctionalModelWidget::factory(const APhotonFunctional
     const APFM_Filter * fm = dynamic_cast<const APFM_Filter*>(model);
     if (fm) return new AFunctionalModelWidget_Filter(fm, parent);
 
+    const auto * grid = dynamic_cast<const APFM_WireGrid*>(model);
+    if (grid) return new AFunctionalModelWidget_WireGrid(grid, parent);
+
     qWarning() << "Unknown photon functional model in widget factory:" << model->getType();
     return new AFunctionalModelWidget_Dummy(model, parent);
 }
@@ -70,6 +75,13 @@ QString AFunctionalModelWidget::getModelDatabase()
                          "Limitations<br>"
                          "• No angle or path-length dependence. Rejected photons terminate without reflection.<br>"
                          "• Material and boundary effects still apply. Avoid counting measured losses twice. #Filter\n"
+                         "@WireGrid Geometrical shadow of perfectly absorbing round wires.<br><br>"
+                         "• Parallel wires run along local Y. Crossed adds perpendicular wires in the same plane at local z = 0.<br>"
+                         "• Zero shifts centre an opening at the origin. Positive shifts move the pattern along the corresponding local axes.<br>"
+                         "• Use a box, solid cylinder or full regular polygonal prism without daughters. Thickness must be at least one wire diameter.<br>"
+                         "• Use the surrounding material. Avoid scattering, re-emission and internal reflection in the carrier.<br>"
+                         "• Each transmitted entry tests a straight ray. Blocked photons terminate at entry. Photons born inside bypass the test.<br>"
+                         "• Virtual wires have no effect on particles or drifting electrons. #WireGrid\n"
                          "@ThinLens Ideal bidirectional lens or equivalent optical assembly.<br><br>"
                          "Optical model<br>"
                          "• Local Z is the optical axis. Both principal planes coincide at local z = 0.<br>"
@@ -748,3 +760,92 @@ void AFunctionalModelWidget_Filter::onDeleteClicked()
 }
 
 // ---
+
+AFunctionalModelWidget_WireGrid::AFunctionalModelWidget_WireGrid(const APFM_WireGrid * model, QWidget * parent) :
+    AFunctionalModelWidget(model, parent)
+{
+    QGridLayout * grid = new QGridLayout();
+    grid->setColumnStretch(1, 1);
+    grid->setColumnStretch(4, 1);
+    MainLayout->addLayout(grid);
+
+    cobArrangement = new QComboBox();
+    cobArrangement->addItem("Parallel");
+    cobArrangement->addItem("Crossed");
+    cobArrangement->setCurrentIndex(model->Crossed ? 1 : 0);
+    cobArrangement->setToolTip("Parallel wires run along local Y. Crossed adds wires along local X.");
+    grid->addWidget(new QLabel("Arrangement"), 0, 0);
+    grid->addWidget(cobArrangement, 0, 1, 1, 2);
+
+    auto addField = [this, grid, model](int i, int row, int column, const QString & label, const QString & tip)
+    {
+        Label[i] = new QLabel(label);
+        if (i != APFM_WireGrid::Diameter) Label[i]->setAlignment(Qt::AlignRight | Qt::AlignVCenter);
+        Label[i]->setToolTip(tip + "\nEnter a number or a GeoConst expression.");
+        Edit[i] = new AOneLineTextEdit();
+        AGeoBaseDelegate::configureHighligherAndCompleter(Edit[i]);
+        Edit[i]->setText(model->Expression[i].isEmpty() ?
+                         QString::number(model->Value_mm[i], 'g', QLocale::FloatingPointShortest) : model->Expression[i]);
+        connect(Edit[i], &AOneLineTextEdit::editingFinished, Edit[i], &AOneLineTextEdit::updateTooltip);
+        connect(Edit[i], &AOneLineTextEdit::editingFinished, this, &AFunctionalModelWidget::modified);
+        Unit[i] = new QLabel("mm");
+        grid->addWidget(Label[i], row, column);
+        grid->addWidget(Edit[i], row, column + 1);
+        grid->addWidget(Unit[i], row, column + 2);
+    };
+
+    addField(APFM_WireGrid::Diameter, 0, 3, "Diameter",
+             "Must fit within the carrier thickness. A shared GeoConst can set both dimensions.");
+    addField(APFM_WireGrid::PitchX, 1, 0, "Pitch X",
+             "Spacing between wires running along local Y. Must exceed the diameter.");
+    addField(APFM_WireGrid::ShiftX, 1, 3, "Shift X",
+             "Positive values move the pattern towards +X. Zero centres an opening at x = 0.");
+    addField(APFM_WireGrid::PitchY, 2, 0, "Pitch Y",
+             "Spacing between wires running along local X. Must exceed the diameter.");
+    addField(APFM_WireGrid::ShiftY, 2, 3, "Shift Y",
+             "Positive values move the pattern towards +Y. Zero centres an opening at y = 0.");
+
+    updateVisibility();
+    connect(cobArrangement, &QComboBox::currentTextChanged, this, [this]()
+    {
+        updateVisibility();
+        emit modified();
+    });
+}
+
+void AFunctionalModelWidget_WireGrid::updateVisibility()
+{
+    const bool crossed = (cobArrangement->currentIndex() == 1);
+    for (int i : {APFM_WireGrid::PitchY, APFM_WireGrid::ShiftY})
+    {
+        Label[i]->setVisible(crossed);
+        Edit[i]->setVisible(crossed);
+        Unit[i]->setVisible(crossed);
+    }
+}
+
+QString AFunctionalModelWidget_WireGrid::updateModel(APhotonFunctionalModel * model)
+{
+    auto * grid = dynamic_cast<APFM_WireGrid*>(model);
+    if (!grid) return "Expected a WireGrid model.";
+
+    grid->Crossed = (cobArrangement->currentIndex() == 1);
+    for (int i = 0; i < APFM_WireGrid::NumFields; ++i)
+    {
+        const QString text = Edit[i]->text();
+        if (text.trimmed().isEmpty())
+        {
+            if (!grid->isActive(i)) continue;
+            return "Enter a number or GeoConst expression for " + Label[i]->text() + ".";
+        }
+        bool numeric;
+        const double value = text.toDouble(&numeric);
+        if (numeric && std::isfinite(value) && text != grid->Expression[i])
+        {
+            grid->Expression[i].clear();
+            grid->Value_mm[i] = value;
+        }
+        else grid->Expression[i] = text;
+    }
+    return grid->updateGeoConstRelatedProperties();
+}

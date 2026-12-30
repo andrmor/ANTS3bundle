@@ -10,6 +10,7 @@
 
 #include <QJsonObject>
 #include <QJsonDocument>
+#include <QStringList>
 #include <QDebug>
 
 #include <vector>
@@ -34,15 +35,31 @@ static QString functionalSettings(const APhotonFunctionalModel & model, bool pyt
     QJsonObject js;
     model.writeSettingsToJson(js);
     // Export GeoConsts as script variables, just as for geometry dimensions.
-    QString length = js.take("strLength_mm").toString();
-    if (!length.isEmpty()) js.remove("Length_mm");
-    QString settings = QString::fromUtf8(QJsonDocument(js).toJson(QJsonDocument::Compact));
-    if (!length.isEmpty())
+    QStringList fields;
+    if (const auto * grid = dynamic_cast<const APFM_WireGrid*>(&model))
     {
-        AGeoConsts::getConstInstance().formulaToScript(length, python);
+        // Keep dormant expressions as strings. They need not be evaluable.
+        for (int i = 0; i < APFM_WireGrid::NumFields; ++i)
+            if (grid->isActive(i)) fields << APFM_WireGrid::fieldName(i);
+    }
+    else if (model.getType() == "OpticalFiber") fields << "Length_mm";
+
+    QStringList formulas;
+    for (const QString & field : fields)
+    {
+        QString formula = js.take("str" + field).toString();
+        if (formula.isEmpty()) continue;
+        js.remove(field);
+        AGeoConsts::getConstInstance().formulaToScript(formula, python);
+        formulas << QString("\"%1\": (%2)").arg(field, formula);
+    }
+
+    QString settings = QString::fromUtf8(QJsonDocument(js).toJson(QJsonDocument::Compact));
+    if (!formulas.isEmpty())
+    {
         settings.chop(1);
         if (!js.isEmpty()) settings += ", ";
-        settings += "\"Length_mm\": (" + length + ")}";
+        settings += formulas.join(", ") + "}";
     }
     if (python)
     {

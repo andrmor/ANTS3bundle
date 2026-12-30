@@ -12,6 +12,7 @@ class QLineEdit;
 class AOneLineTextEdit;
 class QPushButton;
 class QCheckBox;
+class QComboBox;
 class QLabel;
 class TObject;
 
@@ -148,5 +149,21 @@ private slots:
 
 };
 
+
+class AFunctionalModelWidget_WireGrid : public AFunctionalModelWidget
+{
+public:
+    AFunctionalModelWidget_WireGrid(const APFM_WireGrid * model, QWidget * parent = nullptr);
+
+    QString updateModel(APhotonFunctionalModel * model) override;
+
+private:
+    QComboBox * cobArrangement = nullptr;
+    AOneLineTextEdit * Edit[APFM_WireGrid::NumFields] = {};
+    QLabel * Label[APFM_WireGrid::NumFields] = {};
+    QLabel * Unit[APFM_WireGrid::NumFields] = {};
+
+    void updateVisibility();
+};
 
 #endif // AFUNCTIONALMODELWIDGET_H

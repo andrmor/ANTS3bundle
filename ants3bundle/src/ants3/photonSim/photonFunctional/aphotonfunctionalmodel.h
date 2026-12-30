@@ -157,4 +157,35 @@ public:
     std::vector<double> _TransmissionBinned;
 };
 
+class APFM_WireGrid : public APhotonFunctionalModel
+{
+public:
+    QString getType() const override {return QStringLiteral("WireGrid");}
+
+    enum EField {Diameter, PitchX, PitchY, ShiftX, ShiftY, NumFields};
+    bool Crossed = true;
+    double Value_mm[NumFields] = {0.1, 1.0, 1.0, 0.0, 0.0};
+    QString Expression[NumFields];
+
+    bool isActive(int field) const {return Crossed || (field != PitchY && field != ShiftY);}
+    static QString fieldName(int field);
+    static QString validateSettings(const QJsonObject & json);
+    void writeSettingsToJson(QJsonObject & json) const override;
+    void readSettingsFromJson(const QJsonObject & json) override;
+    QString printSettingsToString() const override;
+
+    QString updateGeoConstRelatedProperties() override;
+    bool isGeoConstInUse(const QRegularExpression & nameRegExp) const override;
+    void replaceGeoConstName(const QRegularExpression & nameRegExp, const QString & newName) override;
+
+    QString checkModel(bool checkReadyForRun) const override;
+    QString updateRuntimeProperties(int index) override;
+    bool applyModel(APhotonExchangeData & photonData, int index, int linkedToIndex) override;
+
+private:
+    QString ExpressionError;
+
+    static double firstHit(double x, double z, double vx, double vz, double radius, double pitch, double shift);
+};
+
 #endif // APHOTONFUNCTIONALMODEL_H
