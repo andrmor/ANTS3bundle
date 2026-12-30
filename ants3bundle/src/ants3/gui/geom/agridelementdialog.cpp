@@ -10,6 +10,11 @@ AGridElementDialog::AGridElementDialog(QWidget *parent) :
     ui(new Ui::AGridElementDialog)
 {
     ui->setupUi(this);
+    QFont heading = ui->labPattern->font();
+    heading.setWeight(QFont::DemiBold);
+    ui->labPattern->setFont(heading);
+    on_cobGridType_currentIndexChanged(shape());
+
     const QStringList MaterialList = AMaterialHub::getConstInstance().getListOfMaterialNames();
 
     ui->cobBulkMaterial->insertItems(0, MaterialList);
@@ -76,7 +81,11 @@ int AGridElementDialog::wireMaterial()
 
 void AGridElementDialog::on_cobGridType_currentIndexChanged(int index)
 {
-    ui->frDiameter->setVisible(index != 2);
+    const bool hexagonal = index == 2;
+    ui->labThickness->setText(hexagonal ? "Wall height" : "Wire diameter");
+    ui->labWireMaterial->setText(hexagonal ? "Wall material:" : "Wire material:");
+    ui->ledWireDiameter->setVisible(!hexagonal);
+    ui->ledHeight->setVisible(hexagonal);
 }
 
 void AGridElementDialog::on_pbAccept_clicked()
@@ -122,7 +131,11 @@ void AGridElementDialog::on_pbAccept_clicked()
         QMessageBox::warning(this, "Optical grid", error);
         return;
     }
-    accept();
+
+    if (QMessageBox::warning(this, "Replace grid contents",
+                             "Applying these settings replaces all objects inside the grid element.\n"
+                             "Continue?", QMessageBox::Yes | QMessageBox::No, QMessageBox::No) == QMessageBox::Yes)
+        accept();
 }
 
 void AGridElementDialog::on_pbCancel_clicked()

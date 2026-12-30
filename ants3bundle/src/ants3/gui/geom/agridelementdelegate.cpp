@@ -8,7 +8,9 @@
 
 #include <QCheckBox>
 #include <QComboBox>
+#include <QFrame>
 #include <QGridLayout>
+#include <QHBoxLayout>
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
@@ -19,10 +21,12 @@ AGridDelegate::AGridDelegate(const QStringList & materials, QWidget * parent) :
 {
     cbScale->hide();
     pbTransform->hide();
-    pbShapeInfo->setText("Read me");
+    pbShapeInfo->setText("Info");
+    lMF->setSpacing(1);
     ShapeHelp =
         "Bulk and cell dimensions are full sizes in mm. GeoConst expressions are allowed.\n"
         "Cylinder and Polygon are solid. Polygon size is the diameter of its inscribed circle.\n"
+        "For hexagonal cells, cell and opening diameters refer to the respective inscribed circles.\n"
         "The cell inherits the bulk material and total thickness. Use the displayed total "
         "when positioning adjacent objects.\n\n"
         "Changing the envelope does not resize its contents. Use shared GeoConsts for "
@@ -64,7 +68,10 @@ void AGridDelegate::updateGui(const AGeoObject * obj)
     const auto * ge = static_cast<const ATypeGridElementObject*>(cell->Type);
     auto * layout = new QGridLayout();
     addLocalLayout(layout);
+    layout->setContentsMargins(10, 0, 10, 3);
+    layout->setVerticalSpacing(1);
     layout->setColumnStretch(1, 1);
+    const auto right = Qt::AlignRight | Qt::AlignVCenter;
     int row = 0;
     auto addEdit = [&](const QString & text)
     {
@@ -103,23 +110,33 @@ void AGridDelegate::updateGui(const AGeoObject * obj)
         edges = valueText(polygon->nedges, polygon->strNedges);
     }
 
-    layout->addWidget(new QLabel("Bulk shape"), row, 0);
+    auto * bulkLabel = new QLabel("Bulk");
+    QFont heading = bulkLabel->font();
+    heading.setWeight(QFont::DemiBold);
+    bulkLabel->setFont(heading);
+    auto * bulkTitle = new QHBoxLayout();
+    bulkTitle->setSpacing(4);
+    bulkTitle->addWidget(bulkLabel);
+    bulkTitle->addWidget(new QLabel("shape"));
+    bulkTitle->addStretch();
+    layout->addLayout(bulkTitle, row, 0);
     Bulk = new QComboBox();
     Bulk->addItems({"Box", "Cylinder", "Polygon"});
     Bulk->setCurrentIndex(problem.isEmpty() ? selected : -1);
-    layout->addWidget(Bulk, row++, 1, 1, 2);
+    layout->addWidget(Bulk, row, 1);
+    layout->addWidget(pbShapeInfo, row++, 2, right);
 
     auto * widthLabel = new QLabel();
-    layout->addWidget(widthLabel, row, 0);
+    layout->addWidget(widthLabel, row, 0, right);
     Width = addEdit(width);
     layout->addWidget(new QLabel("mm"), row++, 2);
     auto * yLabel = new QLabel("Y size");
     auto * yUnit = new QLabel("mm");
-    layout->addWidget(yLabel, row, 0);
+    layout->addWidget(yLabel, row, 0, right);
     YSize = addEdit(ySize.isEmpty() ? width : ySize);
     layout->addWidget(yUnit, row++, 2);
     auto * edgeLabel = new QLabel("Edges");
-    layout->addWidget(edgeLabel, row, 0);
+    layout->addWidget(edgeLabel, row, 0, right);
     Edges = addEdit(edges);
     Edges->bIntegerTooltip = true;
     ++row;
@@ -149,7 +166,7 @@ void AGridDelegate::updateGui(const AGeoObject * obj)
         onContentChangedBase();
     });
 
-    layout->addWidget(new QLabel("Thickness"), row, 0);
+    layout->addWidget(new QLabel("Thickness"), row, 0, right);
     Thickness = addEdit(selected < 0 ? QString() : AGridHub::contentThickness(ShapeCopy));
     auto * total = new QLabel();
     layout->addWidget(total, row++, 2);
@@ -160,26 +177,34 @@ void AGridDelegate::updateGui(const AGeoObject * obj)
     connect(Thickness, &AOneLineTextEdit::textChanged, this, updateTotal);
     updateTotal();
 
-    layout->addWidget(new QLabel("Cell"), row, 0);
+    auto * separator = new QFrame();
+    separator->setFrameShape(QFrame::HLine);
+    separator->setFrameShadow(QFrame::Sunken);
+    layout->addWidget(separator, row++, 0, 1, 3);
+
+    auto * patternLabel = new QLabel("Pattern");
+    patternLabel->setFont(heading);
+    layout->addWidget(patternLabel, row, 0);
     Pattern = new QComboBox();
-    Pattern->addItems({"Parallel", "Crossed", "Hexagonal"});
+    Pattern->addItems({"Parallel wires", "Crossed wires", "Hexagonal"});
     Pattern->setToolTip("Cell settings alone do not modify wires. Use the generation dialog to replace them.");
     Pattern->setCurrentIndex(ge->shape);
-    layout->addWidget(Pattern, row++, 1, 1, 2);
+    layout->addWidget(Pattern, row++, 1);
 
     auto * first = new QLabel();
     auto * second = new QLabel();
-    layout->addWidget(first, row, 0);
+    layout->addWidget(first, row, 0, right);
     Size1 = addEdit(valueText(2*ge->size1, ge->str2size1));
     layout->addWidget(new QLabel("mm"), row++, 2);
-    layout->addWidget(second, row, 0);
+    layout->addWidget(second, row, 0, right);
     Size2 = addEdit(valueText(2*ge->size2, ge->str2size2));
     auto * secondUnit = new QLabel("mm");
     layout->addWidget(secondUnit, row++, 2);
     auto updateLabels = [this, first, second, secondUnit](int shape)
     {
-        first->setText(shape == 2 ? "Across flats" : "Pitch X");
-        second->setText(shape == 0 ? "Length Y" : "Pitch Y");
+        first->setText(shape == 2 ? "Cell diameter" : "Pitch X");
+        first->setToolTip(shape == 2 ? "Diameter of the circle inscribed in the full hexagonal cell." : "");
+        second->setText(shape == 0 ? "Wire length Y" : "Pitch Y");
         second->setVisible(shape != 2);
         Size2->setVisible(shape != 2);
         secondUnit->setVisible(shape != 2);

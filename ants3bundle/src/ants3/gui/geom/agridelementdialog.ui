@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>324</width>
-    <height>308</height>
+    <height>280</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -43,15 +43,9 @@
       </spacer>
      </item>
      <item>
-      <widget class="QLabel" name="label">
-       <property name="font">
-        <font>
-         <weight>50</weight>
-         <bold>false</bold>
-        </font>
-       </property>
+      <widget class="QLabel" name="labPattern">
        <property name="text">
-        <string>Grid type:</string>
+        <string>Pattern</string>
        </property>
        <property name="alignment">
         <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -60,12 +54,6 @@
      </item>
      <item>
       <widget class="QComboBox" name="cobGridType">
-       <property name="font">
-        <font>
-         <weight>75</weight>
-         <bold>true</bold>
-        </font>
-       </property>
        <item>
         <property name="text">
          <string>Parallel wires</string>
@@ -78,7 +66,7 @@
        </item>
        <item>
         <property name="text">
-         <string>Hexagonal grid</string>
+         <string>Hexagonal</string>
         </property>
        </item>
       </widget>
@@ -105,12 +93,21 @@
      </property>
      <widget class="QWidget" name="page">
       <layout class="QVBoxLayout" name="verticalLayout_4">
+       <property name="spacing">
+        <number>1</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
        <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_3">
+        <layout class="QHBoxLayout" name="horizontalLayout_3" stretch="1,0,0">
+         <property name="spacing">
+          <number>6</number>
+         </property>
          <item>
           <widget class="QLabel" name="label_9">
            <property name="text">
-            <string>Pitch:</string>
+            <string>Pitch X</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -140,11 +137,14 @@
         </layout>
        </item>
        <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_10">
+        <layout class="QHBoxLayout" name="horizontalLayout_10" stretch="1,0,0">
+         <property name="spacing">
+          <number>6</number>
+         </property>
          <item>
           <widget class="QLabel" name="label_17">
            <property name="text">
-            <string>Max wire length:</string>
+            <string>Wire length Y</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -177,12 +177,21 @@
      </widget>
      <widget class="QWidget" name="page_2">
       <layout class="QVBoxLayout" name="verticalLayout">
+       <property name="spacing">
+        <number>1</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
        <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_4">
+        <layout class="QHBoxLayout" name="horizontalLayout_4" stretch="1,0,0">
+         <property name="spacing">
+          <number>6</number>
+         </property>
          <item>
           <widget class="QLabel" name="label_2">
            <property name="text">
-            <string>Pitch in X:</string>
+            <string>Pitch X</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -212,11 +221,14 @@
         </layout>
        </item>
        <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_5">
+        <layout class="QHBoxLayout" name="horizontalLayout_5" stretch="1,0,0">
+         <property name="spacing">
+          <number>6</number>
+         </property>
          <item>
           <widget class="QLabel" name="label_6">
            <property name="text">
-            <string>Pitch in Y:</string>
+            <string>Pitch Y</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -249,12 +261,21 @@
      </widget>
      <widget class="QWidget" name="page_5">
       <layout class="QVBoxLayout" name="verticalLayout_2">
+       <property name="spacing">
+        <number>1</number>
+       </property>
+       <property name="bottomMargin">
+        <number>0</number>
+       </property>
        <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_7">
+        <layout class="QHBoxLayout" name="horizontalLayout_7" stretch="1,0,0">
+         <property name="spacing">
+          <number>6</number>
+         </property>
          <item>
           <widget class="QLabel" name="label_10">
            <property name="text">
-            <string>Element size:</string>
+            <string>Cell diameter</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -270,7 +291,7 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Diameter of  the inscribed circle</string>
+            <string>Diameter of the circle inscribed in the full hexagonal cell.</string>
            </property>
            <property name="text">
             <string>10</string>
@@ -287,11 +308,14 @@
         </layout>
        </item>
        <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_8">
+        <layout class="QHBoxLayout" name="horizontalLayout_8" stretch="1,0,0">
+         <property name="spacing">
+          <number>6</number>
+         </property>
          <item>
           <widget class="QLabel" name="label_12">
            <property name="text">
-            <string>Opening size:</string>
+            <string>Opening diameter</string>
            </property>
            <property name="alignment">
             <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -307,7 +331,7 @@
             </size>
            </property>
            <property name="toolTip">
-            <string>Diameter of  the inscribed circle</string>
+            <string>Diameter of the circle inscribed in the hexagonal opening.</string>
            </property>
            <property name="text">
             <string>9</string>
@@ -316,43 +340,6 @@
          </item>
          <item>
           <widget class="QLabel" name="label_13">
-           <property name="text">
-            <string>mm</string>
-           </property>
-          </widget>
-         </item>
-        </layout>
-       </item>
-       <item>
-        <layout class="QHBoxLayout" name="horizontalLayout_9">
-         <item>
-          <widget class="QLabel" name="label_14">
-           <property name="text">
-            <string>Wall height:</string>
-           </property>
-           <property name="alignment">
-            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLineEdit" name="ledHeight">
-           <property name="maximumSize">
-            <size>
-             <width>100</width>
-             <height>16777215</height>
-            </size>
-           </property>
-           <property name="toolTip">
-            <string>Full height</string>
-           </property>
-           <property name="text">
-            <string>1</string>
-           </property>
-          </widget>
-         </item>
-         <item>
-          <widget class="QLabel" name="label_15">
            <property name="text">
             <string>mm</string>
            </property>
@@ -372,11 +359,17 @@
      <property name="frameShadow">
       <enum>QFrame::Raised</enum>
      </property>
-     <layout class="QHBoxLayout" name="horizontalLayout_6">
+     <layout class="QHBoxLayout" name="horizontalLayout_6" stretch="1,0,0,0">
+      <property name="spacing">
+       <number>6</number>
+      </property>
+      <property name="topMargin">
+       <number>0</number>
+      </property>
       <item>
-       <widget class="QLabel" name="label_3">
+       <widget class="QLabel" name="labThickness">
         <property name="text">
-         <string>Wire diameter:</string>
+         <string>Wire diameter</string>
         </property>
         <property name="alignment">
          <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
@@ -390,6 +383,22 @@
           <width>100</width>
           <height>16777215</height>
          </size>
+        </property>
+        <property name="text">
+         <string>1</string>
+        </property>
+       </widget>
+      </item>
+      <item>
+       <widget class="QLineEdit" name="ledHeight">
+        <property name="maximumSize">
+         <size>
+          <width>100</width>
+          <height>16777215</height>
+         </size>
+        </property>
+        <property name="toolTip">
+         <string>Full height</string>
         </property>
         <property name="text">
          <string>1</string>
@@ -433,10 +442,9 @@
         </widget>
        </item>
        <item>
-        <widget class="QLabel" name="label_18">
+        <widget class="QLabel" name="labWireMaterial">
          <property name="toolTip">
-          <string>Make sure to adjust the optical overrides:
-photons should not be able to enter the wires!</string>
+          <string>Set the optical interface to prevent photons from entering wires or walls.</string>
          </property>
          <property name="text">
           <string>Wire material:</string>
@@ -460,24 +468,13 @@ photons should not be able to enter the wires!</string>
        <item>
         <widget class="QComboBox" name="cobWireMaterial">
          <property name="toolTip">
-          <string>Make sure to adjust the optical overrides:
-photons should not be able to enter the wires!</string>
+          <string>Set the optical interface to prevent photons from entering wires or walls.</string>
          </property>
         </widget>
        </item>
       </layout>
      </item>
     </layout>
-   </item>
-   <item>
-    <widget class="QLabel" name="labRegeneration">
-     <property name="text">
-      <string>Applying these settings replaces all objects inside the grid element.</string>
-     </property>
-     <property name="wordWrap">
-      <bool>true</bool>
-     </property>
-    </widget>
    </item>
    <item>
     <spacer name="verticalSpacer">
