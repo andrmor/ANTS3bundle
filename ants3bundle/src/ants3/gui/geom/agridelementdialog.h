@@ -5,8 +5,6 @@
 
 #include <QDialog>
 
-class QLabel;
-
 namespace Ui {
 class AGridElementDialog;
 }
@@ -19,7 +17,6 @@ public:
     explicit AGridElementDialog(QWidget *parent = 0);
     ~AGridElementDialog();
 
-    static void showTotalThickness(QLabel * label, QString text);
     void setValues(int shape, const QString & first, const QString & second, const QString & thickness);
     void setBulkMaterial(int iMat);
     void setWireMaterial(int iMat);

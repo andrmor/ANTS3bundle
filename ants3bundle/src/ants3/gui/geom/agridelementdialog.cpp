@@ -4,39 +4,12 @@
 #include "ageoconsts.h"
 
 #include <QMessageBox>
-#include <cmath>
-
-void AGridElementDialog::showTotalThickness(QLabel * label, QString text)
-{
-    text = text.trimmed();
-    QString error;
-    double thickness = 0;
-    const bool valid = !text.isEmpty() &&
-        AGeoConsts::getConstInstance().updateDoubleParameter(error, text, thickness, true, true, false) &&
-        std::isfinite(thickness);
-    const double margin = 2 * AGridHub::Clearance;
-    const QString total = valid ? QString::number(thickness + margin, 'g', 15) : QStringLiteral("?");
-    label->setText("+ " + QString::number(margin) + " mm = " + total + " mm");
-    label->setToolTip("The total bulk and cell thickness includes " + QString::number(AGridHub::Clearance) +
-                      " mm on each face for photon navigation. Use the total for positioning.");
-}
 
 AGridElementDialog::AGridElementDialog(QWidget *parent) :
     QDialog(parent),
     ui(new Ui::AGridElementDialog)
 {
     ui->setupUi(this);
-    auto showMargin = [this](QLineEdit * edit, QLabel * label)
-    {
-        showTotalThickness(label, edit->text());
-        connect(edit, &QLineEdit::textChanged, this, [label](const QString & text)
-        {
-            AGridElementDialog::showTotalThickness(label, text);
-        });
-    };
-    showMargin(ui->ledWireDiameter, ui->label_7);
-    showMargin(ui->ledHeight, ui->label_15);
-
     const QStringList MaterialList = AMaterialHub::getConstInstance().getListOfMaterialNames();
 
     ui->cobBulkMaterial->insertItems(0, MaterialList);

@@ -65,8 +65,17 @@ static QString * bulkHeightExpression(AGeoShape * shape)
 
 QString AGridHub::checkBulkShape(const AGeoObject * grid)
 {
-    if (!bulkHeightExpression(grid->Shape))
-        return "Unsupported bulk shape. Use Box, Cylinder or Polygon.";
+    if (dynamic_cast<const AGeoBox*>(grid->Shape)) return "";
+    if (auto * tube = dynamic_cast<const AGeoTube*>(grid->Shape))
+    {
+        if (tube->rmin != 0) return "The grid Cylinder must have zero inner diameter.";
+        return "";
+    }
+    auto * polygon = dynamic_cast<const AGeoPolygon*>(grid->Shape);
+    if (!polygon) return "Unsupported bulk shape. Use Box, Cylinder or Polygon.";
+    if (polygon->nedges < 3 || polygon->dphi != 360.0 ||
+        polygon->rminL != 0 || polygon->rminU != 0 || polygon->rmaxL != polygon->rmaxU)
+        return "The grid Polygon must be a solid regular prism with equal end diameters and a full 360 degree span.";
     return "";
 }
 

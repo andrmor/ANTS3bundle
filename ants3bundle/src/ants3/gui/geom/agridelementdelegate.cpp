@@ -1,5 +1,4 @@
 #include "agridelementdelegate.h"
-#include "agridelementdialog.h"
 #include "ageoconsts.h"
 #include "ageoobject.h"
 #include "ageoshape.h"
@@ -13,14 +12,17 @@
 #include <QLabel>
 #include <QMessageBox>
 #include <QPushButton>
+#include <cmath>
 
 AGridDelegate::AGridDelegate(const QStringList & materials, QWidget * parent) :
     AGeoObjectDelegate(materials, parent)
 {
     cbScale->hide();
+    pbTransform->hide();
     pbShapeInfo->setText("Read me");
     ShapeHelp =
         "Bulk and cell dimensions are full sizes in mm. GeoConst expressions are allowed.\n"
+        "Cylinder and Polygon are solid. Polygon size is the diameter of its inscribed circle.\n"
         "The cell inherits the bulk material and total thickness. Use the displayed total "
         "when positioning adjacent objects.\n\n"
         "Changing the envelope does not resize its contents. Use shared GeoConsts for "
@@ -32,6 +34,21 @@ AGridDelegate::AGridDelegate(const QStringList & materials, QWidget * parent) :
         "parallel wires, grazing rays and grid edges. This counter excludes wire absorption.";
 }
 
+static void showTotalThickness(QLabel * label, QString text)
+{
+    text = text.trimmed();
+    QString error;
+    double thickness = 0;
+    const bool valid = !text.isEmpty() &&
+        AGeoConsts::getConstInstance().updateDoubleParameter(error, text, thickness, true, true, false) &&
+        std::isfinite(thickness);
+    const double margin = 2 * AGridHub::Clearance;
+    const QString total = valid ? QString::number(thickness + margin, 'g', 15) : QStringLiteral("?");
+    label->setText("mm + " + QString::number(margin) + " mm = " + total + " mm");
+    label->setToolTip("The total bulk and cell thickness includes " + QString::number(AGridHub::Clearance) +
+                      " mm on each face for photon navigation. Use the total for positioning.");
+}
+
 static QString valueText(double value, const QString & expression)
 {
     return expression.isEmpty() ? QString::number(value, 'g', 15) : expression;
@@ -40,61 +57,105 @@ static QString valueText(double value, const QString & expression)
 void AGridDelegate::updateGui(const AGeoObject * obj)
 {
     AGeoObjectDelegate::updateGui(obj);
-    // The delegate factory has checked the bulk shape and presence of the cell.
+    labType->setText("Optical grid");
+    scaleWidget->hide();
+    // The delegate factory has checked the presence of the cell.
     const AGeoObject * cell = obj->HostedObjects.front();
     const auto * ge = static_cast<const ATypeGridElementObject*>(cell->Type);
     auto * layout = new QGridLayout();
     addLocalLayout(layout);
     layout->setColumnStretch(1, 1);
     int row = 0;
-    auto addEdit = [&](const QString & text, int span = 2)
+    auto addEdit = [&](const QString & text)
     {
         auto * edit = new AOneLineTextEdit();
         configureHighligherAndCompleter(edit);
         edit->setText(text);
         connect(edit, &AOneLineTextEdit::textChanged, this, &AGeoBaseDelegate::onContentChangedBase);
-        layout->addWidget(edit, row, 1, 1, span);
+        layout->addWidget(edit, row, 1);
         return edit;
     };
-    auto addBulkField = [&](const QString & label, double value, QString & expression)
+    const QString problem = AGridHub::checkBulkShape(obj);
+    if (!problem.isEmpty())
     {
-        layout->addWidget(new QLabel(label), row, 0);
-        auto * edit = addEdit(valueText(value, expression));
-        BulkFields.push_back({edit, &expression});
-        ++row;
-        return edit;
-    };
+        auto * warning = new QLabel(problem + " Select a replacement shape.");
+        warning->setWordWrap(true);
+        layout->addWidget(warning, row++, 0, 1, 3);
+    }
 
+    int selected = -1;
+    QString width, ySize, edges = "6";
     if (auto * box = dynamic_cast<AGeoBox*>(ShapeCopy))
     {
-        labType->setText("Optical grid — Box");
-        addBulkField("X size, mm", 2*box->dx, box->str2dx);
-        addBulkField("Y size, mm", 2*box->dy, box->str2dy);
+        selected = Box;
+        width = valueText(2*box->dx, box->str2dx);
+        ySize = valueText(2*box->dy, box->str2dy);
     }
     else if (auto * tube = dynamic_cast<AGeoTube*>(ShapeCopy))
     {
-        labType->setText("Optical grid — Cylinder");
-        addBulkField("Outer diameter, mm", 2*tube->rmax, tube->str2rmax);
-        addBulkField("Inner diameter, mm", 2*tube->rmin, tube->str2rmin);
+        selected = Cylinder;
+        width = valueText(2*tube->rmax, tube->str2rmax);
     }
     else if (auto * polygon = dynamic_cast<AGeoPolygon*>(ShapeCopy))
     {
-        labType->setText("Optical grid — Polygon");
-        addBulkField("Edges", polygon->nedges, polygon->strNedges)->bIntegerTooltip = true;
-        addBulkField("Angle, deg", polygon->dphi, polygon->strdPhi);
-        addBulkField("Lower outer flats, mm", 2*polygon->rmaxL, polygon->str2rmaxL);
-        addBulkField("Lower inner flats, mm", 2*polygon->rminL, polygon->str2rminL);
-        addBulkField("Upper outer flats, mm", 2*polygon->rmaxU, polygon->str2rmaxU);
-        addBulkField("Upper inner flats, mm", 2*polygon->rminU, polygon->str2rminU);
+        selected = Polygon;
+        width = valueText(2*polygon->rmaxL, polygon->str2rmaxL);
+        edges = valueText(polygon->nedges, polygon->strNedges);
     }
 
-    layout->addWidget(new QLabel("Thickness, mm"), row, 0);
-    Thickness = addEdit(AGridHub::contentThickness(ShapeCopy), 1);
+    layout->addWidget(new QLabel("Bulk shape"), row, 0);
+    Bulk = new QComboBox();
+    Bulk->addItems({"Box", "Cylinder", "Polygon"});
+    Bulk->setCurrentIndex(problem.isEmpty() ? selected : -1);
+    layout->addWidget(Bulk, row++, 1, 1, 2);
+
+    auto * widthLabel = new QLabel();
+    layout->addWidget(widthLabel, row, 0);
+    Width = addEdit(width);
+    layout->addWidget(new QLabel("mm"), row++, 2);
+    auto * yLabel = new QLabel("Y size");
+    auto * yUnit = new QLabel("mm");
+    layout->addWidget(yLabel, row, 0);
+    YSize = addEdit(ySize.isEmpty() ? width : ySize);
+    layout->addWidget(yUnit, row++, 2);
+    auto * edgeLabel = new QLabel("Edges");
+    layout->addWidget(edgeLabel, row, 0);
+    Edges = addEdit(edges);
+    Edges->bIntegerTooltip = true;
+    ++row;
+
+    auto showFields = [this, widthLabel, yLabel, yUnit, edgeLabel](int index)
+    {
+        widthLabel->setText(index == Box ? "X size" : index == Polygon ? "Incircle diameter" : "Diameter");
+        yLabel->setVisible(index == Box);
+        YSize->setVisible(index == Box);
+        yUnit->setVisible(index == Box);
+        edgeLabel->setVisible(index == Polygon);
+        Edges->setVisible(index == Polygon);
+    };
+    showFields(Bulk->currentIndex());
+    connect(Bulk, qOverload<int>(&QComboBox::currentIndexChanged), this, [this, showFields](int index)
+    {
+        // Only the delegate's draft changes until the user confirms.
+        delete ShapeCopy;
+        ShapeCopy = nullptr;
+        switch (index)
+        {
+        case Box:      ShapeCopy = new AGeoBox(); break;
+        case Cylinder: ShapeCopy = new AGeoTube(); break;
+        case Polygon:  ShapeCopy = new AGeoPolygon(); break;
+        }
+        showFields(index);
+        onContentChangedBase();
+    });
+
+    layout->addWidget(new QLabel("Thickness"), row, 0);
+    Thickness = addEdit(selected < 0 ? QString() : AGridHub::contentThickness(ShapeCopy));
     auto * total = new QLabel();
     layout->addWidget(total, row++, 2);
     auto updateTotal = [this, total]()
     {
-        AGridElementDialog::showTotalThickness(total, Thickness->text());
+        showTotalThickness(total, Thickness->text());
     };
     connect(Thickness, &AOneLineTextEdit::textChanged, this, updateTotal);
     updateTotal();
@@ -110,15 +171,18 @@ void AGridDelegate::updateGui(const AGeoObject * obj)
     auto * second = new QLabel();
     layout->addWidget(first, row, 0);
     Size1 = addEdit(valueText(2*ge->size1, ge->str2size1));
-    layout->addWidget(second, ++row, 0);
+    layout->addWidget(new QLabel("mm"), row++, 2);
+    layout->addWidget(second, row, 0);
     Size2 = addEdit(valueText(2*ge->size2, ge->str2size2));
-    ++row;
-    auto updateLabels = [this, first, second](int shape)
+    auto * secondUnit = new QLabel("mm");
+    layout->addWidget(secondUnit, row++, 2);
+    auto updateLabels = [this, first, second, secondUnit](int shape)
     {
-        first->setText(shape == 2 ? "Across flats, mm" : "Pitch X, mm");
-        second->setText(shape == 0 ? "Length Y, mm" : "Pitch Y, mm");
+        first->setText(shape == 2 ? "Across flats" : "Pitch X");
+        second->setText(shape == 0 ? "Length Y" : "Pitch Y");
         second->setVisible(shape != 2);
         Size2->setVisible(shape != 2);
+        secondUnit->setVisible(shape != 2);
     };
     updateLabels(ge->shape);
     connect(Pattern, qOverload<int>(&QComboBox::currentIndexChanged), this, updateLabels);
@@ -133,10 +197,10 @@ void AGridDelegate::updateGui(const AGeoObject * obj)
 
     auto * generate = new QPushButton("Open generation/edit dialog");
     layout->addWidget(generate, row, 0, 1, 3);
+    generate->setEnabled(problem.isEmpty());
     generate->setToolTip("Confirm pending edits first. Generation replaces all cell contents.");
     connect(generate, &QPushButton::clicked, this, [this]() { emit RequestReshapeGrid(CurrentObject->Name); });
     connect(this, &AGeoBaseDelegate::contentChanged, generate, [generate]() { generate->setEnabled(false); });
-    connect(this, &AGeoBaseDelegate::contentChanged, pbTransform, [this]() { pbTransform->setEnabled(false); });
 }
 
 bool AGridDelegate::updateObject(AGeoObject * obj) const
@@ -149,15 +213,30 @@ bool AGridDelegate::updateObject(AGeoObject * obj) const
     QString expr2 = shape == 2 ? ge->str2size2 : Size2->text().trimmed();
     QString thickness = Thickness->text().trimmed();
 
-    for (const BulkField & field : BulkFields)
+    const QString width = Width->text().trimmed();
+    const QString ySize = YSize->text().trimmed();
+    const QString edges = Edges->text().trimmed();
+    if (Bulk->currentIndex() < 0 || width.isEmpty() ||
+        (Bulk->currentIndex() == Box && ySize.isEmpty()) ||
+        (Bulk->currentIndex() == Polygon && edges.isEmpty()))
     {
-        *field.expression = field.edit->text().trimmed();
-        if (field.expression->isEmpty())
-        {
-            QMessageBox::warning(ParentWidget, "Optical grid", "Enter all bulk dimensions.");
-            return false;
-        }
+        QMessageBox::warning(ParentWidget, "Optical grid", "Select a bulk shape and enter its dimensions.");
+        return false;
     }
+
+    if (auto * box = dynamic_cast<AGeoBox*>(ShapeCopy))
+    {
+        box->str2dx = width;
+        box->str2dy = ySize;
+    }
+    else if (auto * tube = dynamic_cast<AGeoTube*>(ShapeCopy))
+        tube->str2rmax = width;
+    else if (auto * polygon = dynamic_cast<AGeoPolygon*>(ShapeCopy))
+    {
+        polygon->strNedges = edges;
+        polygon->str2rmaxL = polygon->str2rmaxU = width;
+    }
+    else return false;
 
     QString error;
     double size1 = 0, size2 = ge->size2, depth = 0;
@@ -175,7 +254,8 @@ bool AGridDelegate::updateObject(AGeoObject * obj) const
     }
 
     // Preserve a manually specified total expression on unrelated edits.
-    if (Thickness->text().trimmed() == AGridHub::contentThickness(obj->Shape))
+    if (AGridHub::checkBulkShape(obj).isEmpty() &&
+        Thickness->text().trimmed() == AGridHub::contentThickness(obj->Shape))
         AGridHub::setBulkHeight(ShapeCopy, obj->Shape->getHeight(), obj->Shape->getFullHeightString());
     else
         AGridHub::setContentThickness(ShapeCopy, depth, thickness);

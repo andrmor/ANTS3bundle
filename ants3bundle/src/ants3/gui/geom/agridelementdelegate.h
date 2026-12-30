@@ -16,13 +16,11 @@ signals:
     void RequestReshapeGrid(QString);
 
 private:
-    struct BulkField
-    {
-        AOneLineTextEdit * edit;
-        QString * expression;  // belongs to the delegate's ShapeCopy
-    };
-    std::vector<BulkField> BulkFields;
-
+    enum BulkShape {Box, Cylinder, Polygon};
+    QComboBox * Bulk = nullptr;
+    AOneLineTextEdit * Width = nullptr;
+    AOneLineTextEdit * YSize = nullptr;
+    AOneLineTextEdit * Edges = nullptr;
     AOneLineTextEdit * Thickness = nullptr;
     AOneLineTextEdit * Size1 = nullptr;
     AOneLineTextEdit * Size2 = nullptr;

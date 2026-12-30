@@ -120,8 +120,7 @@ void AGeoDelegateWidget::UpdateGui()
 
     if (CurrentObject->Type->isWorld())
         GeoDelegate = new AWorldDelegate(Materials.getListOfMaterialNames(), this);
-    else if (CurrentObject->Type->isGrid() && CurrentObject->getGridElement() &&
-             AGridHub::checkBulkShape(CurrentObject).isEmpty())
+    else if (CurrentObject->Type->isGrid() && CurrentObject->getGridElement())
         GeoDelegate = createAndAddGridDelegate();
     else if (CurrentObject->Type->isMonitor())
         GeoDelegate = createAndAddMonitorDelegate();
@@ -221,7 +220,6 @@ AGeoBaseDelegate * AGeoDelegateWidget::createAndAddGridDelegate()
 {
     AGridDelegate * Del = new AGridDelegate(Materials.getListOfMaterialNames(), this);
     connect(Del, &AGridDelegate::RequestReshapeGrid, tw, &AGeoTree::onGridReshapeRequested);
-    connect(Del, &AGeoObjectDelegate::RequestChangeShape, this, &AGeoDelegateWidget::onRequestChangeShape);
     return Del;
 }
 
