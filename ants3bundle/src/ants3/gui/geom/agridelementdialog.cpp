@@ -1,5 +1,7 @@
 #include "agridelementdialog.h"
 #include "ui_agridelementdialog.h"
+#include "ageobasedelegate.h"
+#include "aonelinetextedit.h"
 #include "amaterialhub.h"
 #include "ageoconsts.h"
 
@@ -20,8 +22,11 @@ AGridElementDialog::AGridElementDialog(QWidget *parent) :
     ui->cobBulkMaterial->insertItems(0, MaterialList);
     ui->cobWireMaterial->insertItems(0, MaterialList);
 
-    for (QLineEdit * edit : findChildren<QLineEdit*>())
+    for (AOneLineTextEdit * edit : findChildren<AOneLineTextEdit*>())
+    {
+        AGeoBaseDelegate::configureHighligherAndCompleter(edit);
         edit->setPlaceholderText("mm or GeoConst expression");
+    }
 }
 
 AGridElementDialog::~AGridElementDialog()

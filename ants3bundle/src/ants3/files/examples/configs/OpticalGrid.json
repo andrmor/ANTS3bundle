@@ -1,8 +1,20 @@
 {
-    "ConfigDescription": "Run the photon simulation with only the OpticalGrid enabled.\nExplore the photon tracks, then inspect the XY distribution on the Monitor (save to basket).\n\nDisable the OpticalGrid and enable the array \"WiresDirectly\". Repeat the simulation and compare the tracks and the monitor XY distributions.\n\nFor visual inspection enable both the WiresDirectly array and the OpticalGrid:\nthe central array cell exactly overlaps the grid element. Do not run simulations with both enabled!",
+    "ConfigDescription": "Run the photon simulation with only the OpticalGrid enabled.\nExplore the photon tracks, then inspect the XY distribution on the Monitor (save to basket).\n\nDisable the OpticalGrid and enable the array \"WiresDirectly\". Repeat the simulation and save XY distribution to the basket. Compare the tracks and the monitor XY distributions.\n\nFor visual inspection enable both the WiresDirectly array and the OpticalGrid:\nthe central array cell exactly overlaps the grid element. Do not run simulations with both enabled!",
     "ConfigName": "Optical grid example",
     "Geometry": {
         "GeoConsts": [
+            [
+                "Pitch",
+                10,
+                "",
+                "Wire spacing in X and Y (mm). The illuminated area spans four pitches on each axis."
+            ],
+            [
+                "WireDiameter",
+                3,
+                "",
+                "Wire diameter in both geometries (mm). Keep smaller than Pitch."
+            ]
         ],
         "WorldTree": [
             {
@@ -49,7 +61,9 @@
                     "startIndex": 0,
                     "stepX": 10,
                     "stepY": 10,
-                    "stepZ": 25
+                    "stepZ": 25,
+                    "strStepX": "Pitch",
+                    "strStepY": "Pitch"
                 },
                 "X": 0,
                 "Y": 0,
@@ -67,7 +81,10 @@
                 "ShapeSpecific": {
                     "dx": 5,
                     "dy": 5,
-                    "dz": 1.501
+                    "dz": 1.501,
+                    "str2dx": "Pitch",
+                    "str2dy": "Pitch",
+                    "str2dz": "(WireDiameter) + 0.002"
                 },
                 "Theta": 0,
                 "Type": {
@@ -126,7 +143,9 @@
                     "phi1": -90,
                     "phi2": 90,
                     "rmax": 1.5,
-                    "rmin": 0
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireDiameter"
                 },
                 "Theta": 90,
                 "Type": {
@@ -138,6 +157,7 @@
                 "color": 4,
                 "fActive": true,
                 "fExpanded": true,
+                "strX": "-0.5*(Pitch)",
                 "style": 1,
                 "width": 1
             },
@@ -153,7 +173,9 @@
                     "phi1": 90,
                     "phi2": 270,
                     "rmax": 1.5,
-                    "rmin": 0
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireDiameter"
                 },
                 "Theta": 90,
                 "Type": {
@@ -165,6 +187,7 @@
                 "color": 4,
                 "fActive": true,
                 "fExpanded": true,
+                "strX": "0.5*(Pitch)",
                 "style": 1,
                 "width": 1
             },
@@ -180,7 +203,9 @@
                     "phi1": 90,
                     "phi2": 270,
                     "rmax": 1.5,
-                    "rmin": 0
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireDiameter"
                 },
                 "Theta": 90,
                 "Type": {
@@ -192,6 +217,7 @@
                 "color": 4,
                 "fActive": true,
                 "fExpanded": true,
+                "strY": "0.5*(Pitch)",
                 "style": 1,
                 "width": 1
             },
@@ -207,7 +233,9 @@
                     "phi1": -90,
                     "phi2": 90,
                     "rmax": 1.5,
-                    "rmin": 0
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireDiameter"
                 },
                 "Theta": 90,
                 "Type": {
@@ -219,6 +247,7 @@
                 "color": 4,
                 "fActive": true,
                 "fExpanded": true,
+                "strY": "-0.5*(Pitch)",
                 "style": 1,
                 "width": 1
             },
@@ -232,7 +261,10 @@
                 "ShapeSpecific": {
                     "dx": 25,
                     "dy": 25,
-                    "dz": 1.501
+                    "dz": 1.501,
+                    "str2dx": "5*Pitch",
+                    "str2dy": "5*Pitch",
+                    "str2dz": "(WireDiameter) + 0.002"
                 },
                 "Theta": 0,
                 "Type": {
@@ -265,7 +297,9 @@
                     "dz": 1.501,
                     "shape": 1,
                     "size1": 5,
-                    "size2": 5
+                    "size2": 5,
+                    "str2size1": "Pitch",
+                    "str2size2": "Pitch"
                 },
                 "X": 0,
                 "Y": 0,
@@ -320,7 +354,9 @@
                     "phi1": -90,
                     "phi2": 90,
                     "rmax": 1.5,
-                    "rmin": 0
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireDiameter"
                 },
                 "Theta": 90,
                 "Type": {
@@ -332,6 +368,7 @@
                 "color": -1,
                 "fActive": true,
                 "fExpanded": true,
+                "strX": "-0.5*(Pitch)",
                 "style": 1,
                 "width": 1
             },
@@ -347,7 +384,9 @@
                     "phi1": 90,
                     "phi2": 270,
                     "rmax": 1.5,
-                    "rmin": 0
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireDiameter"
                 },
                 "Theta": 90,
                 "Type": {
@@ -359,6 +398,7 @@
                 "color": -1,
                 "fActive": true,
                 "fExpanded": true,
+                "strX": "0.5*(Pitch)",
                 "style": 1,
                 "width": 1
             },
@@ -374,7 +414,9 @@
                     "phi1": 90,
                     "phi2": 270,
                     "rmax": 1.5,
-                    "rmin": 0
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireDiameter"
                 },
                 "Theta": 90,
                 "Type": {
@@ -386,6 +428,7 @@
                 "color": -1,
                 "fActive": true,
                 "fExpanded": true,
+                "strY": "0.5*(Pitch)",
                 "style": 1,
                 "width": 1
             },
@@ -401,7 +444,9 @@
                     "phi1": -90,
                     "phi2": 90,
                     "rmax": 1.5,
-                    "rmin": 0
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireDiameter"
                 },
                 "Theta": 90,
                 "Type": {
@@ -413,6 +458,7 @@
                 "color": -1,
                 "fActive": true,
                 "fExpanded": true,
+                "strY": "-0.5*(Pitch)",
                 "style": 1,
                 "width": 1
             },
@@ -882,9 +928,9 @@
                 },
                 "Shape": "box",
                 "SizeX": 40,
-                "SizeXStr": "",
+                "SizeXStr": "4*Pitch",
                 "SizeY": 40,
-                "SizeYStr": "",
+                "SizeYStr": "4*Pitch",
                 "SizeZ": 0,
                 "SizeZStr": "",
                 "SphereInnerDiameter": 0,

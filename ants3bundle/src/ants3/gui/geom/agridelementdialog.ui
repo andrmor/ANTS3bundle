@@ -115,14 +115,14 @@
           </widget>
          </item>
          <item>
-          <widget class="QLineEdit" name="ledPitch">
+          <widget class="AOneLineTextEdit" name="ledPitch">
            <property name="maximumSize">
             <size>
              <width>100</width>
              <height>16777215</height>
             </size>
            </property>
-           <property name="text">
+           <property name="plainText">
             <string>10</string>
            </property>
           </widget>
@@ -152,14 +152,14 @@
           </widget>
          </item>
          <item>
-          <widget class="QLineEdit" name="ledMaxLength">
+          <widget class="AOneLineTextEdit" name="ledMaxLength">
            <property name="maximumSize">
             <size>
              <width>100</width>
              <height>16777215</height>
             </size>
            </property>
-           <property name="text">
+           <property name="plainText">
             <string>100</string>
            </property>
           </widget>
@@ -199,14 +199,14 @@
           </widget>
          </item>
          <item>
-          <widget class="QLineEdit" name="ledPitchX">
+          <widget class="AOneLineTextEdit" name="ledPitchX">
            <property name="maximumSize">
             <size>
              <width>100</width>
              <height>16777215</height>
             </size>
            </property>
-           <property name="text">
+           <property name="plainText">
             <string>10</string>
            </property>
           </widget>
@@ -236,14 +236,14 @@
           </widget>
          </item>
          <item>
-          <widget class="QLineEdit" name="ledPitchY">
+          <widget class="AOneLineTextEdit" name="ledPitchY">
            <property name="maximumSize">
             <size>
              <width>100</width>
              <height>16777215</height>
             </size>
            </property>
-           <property name="text">
+           <property name="plainText">
             <string>10</string>
            </property>
           </widget>
@@ -283,7 +283,7 @@
           </widget>
          </item>
          <item>
-          <widget class="QLineEdit" name="ledOut">
+          <widget class="AOneLineTextEdit" name="ledOut">
            <property name="maximumSize">
             <size>
              <width>100</width>
@@ -293,7 +293,7 @@
            <property name="toolTip">
             <string>Diameter of the circle inscribed in the full hexagonal cell.</string>
            </property>
-           <property name="text">
+           <property name="plainText">
             <string>10</string>
            </property>
           </widget>
@@ -323,7 +323,7 @@
           </widget>
          </item>
          <item>
-          <widget class="QLineEdit" name="ledIn">
+          <widget class="AOneLineTextEdit" name="ledIn">
            <property name="maximumSize">
             <size>
              <width>100</width>
@@ -333,7 +333,7 @@
            <property name="toolTip">
             <string>Diameter of the circle inscribed in the hexagonal opening.</string>
            </property>
-           <property name="text">
+           <property name="plainText">
             <string>9</string>
            </property>
           </widget>
@@ -377,20 +377,20 @@
        </widget>
       </item>
       <item>
-       <widget class="QLineEdit" name="ledWireDiameter">
+       <widget class="AOneLineTextEdit" name="ledWireDiameter">
         <property name="maximumSize">
          <size>
           <width>100</width>
           <height>16777215</height>
          </size>
         </property>
-        <property name="text">
+        <property name="plainText">
          <string>1</string>
         </property>
        </widget>
       </item>
       <item>
-       <widget class="QLineEdit" name="ledHeight">
+       <widget class="AOneLineTextEdit" name="ledHeight">
         <property name="maximumSize">
          <size>
           <width>100</width>
@@ -400,7 +400,7 @@
         <property name="toolTip">
          <string>Full height</string>
         </property>
-        <property name="text">
+        <property name="plainText">
          <string>1</string>
         </property>
        </widget>
@@ -509,6 +509,13 @@
    </item>
   </layout>
  </widget>
+ <customwidgets>
+  <customwidget>
+   <class>AOneLineTextEdit</class>
+   <extends>QPlainTextEdit</extends>
+   <header>aonelinetextedit.h</header>
+  </customwidget>
+ </customwidgets>
  <resources/>
  <connections>
   <connection>
