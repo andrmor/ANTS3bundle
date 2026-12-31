@@ -148,7 +148,7 @@ void AGeoTreeWin::ShowObject(QString name)
 {
     highlightVolume(name);
     Geometry.GeoManager->ClearTracks();
-    emit requestShowGeometry(true, false, false);
+    emit requestShowHighlightedObject(name);
 }
 
 void AGeoTreeWin::FocusVolume(QString name)

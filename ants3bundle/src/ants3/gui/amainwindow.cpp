@@ -582,6 +582,7 @@ void AMainWindow::connectSignalSlotsForGeoWin()
 
     connect(GeoTreeWin, &AGeoTreeWin::requestShowGeometry,              GeoWin, &AGeometryWindow::ShowGeometry);
     connect(GeoTreeWin, &AGeoTreeWin::requestShowRecursive,             GeoWin, &AGeometryWindow::showRecursive);
+    connect(GeoTreeWin, &AGeoTreeWin::requestShowHighlightedObject,     GeoWin, &AGeometryWindow::showHighlightedObject);
     connect(GeoTreeWin, &AGeoTreeWin::requestShowTracks,                GeoWin, &AGeometryWindow::ShowTracks);
     connect(GeoTreeWin, &AGeoTreeWin::requestFocusVolume,               GeoWin, &AGeometryWindow::FocusVolume);
     connect(GeoTreeWin, &AGeoTreeWin::requestAddGeoMarkers,             GeoWin, &AGeometryWindow::addGeoMarkers);

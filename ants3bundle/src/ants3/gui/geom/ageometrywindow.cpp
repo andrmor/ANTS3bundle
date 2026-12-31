@@ -9,12 +9,19 @@
 #include "ajsontools.h"
 #include "ageomarkerclass.h"
 #include "ageoshape.h"
+#include "ageospecial.h"
+#include "aphotonfunctionalmodel.h"
 #include "ageoobject.h"
 #include "acameracontroldialog.h"
 #include "guitools.h"
 #include "ascripthub.h"
 
+#include <algorithm>
+#include <cmath>
+#include <limits>
 #include <vector>
+
+#include <QMessageBox>
 
 #include <QStringList>
 #include <QDebug>
@@ -37,6 +44,9 @@
 #include "TView3D.h"
 #include "TView.h"
 #include "TGeoManager.h"
+#include "TGeoMatrix.h"
+#include "TGeoNode.h"
+#include "TGeoVolume.h"
 #include "TVirtualGeoTrack.h"
 
 AGeometryWindow::AGeometryWindow(bool jsrootViewer, QWidget * parent) :
@@ -865,6 +875,189 @@ void AGeometryWindow::onParticleSourcesChanged()
 void AGeometryWindow::onPhotonSourcesChanged()
 {
     if (ui->pbShowPhotonSources->isChecked()) ShowGeometry(false, true, false);
+}
+
+// Coordinates in the local midplane. u is transverse to a wire, v runs along it.
+struct WireGridFamily
+{
+    int axis = 0;
+    double pitch = 0, offset = 0;
+    int first = 0, count = 0;
+    double halfLength = 0, radius = 0, tolerance = 0;
+    struct Vertex {double u, v;};
+    std::vector<Vertex> vertices;
+
+    bool prepare(const AGeoShape * shape, const APFM_WireGrid & model, int direction)
+    {
+        axis = direction;
+        pitch = model.Value_mm[axis == 0 ? APFM_WireGrid::PitchX : APFM_WireGrid::PitchY];
+        const double shift = model.Value_mm[axis == 0 ? APFM_WireGrid::ShiftX : APFM_WireGrid::ShiftY];
+        // Same phase as APFM_WireGrid::firstHit: zero shift centres an opening.
+        offset = std::remainder(shift, pitch) + 0.5 * pitch;
+
+        double low, high;
+        if (const auto * box = dynamic_cast<const AGeoBox*>(shape))
+        {
+            high = axis == 0 ? box->dx : box->dy;
+            low = -high;
+            halfLength = axis == 0 ? box->dy : box->dx;
+        }
+        else if (const auto * tube = dynamic_cast<const AGeoTube*>(shape))
+        {
+            if (tube->rmin != 0) return false;
+            radius = high = tube->rmax;
+            low = -high;
+        }
+        else if (const auto * poly = dynamic_cast<const AGeoPolygon*>(shape))
+        {
+            if (poly->nedges < 3 || poly->dphi != 360 || poly->rminL != 0 ||
+                poly->rminU != 0 || poly->rmaxL != poly->rmaxU) return false;
+            // TGeoPgon starts at a vertex on +X and specifies the apothem.
+            const double step = 2 * std::acos(-1.0) / poly->nedges;
+            const double r = poly->rmaxL / std::cos(0.5 * step);
+            low = high = 0;
+            for (int i = 0; i < poly->nedges; ++i)
+            {
+                const double x = r * std::cos(i * step), y = r * std::sin(i * step);
+                vertices.push_back(axis == 0 ? Vertex{x,y} : Vertex{y,x});
+                low = std::min(low, vertices.back().u);
+                high = std::max(high, vertices.back().u);
+            }
+        }
+        else return false;
+
+        // Count before allocating ROOT tracks, even for an extremely small pitch.
+        tolerance = 16 * std::numeric_limits<double>::epsilon() * std::max(-low, high);
+        const double begin = std::ceil((low - tolerance - offset) / pitch);
+        const double end = std::floor((high + tolerance - offset) / pitch);
+        if (!(end - begin < std::numeric_limits<int>::max())) return false;
+        first = static_cast<int>(begin);
+        count = static_cast<int>(end - begin + 1);
+        // A tangent touching only one point has no visible axis.
+        double a, b;
+        if (count > 0 && !clip(coordinate(first), a, b)) { ++first; --count; }
+        if (count > 0 && !clip(coordinate(first + count - 1), a, b)) --count;
+        return true;
+    }
+
+    double coordinate(int index) const {return std::fma(index, pitch, offset);}
+
+    bool clip(double u, double & a, double & b) const
+    {
+        if (vertices.empty())
+        {
+            if (radius > 0 && std::abs(u) >= radius - tolerance) return false;
+            b = radius > 0 ? std::sqrt((radius-u)*(radius+u)) : halfLength;
+            a = -b;
+            return b > 0;
+        }
+
+        a = std::numeric_limits<double>::infinity();
+        b = -a;
+        Vertex prev = vertices.back();
+        for (const Vertex & next : vertices)
+        {
+            if (std::abs(next.u - u) <= tolerance)
+            {
+                a = std::min(a, next.v);
+                b = std::max(b, next.v);
+            }
+            else if (u > std::min(prev.u, next.u) && u < std::max(prev.u, next.u))
+            {
+                const double v = prev.v + (next.v - prev.v) * ((u - prev.u) / (next.u - prev.u));
+                a = std::min(a, v);
+                b = std::max(b, v);
+            }
+            prev = next;
+        }
+        return b - a > tolerance;
+    }
+};
+
+static bool addWireGridTracks(const AGeoObject * obj, AGeometryHub & geo, QWidget * parent)
+{
+    if (!obj || !geo.Top) return false;
+    const auto * role = dynamic_cast<const AGeoPhotonFunctional*>(obj->Role);
+    if (!role) return false;
+    const auto * model = dynamic_cast<const APFM_WireGrid*>(role->DefaultModel);
+    if (!model) return false;
+
+    const QString error = model->checkModel(false);
+    if (!error.isEmpty())
+    {
+        guitools::message(error, parent);
+        return false;
+    }
+
+    std::vector<WireGridFamily> families(model->Crossed ? 2 : 1);
+    qint64 perCopy = 0;
+    for (int axis = 0; axis < int(families.size()); ++axis)
+    {
+        if (!families[axis].prepare(obj->Shape, *model, axis))
+        {
+            guitools::message("Cannot display wire axes. Check the carrier shape and wire pitch.", parent);
+            return false;
+        }
+        perCopy += families[axis].count;
+    }
+    if (perCopy == 0) return false;
+
+    const QByteArray name = obj->Name.toLocal8Bit();
+    TGeoIterator scan(geo.Top);
+    qint64 total = 0;
+    while (TGeoNode * node = scan())
+        if (name == node->GetVolume()->GetName()) total += perCopy;
+
+    if (total == 0) return false;
+    if (total > std::numeric_limits<int>::max())
+    {
+        guitools::message("Too many wire axes for ROOT track indices.", parent);
+        return false;
+    }
+    if (total > 10000)
+    {
+        const QString question = QString("Displaying this wire grid requires %1 tracks and may slow down the geometry viewer. Continue?").arg(total);
+        if (QMessageBox::question(parent, "WireGrid", question, QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
+            return false;
+    }
+
+    TGeoIterator it(geo.Top);
+    while (TGeoNode * node = it())
+    {
+        if (name != node->GetVolume()->GetName()) continue;
+        const TGeoMatrix * matrix = it.GetCurrentMatrix();
+        for (const WireGridFamily & family : families)
+            for (int i = 0; i < family.count; ++i)
+            {
+                const double u = family.coordinate(family.first + i);
+                double a, b;
+                if (!family.clip(u, a, b)) continue;
+                const int index = geo.GeoManager->AddTrack(1, 22);
+                TVirtualGeoTrack * track = geo.GeoManager->GetTrack(index);
+                track->SetLineColor(kRed);
+                track->SetLineWidth(1);
+                for (double v : {a, b})
+                {
+                    double local[3] = {}, world[3];
+                    local[family.axis] = u;
+                    local[1-family.axis] = v;
+                    matrix->LocalToMaster(local, world);
+                    track->AddPoint(world[0], world[1], world[2], 0);
+                }
+            }
+    }
+    return true;
+}
+
+void AGeometryWindow::showHighlightedObject(QString name)
+{
+    if (bDisableDraw) return;
+
+    // Raster source plotting can clear tracks. JSROOT draws them with the geometry.
+    if (!UseJSRoot) ShowGeometry(true, false, false);
+    const bool added = addWireGridTracks(Geometry.World->findObjectByName(name), Geometry, this);
+    if (UseJSRoot) ShowGeometry(true, false, false);
+    else if (added) ShowTracks();
 }
 
 void AGeometryWindow::ShowTracks(bool activateWindow)

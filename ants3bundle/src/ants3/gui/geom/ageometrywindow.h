@@ -72,6 +72,7 @@ public slots:
     void onRequestRedrawFromScript();
     void showRecursive(QString objectName);
     void UpdateRootCanvas();
+    void showHighlightedObject(QString name);
     void ShowTracks(bool activateWindow = false);
     void onRequestShowTracksFromScript();
     void onRequestClearTracksFromScript();
