@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Run the optical simulation and compare the XY hit distributions with and without a crossed wire grid.\n\nIn the geometry configurator (Design), select Functional_Grid and click Show to visualize the wire axes.",
+    "ConfigDescription": "Compare the two monitor XY maps. Enable DirectWires to compare the functional grid with physical wires in the same run.\n\nIn Design, select Functional_Grid and click Show to see the wire axes.",
     "ConfigName": "WireGrid-functional model tester",
     "Geometry": {
         "GeoConsts": [
@@ -13,7 +13,7 @@
                 "GridZ",
                 4,
                 "",
-                "Grid centre (mm)"
+                "Grid centres at ±GridZ (mm)"
             ],
             [
                 "WireD",
@@ -25,7 +25,7 @@
                 "Pitch",
                 1,
                 "",
-                ""
+                "Wire spacing (mm). Both grids span 28 pitches."
             ]
         ],
         "WorldTree": [
@@ -35,9 +35,9 @@
                 "Name": "World",
                 "Shape": "TGeoBBox",
                 "ShapeSpecific": {
-                    "dx": 25.461146871262496,
-                    "dy": 25.461146871262496,
-                    "dz": 30.224890175367854
+                    "dx": 44.65895766808715,
+                    "dy": 44.65895766808715,
+                    "dz": 48.85895766808715
                 },
                 "Type": {
                     "FixedSize": false,
@@ -118,6 +118,8 @@
                     "dx": 14,
                     "dy": 14,
                     "dz": 0.1,
+                    "str2dx": "28*Pitch",
+                    "str2dy": "28*Pitch",
                     "str2dz": "WireD"
                 },
                 "SpecialRole": {
@@ -153,8 +155,120 @@
             },
             {
                 "Container": "World",
+                "Name": "DirectWires",
+                "Phi": 0,
+                "Psi": 0,
+                "Theta": 0,
+                "Type": {
+                    "Type": "Array",
+                    "centerSymmetric": true,
+                    "numX": 28,
+                    "numY": 28,
+                    "numZ": 1,
+                    "startIndex": 0,
+                    "stepX": 1,
+                    "stepY": 1,
+                    "stepZ": 1,
+                    "strStepX": "Pitch",
+                    "strStepY": "Pitch"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": -4,
+                "fActive": false,
+                "fExpanded": false,
+                "strZ": "-GridZ"
+            },
+            {
+                "Container": "DirectWires",
+                "Material": 1,
+                "Name": "WireCross",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoCompositeShape",
+                "ShapeSpecific": {
+                    "GenerationString": "TGeoCompositeShape( WireAlongX + WireAlongY )"
+                },
+                "Theta": 0,
+                "Type": {
+                    "Type": "Composite"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "WireCross",
+                "Name": "Logicals_WireCross",
+                "Type": {
+                    "Type": "CompositeContainer"
+                },
+                "fActive": true,
+                "fExpanded": true
+            },
+            {
+                "Container": "Logicals_WireCross",
+                "Material": 1,
+                "Name": "WireAlongX",
+                "Phi": 90,
+                "Psi": 0,
+                "Shape": "TGeoTube",
+                "ShapeSpecific": {
+                    "dz": 0.5,
+                    "rmax": 0.1,
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireD"
+                },
+                "Theta": 90,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "Logicals_WireCross",
+                "Material": 1,
+                "Name": "WireAlongY",
+                "Phi": 0,
+                "Psi": 0,
+                "Shape": "TGeoTube",
+                "ShapeSpecific": {
+                    "dz": 0.5,
+                    "rmax": 0.1,
+                    "rmin": 0,
+                    "str2dz": "Pitch",
+                    "str2rmax": "WireD"
+                },
+                "Theta": 90,
+                "Type": {
+                    "Type": "Single"
+                },
+                "X": 0,
+                "Y": 0,
+                "Z": 0,
+                "color": 4,
+                "fActive": true,
+                "fExpanded": true,
+                "style": 1,
+                "width": 1
+            },
+            {
+                "Container": "World",
                 "Material": 0,
-                "Name": "Monitor_NoGrid",
+                "Name": "Monitor_Reference",
                 "Phi": 0,
                 "Psi": 0,
                 "Theta": 0,
@@ -204,6 +318,25 @@
     },
     "InterfaceRules": {
         "MaterialRules": [
+            {
+                "Abs": 0.7,
+                "MatFrom": 0,
+                "MatTo": 1,
+                "Model": "Simplistic",
+                "Scat": 0.1,
+                "ScatMode": 1,
+                "Spec": 0.2,
+                "SurfaceProperties": {
+                    "KillPhotonsRefractedBackward": false,
+                    "Model": "Polished",
+                    "NormalDeviation": [
+                    ],
+                    "OrientationProbabilityCorrection": true,
+                    "Polish": 0.85,
+                    "SigmaAlpha": 0.1
+                },
+                "Symmetric": false
+            }
         ],
         "VolumeRules": [
         ]
@@ -218,6 +351,76 @@
             "BulkAbsorptionWave": [
             ],
             "Comments": "",
+            "Composition": {
+                "CompositionType": "Direct",
+                "CustomComposition": {
+                    "CompositionString": "H",
+                    "Density": 1e-24,
+                    "GasProperties": {
+                        "Gas": false,
+                        "PressureUnitsInGui": "bar",
+                        "Pressure_bar": 1
+                    },
+                    "MeanExcitationEnergy_eV": 0,
+                    "Temperature": 298,
+                    "UseMeanExcitationEnergy": false
+                },
+                "Geant4Material": "",
+                "NCrystalMaterialName": ""
+            },
+            "CustomScatterMFP": 0,
+            "Dielectric": true,
+            "ElDiffusionL": 0,
+            "ElDiffusionT": 0,
+            "ElDriftVelo": 10000000000,
+            "FanoS1": 1,
+            "IgnoreEnergyConservationInReemission": false,
+            "PhotonYield": 0,
+            "PrimScintDecay": [
+                [
+                    0,
+                    1
+                ]
+            ],
+            "PrimScintRaise": [
+                [
+                    0,
+                    1
+                ]
+            ],
+            "PrimScintSpectrum": [
+            ],
+            "RayleighMFP": 0,
+            "RayleighWave": 500,
+            "ReemissionProb": 0,
+            "ReemissionProbabilityWave": [
+            ],
+            "RefIndex": 1,
+            "RefIndexComplex": [
+                1,
+                0
+            ],
+            "RefIndexComplex_Wave": [
+            ],
+            "RefIndexImporter": {
+            },
+            "RefIndexWave": [
+            ],
+            "SecScintSpectrum": [
+            ],
+            "SecScint_PhYield": 0,
+            "SecScint_Tau": 0,
+            "SecScint_YieldMode": "PerElectron",
+            "Tags": [
+            ],
+            "W": 0
+        },
+        {
+            "*Name": "Wire",
+            "AbsCoeff": 0,
+            "BulkAbsorptionWave": [
+            ],
+            "Comments": "Optical placeholder. The Vacuum → Wire interface sets the wire response.",
             "Composition": {
                 "CompositionType": "Direct",
                 "CustomComposition": {
