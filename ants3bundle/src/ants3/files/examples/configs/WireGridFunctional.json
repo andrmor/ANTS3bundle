@@ -319,13 +319,13 @@
     "InterfaceRules": {
         "MaterialRules": [
             {
-                "Abs": 0.7,
+                "Abs": 1,
                 "MatFrom": 0,
                 "MatTo": 1,
                 "Model": "Simplistic",
-                "Scat": 0.1,
+                "Scat": 0,
                 "ScatMode": 1,
-                "Spec": 0.2,
+                "Spec": 0,
                 "SurfaceProperties": {
                     "KillPhotonsRefractedBackward": false,
                     "Model": "Polished",
