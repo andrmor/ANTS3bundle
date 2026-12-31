@@ -1,5 +1,5 @@
 {
-    "ConfigDescription": "Run optical simulation and compare the XY hit distributions at the monitors for photons paths with and without a crossed wire grid.\n\nIn the gemetry configurator ('Design' button) select Functional_Grid object and click \"Show\" in the bottom-left corner of the editor to visualize the wire pattern (note that each wire is represented by a single line)",
+    "ConfigDescription": "Run the optical simulation and compare the XY hit distributions with and without a crossed wire grid.\n\nIn the geometry configurator (Design), select Functional_Grid and click Show to visualize the wire axes.",
     "ConfigName": "WireGrid-functional model tester",
     "Geometry": {
         "GeoConsts": [
@@ -99,11 +99,11 @@
                 },
                 "X": 0,
                 "Y": 0,
-                "Z": 8,
+                "Z": 8.001,
                 "color": 2,
                 "fActive": true,
                 "fExpanded": true,
-                "strZ": "MonitorZ",
+                "strZ": "MonitorZ+0.001",
                 "style": 1,
                 "width": 1
             },
