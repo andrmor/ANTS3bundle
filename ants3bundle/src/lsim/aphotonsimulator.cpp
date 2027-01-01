@@ -12,6 +12,7 @@
 #include "alightsensorevent.h"
 #include "aphotontracer.h"
 #include "arandomhub.h"
+#include "ahistogram.h"
 #include "ajsontools.h"
 #include "adepositionfilehandler.h"
 #include "aphotonbombfilehandler.h"
@@ -32,6 +33,7 @@
 
 #include <iostream>
 #include <cmath>
+#include <limits>
 #include <algorithm>
 
 #include "TGeoManager.h"
@@ -56,6 +58,7 @@ APhotonSimulator::~APhotonSimulator()
     delete S2Gen;
     delete S1Gen;
     delete PhotonGenerator;
+    delete CustomHist;
 
     delete PhotFileHandler;
     delete DepoHandler;
@@ -137,7 +140,7 @@ void APhotonSimulator::start()
 
 void APhotonSimulator::setupCommonProperties()
 {
-    gRandom->SetSeed(SimSet.RunSet.Seed);  // !!!*** can be removed after random samplers use the same generator (see CustomHist->GetRandom())
+    gRandom->SetSeed(SimSet.RunSet.Seed);  // !!!*** remove when all samplers use ARandomHub (see APhotonGenerator::generateWave)
     RandomHub.setSeed(SimSet.RunSet.Seed);
 
     AMaterialHub::getInstance().updateRuntimeProperties();
@@ -277,7 +280,6 @@ void APhotonSimulator::reportProgress()
     std::cout.flush();
 }
 
-#include "TH1D.h"
 void APhotonSimulator::setupPhotonBombs()
 {
     if (SimSet.PrimaryScint)   S1Gen = new AS1Generator(*PhotonGenerator, *Tracer, *Event);
@@ -312,56 +314,53 @@ void APhotonSimulator::setupPhotonBombs()
         if (!err.isEmpty()) terminate("Flood: " + err);
     }
 
-    // custom distribution of photons per bomb
     if (SimSet.BombSet.PhotonsPerBomb.Mode == APhotonsPerBombSettings::Custom)
-    {
-        delete CustomHist; CustomHist = nullptr;
-
-        const std::vector<std::pair<int,double>> & dist = SimSet.BombSet.PhotonsPerBomb.CustomDist;
-        const size_t size = dist.size();
-        if (size == 0) terminate("Custom distribution of photons per bomb is empty!");
-        // !!!*** do other checks (positive, increasing order)
-
-        createCustomDist(dist);
-        CustomHist->GetIntegral();
-    }
-}
-
-double interpolateHere(double a, double b, double fraction)
-{
-    //out("    interpolation->", a, b, fraction);
-    if (fraction == 0.0) return a;
-    if (fraction == 1.0) return b;
-    return a + fraction * (b - a);
+        createCustomDist(SimSet.BombSet.PhotonsPerBomb.CustomDist);
 }
 
 void APhotonSimulator::createCustomDist(const std::vector<std::pair<int, double>> & dist)
 {
-    int From = dist.front().first;
-    int To   = dist.back().first;
-    size_t num = To - From + 1;
-    CustomHist = new TH1D("", "NumPhotDist", num, From, To+1);
+    if (dist.empty()) terminate("Custom distribution of photons per bomb is empty!");
 
-    int numPhot = From;
-    size_t positionInDist = 0;
-    while (numPhot <= To)
+    int previous = -1;
+    double maxWeight = 0;
+    for (const auto & [count, weight] : dist)
     {
-        while (dist[positionInDist].first < numPhot) positionInDist++; // can be just ++ as dist contains unique non-decreasing ints?
-
-        double val;
-        if (dist[positionInDist].first == numPhot) val = dist[positionInDist].second; // exact match
-        else
-        {
-            // need to interpolate
-
-            //const double interpolationFactor = (r - data[indexOriginal].first) / ( data[indexOriginal+1].first - data[indexOriginal].first );
-            const double interpolationFactor = (numPhot - dist[positionInDist-1].first) / (dist[positionInDist].first - dist[positionInDist-1].first);
-            //const double interpolatedValue   = interpolateHere(data[indexOriginal].second, data[indexOriginal+1].second, interpolationFactor);
-            val = interpolateHere(dist[positionInDist-1].second, dist[positionInDist].second, interpolationFactor);
-        }
-        CustomHist->Fill(numPhot, val);
-        numPhot++;
+        if (count < 0 || count <= previous)
+            terminate("Custom photons per bomb: counts must be nonnegative and strictly increasing");
+        if (!std::isfinite(weight) || weight < 0)
+            terminate("Custom photons per bomb: weights must be finite and nonnegative");
+        previous = count;
+        maxWeight = std::max(maxWeight, weight);
     }
+    if (maxWeight == 0) terminate("Custom photons per bomb: at least one weight must be positive");
+
+    FirstMultiplicity = dist.front().first;
+    const int span = dist.back().first - FirstMultiplicity;
+    // One bin per integer, plus underflow and overflow in AHistogram1D.
+    if (span > std::numeric_limits<int>::max() - 3)
+        terminate("Custom photons per bomb: multiplicity range is too wide for the histogram");
+
+    const int bins = span + 1;
+    delete CustomHist; CustomHist = nullptr;
+    CustomHist = new AHistogram1D(bins, 0, bins);
+    // Scale before interpolation so the cumulative weights stay finite.
+    CustomHist->fill(0, dist.front().second / maxWeight);
+    for (size_t i = 1; i < dist.size(); ++i)
+    {
+        const int start = dist[i-1].first - FirstMultiplicity;
+        const int width = dist[i].first - dist[i-1].first;
+        const double left  = dist[i-1].second / maxWeight;
+        const double right = dist[i].second   / maxWeight;
+        for (int j = 1; j < width; ++j)
+        {
+            const double weight = ((width - j) * left + j * right) / width;
+            CustomHist->fill(start + j, weight);
+        }
+        CustomHist->fill(start + width, right);
+    }
+    if (!CustomHist->initRandomGenerator())
+        terminate("Cannot initialize the custom distribution of photons per bomb");
 }
 
 void APhotonSimulator::simulatePhotonBombs()
@@ -506,7 +505,7 @@ int APhotonSimulator::getNumPhotonsThisBomb()
         num = std::round( RandomHub.gauss(PS.NormalMean, PS.NormalSigma) );
         break;
     case APhotonsPerBombSettings::Custom :
-        num = CustomHist->GetRandom();
+        num = FirstMultiplicity + CustomHist->getRandomBin();
         break;
     case APhotonsPerBombSettings::Poisson :
         num = RandomHub.poisson(PS.PoissonMean);

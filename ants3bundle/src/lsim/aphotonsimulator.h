@@ -21,7 +21,7 @@ class APhotonFileHandler;
 class APhotonGenerator;
 class AS1Generator;
 class AS2Generator;
-class TH1D;
+class AHistogram1D;
 
 class APhotonSimulator : public QObject
 {
@@ -72,7 +72,8 @@ protected:
     AS1Generator           * S1Gen           = nullptr;
     AS2Generator           * S2Gen           = nullptr;
 
-    TH1D * CustomHist = nullptr; // custom distribution of number of photons per bomb
+    AHistogram1D * CustomHist = nullptr;
+    int FirstMultiplicity = 0;
 
 private:
     void    loadConfig();
