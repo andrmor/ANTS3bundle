@@ -988,18 +988,14 @@ void APhotSimWin::on_pbNumDistLoad_clicked()
     QString fileName = guitools::dialogLoadFile(this, "Load distribution of photons per bomb", "Data files (*.dat *.txt);;All files (*.*)");
     if (fileName.isEmpty()) return;
 
-    QString err = ftools::loadPairs(fileName, SimSet.BombSet.PhotonsPerBomb.CustomDist);
-    if (!err.isEmpty())
+    std::vector<std::pair<int,double>> data;
+    QString error = ftools::loadPairs(fileName, data);
+    if (!error.isEmpty() || !APhotonsPerBombSettings::validateCustomDist(data, error))
     {
-        guitools::message(err, this);
+        guitools::message(error + "\nPrevious distribution unchanged.", this);
         return;
     }
-    if (SimSet.BombSet.PhotonsPerBomb.CustomDist.empty())
-    {
-        guitools::message("There should be at least one point!", this);
-        return;
-    }
-    // !!!*** assert positive values and increasing order
+    SimSet.BombSet.PhotonsPerBomb.CustomDist.swap(data);
     updatePhotBombGui();
 }
 void APhotSimWin::on_pbNumDistDelete_clicked()

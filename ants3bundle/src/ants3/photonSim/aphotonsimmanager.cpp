@@ -57,6 +57,17 @@ bool APhotonSimManager::simulate(int numLocalProc)
     SimSet.BombSet.updateGeoConstRelatedSimProperties(SimSet.SimType == EPhotSimType::PhotonBombs);
     if (AErrorHub::isError()) return false;
 
+    const APhotonsPerBombSettings & multiplicity = SimSet.BombSet.PhotonsPerBomb;
+    if (SimSet.SimType == EPhotSimType::PhotonBombs && multiplicity.Mode == APhotonsPerBombSettings::Custom)
+    {
+        QString error;
+        if (!APhotonsPerBombSettings::validateCustomDist(multiplicity.CustomDist, error))
+        {
+            AErrorHub::addQError(error);
+            return false;
+        }
+    }
+
     QString sensorError = ASensorHub::getConstInstance().checkModelReferences();
     if (sensorError.isEmpty()) sensorError = ASensorHub::getConstInstance().checkCustomAssignmentSize();
     if (!sensorError.isEmpty())

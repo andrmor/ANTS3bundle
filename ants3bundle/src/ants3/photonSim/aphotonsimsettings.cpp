@@ -243,7 +243,7 @@ void APhotonsPerBombSettings::writeToJson(QJsonObject & json) const
     json["CustomDist"] = ar;
 }
 
-QString APhotonsPerBombSettings::readFromJson(const QJsonObject & json)
+QString APhotonsPerBombSettings::readFromJson(const QJsonObject & json, bool bombsActive)
 {
     clearSettings();
 
@@ -264,18 +264,92 @@ QString APhotonsPerBombSettings::readFromJson(const QJsonObject & json)
     jstools::parseJson(json, "NormalSigma", NormalSigma);
     jstools::parseJson(json, "PoissonMean", PoissonMean);
 
-    QJsonArray ar;
-    jstools::parseJson(json, "CustomDist", ar);
-    CustomDist.reserve(ar.size());
-    for (int i = 0; i < ar.size(); i++)
+    const bool active = bombsActive && Mode == Custom;
+    const QJsonValue data = json.value("CustomDist");
+    QString error;
+    if (!data.isUndefined() && !data.isArray()) error = "expected an array of count and weight pairs";
+
+    const QJsonArray rows = data.toArray();
+    CustomDist.reserve(rows.size());
+    for (int i = 0; i < rows.size(); ++i)
     {
-        QJsonArray el = ar[i].toArray();
-        int x = el[0].toInt();
-        double y = el[1].toDouble();
-        CustomDist.push_back({x, y});
+        const QJsonArray row = rows[i].toArray();
+        if (row.size() != 2 || !row[0].isDouble() || !row[1].isDouble())
+        {
+            error = QString("row %1 must contain two numbers").arg(i+1);
+            break;
+        }
+        const double count = row[0].toDouble();
+        const double weight = row[1].toDouble();
+        if (!std::isfinite(count) || count != std::floor(count) ||
+            count < std::numeric_limits<int>::min() || count > std::numeric_limits<int>::max())
+        {
+            error = QString("row %1 has an invalid integer photon count").arg(i+1);
+            break;
+        }
+        if (!std::isfinite(weight))
+        {
+            error = QString("row %1 has a non-finite weight").arg(i+1);
+            break;
+        }
+        CustomDist.emplace_back(static_cast<int>(count), weight);
     }
 
+    if (!error.isEmpty())
+    {
+        CustomDist.clear();
+        if (active) return "CustomDist: " + error;
+        AErrorHub::addQWarning("PhotonsPerBomb->CustomDist: " + error + ". Inactive distribution cleared.");
+    }
+    else if (CustomDist.empty())
+    {
+        if (active) AErrorHub::addQWarning("PhotonsPerBomb->CustomDist is empty. Load a distribution before simulation.");
+    }
+    else if (!validateCustomDist(CustomDist, error))
+    {
+        if (active) return error;
+        AErrorHub::addQWarning("PhotonsPerBomb: " + error + ". Inactive distribution retained.");
+    }
     return "";
+}
+
+bool APhotonsPerBombSettings::validateCustomDist(const std::vector<std::pair<int,double>> & dist, QString & error)
+{
+    error.clear();
+    if (dist.empty())
+    {
+        error = "Custom distribution of photons per bomb is empty!";
+        return false;
+    }
+
+    bool positive = false;
+    for (size_t i = 0; i < dist.size(); ++i)
+    {
+        const auto & [count, weight] = dist[i];
+        if (count < 0 || (i > 0 && count <= dist[i-1].first))
+        {
+            error = QString("CustomDist row %1 (count %2): counts must be nonnegative and strictly increasing").arg(i+1).arg(count);
+            return false;
+        }
+        if (!std::isfinite(weight) || weight < 0)
+        {
+            error = QString("CustomDist row %1: weights must be finite and nonnegative").arg(i+1);
+            return false;
+        }
+        if (weight > 0) positive = true;
+    }
+    if (!positive)
+    {
+        error = "CustomDist: at least one weight must be positive";
+        return false;
+    }
+    // One bin per integer, plus underflow and overflow in AHistogram1D.
+    if (dist.back().first - dist.front().first > std::numeric_limits<int>::max() - 3)
+    {
+        error = "CustomDist: multiplicity range is too wide for the histogram";
+        return false;
+    }
+    return true;
 }
 
 // ---
@@ -1050,8 +1124,22 @@ QString APhotonBombsSettings::readFromJson(const QJsonObject & json, bool active
         return "";
     };
 
-    QString err = readMode("PhotonsPerBomb", PhotonsPerBomb, active);
-    if (!err.isEmpty()) return err;
+    // Multiplicity is shared by all generation modes. Its own mode also
+    // controls whether a stored custom distribution is active.
+    const QJsonValue multiplicity = json.value("PhotonsPerBomb");
+    QString err;
+    if (active || !multiplicity.isUndefined())
+    {
+        if (!multiplicity.isObject()) err = "expected an object";
+        else err = PhotonsPerBomb.readFromJson(multiplicity.toObject(), active);
+        if (!err.isEmpty())
+        {
+            err = "PhotonBombs->PhotonsPerBomb: " + err;
+            if (active) return err;
+            PhotonsPerBomb.clearSettings();
+            AErrorHub::addQWarning(err + ". Settings are inactive; section reset to defaults.");
+        }
+    }
     err = readMode("Single", SingleSettings, active && GenerationMode == EBombGen::Single);
     if (!err.isEmpty()) return err;
     err = readMode("Grid", GridSettings, active && GenerationMode == EBombGen::Grid);

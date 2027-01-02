@@ -33,7 +33,6 @@
 
 #include <iostream>
 #include <cmath>
-#include <limits>
 #include <algorithm>
 
 #include "TGeoManager.h"
@@ -320,27 +319,14 @@ void APhotonSimulator::setupPhotonBombs()
 
 void APhotonSimulator::createCustomDist(const std::vector<std::pair<int, double>> & dist)
 {
-    if (dist.empty()) terminate("Custom distribution of photons per bomb is empty!");
+    QString error;
+    if (!APhotonsPerBombSettings::validateCustomDist(dist, error)) terminate(error);
 
-    int previous = -1;
     double maxWeight = 0;
-    for (const auto & [count, weight] : dist)
-    {
-        if (count < 0 || count <= previous)
-            terminate("Custom photons per bomb: counts must be nonnegative and strictly increasing");
-        if (!std::isfinite(weight) || weight < 0)
-            terminate("Custom photons per bomb: weights must be finite and nonnegative");
-        previous = count;
-        maxWeight = std::max(maxWeight, weight);
-    }
-    if (maxWeight == 0) terminate("Custom photons per bomb: at least one weight must be positive");
+    for (const auto & point : dist) maxWeight = std::max(maxWeight, point.second);
 
     FirstMultiplicity = dist.front().first;
     const int span = dist.back().first - FirstMultiplicity;
-    // One bin per integer, plus underflow and overflow in AHistogram1D.
-    if (span > std::numeric_limits<int>::max() - 3)
-        terminate("Custom photons per bomb: multiplicity range is too wide for the histogram");
-
     const int bins = span + 1;
     delete CustomHist; CustomHist = nullptr;
     CustomHist = new AHistogram1D(bins, 0, bins);

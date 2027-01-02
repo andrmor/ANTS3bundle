@@ -90,7 +90,9 @@ public:
 
     void    clearSettings();
     void    writeToJson(QJsonObject & json) const;
-    QString readFromJson(const QJsonObject & json);
+    QString readFromJson(const QJsonObject & json, bool bombsActive = true);
+
+    static bool validateCustomDist(const std::vector<std::pair<int,double>> & dist, QString & error);
 };
 
 class ASingleSettings
