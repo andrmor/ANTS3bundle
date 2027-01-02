@@ -566,9 +566,6 @@ void AScriptWindow::on_pbRunScript_clicked()
         }
     }
 
-    //emit requestUpdateConfig();
-    AConfig::getInstance().updateJSONfromConfig();
-
     const QString Script = getTab()->TextEdit->document()->toPlainText();
 
     pteOut->clear();
@@ -641,9 +638,15 @@ void AScriptWindow::on_pbRunScript_clicked()
     ui->prbProgress->setVisible(false);
     ScriptManager->collectGarbage();
 
-    updateJsonTree();
+    if (ScriptManager->ConfigRecovery == AConfig::ERecovery::Failed)
+    {
+        trwJson->clear();
+        return;
+    }
 
-    emit requestUpdateGui();
+    updateJsonTree();
+    if (ScriptManager->ConfigRecovery == AConfig::ERecovery::NotNeeded)
+        emit requestUpdateGui();
 }
 
 /*

@@ -2,6 +2,7 @@
 #define AVIRTUALSCRIPTMANAGER_H
 
 #include "escriptlanguage.h"
+#include "aconfig.h"
 
 #include <QObject>
 #include <QString>
@@ -37,7 +38,7 @@ public:
     static void addQVariantToString(const QVariant & var, QString & string, EScriptLanguage lang, bool bAddQuotation = false);
 
     void        doBeforeScriptEval();
-    void        doAfterScriptEval();
+    void        doAfterScriptEval(EScriptLanguage lang);
 
     QString     checkModuleOverrideAttempt(const QString & script, bool isPython);
 
@@ -47,6 +48,7 @@ public:
     int              MiniNumVariables  = 0;
     double           MiniBestResult    = 1e30;
 
+    AConfig::ERecovery ConfigRecovery = AConfig::ERecovery::NotNeeded;
     bool bFinished = true;
     bool bAborted  = false;
 };

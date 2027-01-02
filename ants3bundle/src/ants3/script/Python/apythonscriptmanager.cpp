@@ -93,8 +93,7 @@ void APythonScriptManager::checkSignals()
 
 void APythonScriptManager::evalFinished(bool flag)
 {
-    bFinished = true;
-    doAfterScriptEval();
+    doAfterScriptEval(EScriptLanguage::Python);
     emit finished(flag);
 }
 

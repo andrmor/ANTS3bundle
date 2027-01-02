@@ -158,14 +158,30 @@ void AVirtualScriptManager::doBeforeScriptEval()
     bAborted = false;
     bFinished = false;
 
+    ConfigRecovery = AConfig::ERecovery::NotNeeded;
+    AConfig::getInstance().onScriptStart();
     AScriptHub::getInstance().doBeforeScriptEval();
 }
 
-void AVirtualScriptManager::doAfterScriptEval()
+void AVirtualScriptManager::doAfterScriptEval(EScriptLanguage lang)
 {
-    // if uncommented, after script finished the json is updated even if config.upateConfig() was NOT called.
-    // that will make it less intuitive to understand that without updateConfig the settings are not updateded during the execution seeing the correct result after the script eval ended
-    //AScriptHub::getInstance().enableJsonAccess(); // hubs --> Json (if changes registered!)
+    AConfig & config = AConfig::getInstance();
+    QString report;
+    bool createBaseline;
+    ConfigRecovery = config.onScriptFinished(report, createBaseline);
+    if (ConfigRecovery != AConfig::ERecovery::NotNeeded)
+    {
+        AScriptHub & hub = AScriptHub::getInstance();
+        if (ConfigRecovery != AConfig::ERecovery::Failed)
+        {
+            hub.markConfigSynchronized();
+            // Apply recovered settings before createUndo() or the script window reads widgets.
+            emit hub.requestUpdateGui();
+            if (createBaseline) config.createUndo();
+        }
+        hub.outputText(report, lang);
+    }
+    bFinished = true;
 }
 
 #include "ascriptinterface.h"

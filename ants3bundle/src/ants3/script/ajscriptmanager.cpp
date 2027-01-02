@@ -57,8 +57,7 @@ void AJScriptManager::start()
 
 void AJScriptManager::evalFinished(bool flag)
 {
-    bFinished = true;
-    doAfterScriptEval();
+    doAfterScriptEval(EScriptLanguage::JavaScript);
     emit finished(flag);
 }
 

@@ -1302,6 +1302,12 @@ QString AGeometryHub::readFromJson(const QJsonObject & json)
     QJsonArray arrTree;
     jstools::parseJson(js, "WorldTree", arrTree);
     QString Error = World->readAllFromJarr(World, arrTree);
+    if (!World->isWorld())
+    {
+        // Both populateGeoManager() and the next clearWorld() assume a World type.
+        restoreWorldAttributes();
+        if (Error.isEmpty()) return "The first object in WorldTree must be World";
+    }
     if (!Error.isEmpty()) return Error;
 
     //if config contained Prototypes, there are two protoypes objects in the geometry now!

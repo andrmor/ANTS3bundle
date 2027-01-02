@@ -68,11 +68,13 @@ QString AConfig::load(const QString & fileName, bool bUpdateGui)
     bool ok = jstools::loadJsonFromFile(json, fileName);
     if (!ok) return "Cannot open config file: " + fileName;
 
-    clearUndo();
+    const QString err = readFromJson(json, bUpdateGui);
+    if (!err.isEmpty()) return err;
 
-    QString res = readFromJson(json, bUpdateGui);
+    clearUndo();
     createUndo();
-    return res;
+    if (!bUpdateGui && !ScriptStart.isEmpty()) ScriptLoadedFile = true;
+    return "";
 }
 
 QString AConfig::save(const QString & fileName)
@@ -105,29 +107,109 @@ void AConfig::writeToJson(QJsonObject & json, bool addRuntimeExport) const
 #endif
 }
 
+void AConfig::onScriptStart()
+{
+    updateJSONfromConfig();
+    ScriptStart = JSON;
+    ScriptRestorePending = false;
+    ScriptLoadedFile = false;
+}
+
+AConfig::ERecovery AConfig::onScriptFinished(QString & report, bool & createBaseline)
+{
+    createBaseline = false;
+    ERecovery result = ERecovery::NotNeeded;
+    if (ScriptRestorePending)
+    {
+        ScriptRestorePending = false;
+        result = restoreConfiguration(ScriptStart, report);
+        if (result == ERecovery::Restored && ScriptLoadedFile)
+        {
+            // load() already cleared history. Do not retain the interim detector.
+            clearUndo();
+            report += "\nAn earlier file load cleared geometry undo history.";
+        }
+        createBaseline = (result == ERecovery::Reset || (result == ERecovery::Restored && ScriptLoadedFile));
+        report += "\nScript output files and simulation results are not rolled back.";
+    }
+    ScriptStart = QJsonObject();
+    return result;
+}
+
 QString AConfig::readFromJson(const QJsonObject & json, bool updateGui)
 {
-    QString err = tryReadFromJson(json);
-    if (err.isEmpty())
+    if (!updateGui && !ScriptStart.isEmpty())
     {
-        JSON = json;
-        replaceEmptyInputOutputDirsWithTemporary();
-        if (updateGui)
-        {
-            // Take a copy before GUI refreshes can start another diagnostic operation.
-            const QString warnings = AErrorHub::getQWarning();
-            emit configLoaded();
-            if (!warnings.isEmpty()) emit configLoadWarnings(warnings);
-        }
-        return "";
-    }
-    else
-    {
-        //readFromJson(JSON, updateGui);
-        readFromJson(JSON, false);
-        if (updateGui) emit configLoaded();
+        // The script interface aborts on error. Restore only after the worker stops.
+        const QString err = applyConfiguration(json);
+        if (!err.isEmpty()) ScriptRestorePending = true;
         return err;
     }
+
+    // The candidate can be JSON itself. Save the live configuration separately.
+    const QJsonObject candidate = json;
+    if (updateGui) emit requestSaveGuiSettings();
+    QJsonObject previous = JSON;
+    writeToJson(previous, false);
+
+    const QString err = applyConfiguration(candidate);
+    if (!err.isEmpty())
+    {
+        QString report;
+        const ERecovery result = restoreConfiguration(previous, report);
+        if (updateGui && result != ERecovery::Failed)
+        {
+            emit configLoaded();
+            if (result == ERecovery::Reset) createUndo();
+        }
+        return err + "\n" + report;
+    }
+
+    if (updateGui)
+    {
+        // Take a copy before GUI refreshes can start another diagnostic operation.
+        const QString warnings = AErrorHub::getQWarning();
+        emit configLoaded();
+        if (!warnings.isEmpty()) emit configLoadWarnings(warnings);
+    }
+    return "";
+}
+
+QString AConfig::applyConfiguration(const QJsonObject & json)
+{
+    const QString err = tryReadFromJson(json);
+    if (!err.isEmpty()) return err;
+
+    JSON = json;
+    replaceEmptyInputOutputDirsWithTemporary();
+    return "";
+}
+
+AConfig::ERecovery AConfig::restoreConfiguration(const QJsonObject & previous, QString & report)
+{
+    // One attempt only. Never retry through readFromJson().
+    const QString err = applyConfiguration(previous);
+    if (err.isEmpty())
+    {
+        report = ScriptStart.isEmpty() ? "Restored the previous configuration."
+                                       : "Restored the configuration from before the script started.";
+        const QString warnings = AErrorHub::getQWarning();
+        if (!warnings.isEmpty()) report += "\nRestoration warnings:\n" + warnings;
+        return ERecovery::Restored;
+    }
+
+    // New keeps unrelated GUI preferences. Do not take them from the rejected JSON.
+    JSON = previous;
+    report = "Could not restore the previous configuration:\n" + err;
+    const QString resetError = resetConfigToEmptyState();
+    if (!resetError.isEmpty())
+    {
+        report += "\nNew configuration also failed:\n" + resetError;
+        return ERecovery::Failed;
+    }
+
+    report += "\nStarted a new empty configuration. Undo history cleared.";
+    return ERecovery::Reset;
 }
 
 QString AConfig::resetConfigToEmptyState()
@@ -248,7 +330,7 @@ QString AConfig::tryReadFromJson(const QJsonObject & json)
 #ifdef USE_MERCURY
     {
         Error = ALightResponseHub::getInstance().readFromJson(json);
-        if (!Error.isEmpty()) return AErrorHub::getQError();
+        if (!Error.isEmpty()) return Error;
     }
 #endif
 

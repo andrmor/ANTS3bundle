@@ -62,6 +62,11 @@ public:
 
     QString resetConfigToEmptyState();
 
+    enum class ERecovery {NotNeeded, Restored, Reset, Failed};
+    void    onScriptStart();
+    ERecovery onScriptFinished(QString & report, bool & createBaseline);
+    bool    isScriptRestorePending() const { return ScriptRestorePending; }
+
     // undo / redo
     void createUndo();
     bool isUndoAvailable() const;
@@ -75,6 +80,12 @@ public:
     void clearTemporaryInputOutputDirs();
 
 private:
+    QJsonObject ScriptStart;
+    bool ScriptRestorePending = false;
+    bool ScriptLoadedFile = false;
+
+    ERecovery restoreConfiguration(const QJsonObject & previous, QString & report);
+    QString applyConfiguration(const QJsonObject & json);
     QString tryReadFromJson(const QJsonObject & json); // resets error hub on call
 
 signals:

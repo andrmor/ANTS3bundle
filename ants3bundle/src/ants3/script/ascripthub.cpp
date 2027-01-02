@@ -20,6 +20,7 @@
 #include "ahist_si.h"
 #include "afarm_si.h"
 #include "aconfig_si.h"
+#include "aconfig.h"
 #include "aphotonsim_si.h"
 #include "atrackrec_si.h"
 #include "apartanalysis_si.h"
@@ -87,7 +88,13 @@ void AScriptHub::abort(const QString & message, EScriptLanguage lang)
 
     const QString plainText = "Aborted: " + message;
     const QString htmlText = "<span style='color:red;'>" + plainText.toHtmlEscaped() + "</span>";
-    //qDebug() << plainText;
+    // Queue the original error before the worker reports completion and recovery starts.
+    if (AConfig::getConstInstance().isScriptRestorePending())
+    {
+        if (guiMode) hub.outputHtml(htmlText, lang);
+        else         hub.outputText(plainText, lang);
+        return;
+    }
 
     QTimer::singleShot(2, [plainText, htmlText, guiMode, lang]()
                        {
@@ -305,7 +312,6 @@ bool AScriptHub::abortIfJsonNotApplied(EScriptLanguage lang)
     return true;
 }
 
-#include "aconfig.h"
 void AScriptHub::syncJsonFromHubs()
 {
     if (ConfigSyncState != EConfigSyncState::HubsModified)
