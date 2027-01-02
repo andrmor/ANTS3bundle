@@ -1,4 +1,5 @@
 #include "apythoninterface.h"
+#include "aconfig.h"
 
 #include <algorithm>
 #include <array>
@@ -542,6 +543,13 @@ PyObject * dispatch(QObject * obj, const QMetaMethod & method, const AMethodArg 
 
 static PyObject * baseFunction(PyObject * caller, PyObject * args)
 {
+    // Python can catch KeyboardInterrupt while the configuration is only partially applied.
+    if (AConfig::getConstInstance().isScriptRestorePending())
+    {
+        PyErr_SetString(PyExc_RuntimeError, "Configuration restoration is pending");
+        return nullptr;
+    }
+
     const int module = PyLong_AsLong(PyTuple_GetItem(caller, 0));
     QObject * obj = ModData[module]->Object;
     QMetaMethod method;
