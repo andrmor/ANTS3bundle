@@ -56,6 +56,24 @@ AGeometryHub::~AGeometryHub()
     delete GeoManager; // should be deleted by aboutToQuit()!
 }
 
+void AGeometryHub::resetWorld()
+{
+    // Keep the World and Prototypes pointers held by the GUI.
+    restoreWorldAttributes();
+    delete World->Shape; World->Shape = new AGeoBox();
+    delete World->Role;  World->Role = nullptr;
+    World->fActive = true;
+    World->fLocked = false;
+    World->color = World->style = World->width = 1;
+    for (int i = 0; i < 3; i++)
+    {
+        World->Position[i] = World->Orientation[i] = 0;
+        World->PositionStr[i].clear();
+        World->OrientationStr[i].clear();
+    }
+    clearWorld();
+}
+
 void AGeometryHub::clearWorld()
 {
     //delete all but World and Prototypes.

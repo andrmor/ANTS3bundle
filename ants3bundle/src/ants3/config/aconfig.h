@@ -60,6 +60,8 @@ public:
     void    writeToJson(QJsonObject & json, bool addRuntimeExport) const;
     QString readFromJson(const QJsonObject & json, bool updateGui);
 
+    QString resetConfigToEmptyState();
+
     // undo / redo
     void createUndo();
     bool isUndoAvailable() const;

@@ -23,14 +23,6 @@
 #include "escriptlanguage.h"
 #include "ageowin_si.h"
 #include "aguifromscrwin.h"
-#include "amaterialhub.h"
-#include "asensorhub.h"
-#include "ainterfacerulehub.h"
-#include "aparticlesimhub.h"
-#include "aphotonsimhub.h"
-#include "ageoconsts.h"
-#include "aparticleanalyzerhub.h"
-#include "aphotonfunctionalhub.h"
 
 #ifdef USE_MERCURY
 #include "alrfmouseexplorer.h"
@@ -746,35 +738,17 @@ void AMainWindow::on_pbNew_clicked()
     bool ok = guitools::confirm("Start a new configuration?\nUnsaved changes will be lost", this);
     if (!ok) return;
 
-    AMaterialHub::getInstance().clear();
+    onRequestSaveGuiSettings();
+    const QString err = Config.resetConfigToEmptyState();
+    if (!err.isEmpty())
+    {
+        guitools::message(err, this);
+        return;
+    }
 
-    ASensorHub::getInstance().clear();
-
-    AInterfaceRuleHub::getInstance().clearRules();
-
-    AParticleSimHub::getInstance().clear();
-    PartSimWin->onNewConfigStartedInGui();
-
-    APhotonSimHub::getInstance().clear();
-    PhotSimWin->onNewConfigStartedInGui();
-
-    AParticleAnalyzerHub::getInstance().clear();
-
-    APhotonFunctionalHub::getInstance().clearAllRecords();
-
-    AGeoConsts::getInstance().clearConstants();
-    AGeometryHub::getInstance().clearWorld();
-    onRebuildGeometryRequested();
-
-    Config.ConfigName = "";
-    Config.ConfigDescription = "";
-    Config.replaceEmptyInputOutputDirsWithTemporary();
-    Config.updateJSONfromConfig();
-
-    Config.clearUndo();
-    Config.createUndo();
-
+    GeoWin->clearGeoMarkers();
     updateAllGuiFromConfig();
+    Config.createUndo();
 }
 
 void AMainWindow::on_actionQuickLoad_slot_1_hovered()

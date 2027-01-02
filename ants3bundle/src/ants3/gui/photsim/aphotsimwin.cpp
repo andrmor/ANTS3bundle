@@ -227,14 +227,6 @@ void APhotSimWin::readFromJson(const QJsonObject & json)
     }
 }
 
-void APhotSimWin::onNewConfigStartedInGui()
-{
-    FloodTesterSettings = QJsonObject();
-    if (FloodTester) FloodTester->readFromJson(FloodTesterSettings);
-    ui->cbRandomSeed->setChecked(true);
-    ui->sbSeed->setValue(1000);
-}
-
 void APhotSimWin::updateGui()
 {
     int index;

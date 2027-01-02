@@ -1084,12 +1084,6 @@ void AParticleSimWin::onMaterialsChanged()
     updateMatComboBox(ui->cobPTHistVolMat, mats);
 }
 
-void AParticleSimWin::onNewConfigStartedInGui()
-{
-    ui->cbRandomSeed->setChecked(true);
-    ui->sbSeed->setValue(1000);
-}
-
 void AParticleSimWin::on_pbShowTracks_clicked()
 {
     AGeometryHub::getInstance().GeoManager->ClearTracks();

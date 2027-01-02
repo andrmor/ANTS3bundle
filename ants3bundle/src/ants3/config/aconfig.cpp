@@ -130,6 +130,48 @@ QString AConfig::readFromJson(const QJsonObject & json, bool updateGui)
     }
 }
 
+QString AConfig::resetConfigToEmptyState()
+{
+    AErrorHub::clear();
+    QJsonObject gui = JSON.value("gui").toObject();
+    clearUndo();
+    JSON = QJsonObject();
+    ConfigName.clear();
+    ConfigDescription.clear();
+
+    AMaterialHub::getInstance().clear();
+    ASensorHub::getInstance().clear();
+    AInterfaceRuleHub::getInstance().clearRules();
+    AParticleSimHub::getInstance().clear();
+    APhotonSimHub::getInstance().clear();
+    AParticleAnalyzerHub::getInstance().clear();
+    APhotonFunctionalHub::getInstance().clearAllRecords();
+    AGeoConsts::getInstance().clearConstants();
+    AGeometryHub::getInstance().resetWorld();
+    AGeometryHub::getInstance().populateGeoManager();
+    if (AErrorHub::isError()) return AErrorHub::getQError();
+
+    replaceEmptyInputOutputDirsWithTemporary();
+    updateJSONfromConfig(false);
+
+    // Keep unrelated window preferences. The normal GUI refresh applies these defaults.
+    QJsonObject seed;
+        seed["Random"] = true;
+        seed["FixedSeed"] = 1000;
+
+    QJsonObject particle = gui.value("ParticleSimWindow").toObject();
+        particle["Seed"] = seed;
+    gui["ParticleSimWindow"] = particle;
+
+    QJsonObject photon = gui.value("PhotonSimWindow").toObject();
+        photon["Seed"] = seed;
+        photon["FloodTester"] = QJsonObject();
+    gui["PhotonSimWindow"] = photon;
+
+    JSON["gui"] = gui;
+    return "";
+}
+
 void AConfig::replaceEmptyInputOutputDirsWithTemporary()
 {
     QString & photonSimOutputDir = APhotonSimHub::getInstance().Settings.RunSet.OutputDirectory;
