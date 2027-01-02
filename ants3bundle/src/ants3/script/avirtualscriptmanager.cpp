@@ -181,7 +181,6 @@ void AVirtualScriptManager::doAfterScriptEval(EScriptLanguage lang)
         }
         hub.outputText(report, lang);
     }
-    bFinished = true;
 }
 
 #include "ascriptinterface.h"
