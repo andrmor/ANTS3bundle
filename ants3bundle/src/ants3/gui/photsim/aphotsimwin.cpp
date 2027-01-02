@@ -39,6 +39,7 @@
 #include <QVBoxLayout>
 #include <QTabWidget>
 #include <QStackedWidget>
+#include <QSignalBlocker>
 
 #include "TObject.h"
 #include "TH1D.h"
@@ -1016,7 +1017,7 @@ void APhotSimWin::on_pbLoadAndShowTracks_clicked()
     loadAndShowTracks(false);
 }
 
-void APhotSimWin::loadAndShowTracks(bool suppressMessage, int selectedEvent)
+void APhotSimWin::loadAndShowTracks(bool suppressMessage, int selectedEvent, bool activateGeometry)
 {
     QString FileName = ui->leTracksFile->text();
     if (!FileName.contains('/')) FileName = ui->leResultsWorkingDir->text() + '/' + FileName;
@@ -1030,7 +1031,7 @@ void APhotSimWin::loadAndShowTracks(bool suppressMessage, int selectedEvent)
 
     TGeoManager * GeoManager = AGeometryHub::getInstance().GeoManager;
     GeoManager->ClearTracks();
-    emit requestShowGeometry(); // can clear tracks now
+    emit requestShowGeometry(activateGeometry);
 
     bool bSkipNextEvent = false;
 
@@ -1855,18 +1856,17 @@ void APhotSimWin::on_tbwResults_currentChanged(int index)
 
 void APhotSimWin::on_pbShowEvent_clicked()
 {
-    setGuiEnabled(false);
-    doShowEvent();
-    setGuiEnabled(true);
+    doShowEvent(true);
 }
 
-void APhotSimWin::doShowEvent()
+void APhotSimWin::doShowEvent(bool activateGeometry)
 {
+    const QSignalBlocker blocker(ui->sbEvent);
     switch (ui->tbwResults->currentIndex())
     {
-    case 2 : showSensorSignals(true);   break;
-    case 3 : showBombSingleEvent(true); break;
-    case 4 : showTracksSingleEvent();   break;
+    case 2 : showSensorSignals(true);                     break;
+    case 3 : showBombSingleEvent(true, activateGeometry); break;
+    case 4 : showTracksSingleEvent(activateGeometry);     break;
     default :;
     }
 }
@@ -2004,12 +2004,12 @@ void APhotSimWin::showSensorSignalTable(const std::vector<float> & signalArray, 
 
 // ------
 
-void APhotSimWin::showBombSingleEvent(bool suppressMessages)
+void APhotSimWin::showBombSingleEvent(bool suppressMessages, bool activateGeometry)
 {
     TGeoManager * GeoManager = AGeometryHub::getInstance().GeoManager;
     GeoManager->ClearTracks();
     emit requestClearGeoMarkers(0);
-    emit requestShowGeometry(true, true, true);
+    emit requestShowGeometry(activateGeometry, true, true);
 
     QString err = updateBombHandler();
     if (!err.isEmpty())
@@ -2048,12 +2048,12 @@ void APhotSimWin::showBombSingleEvent(bool suppressMessages)
     emit requestShowGeoMarkers();
 }
 
-void APhotSimWin::showTracksSingleEvent()
+void APhotSimWin::showTracksSingleEvent(bool activateGeometry)
 {
     emit requestClearGeoMarkers(0);
 
     int iShowEvent = ui->sbEvent->value();
-    loadAndShowTracks(false, iShowEvent);
+    loadAndShowTracks(false, iShowEvent, activateGeometry);
 }
 
 QString APhotSimWin::updateBombHandler()
@@ -2076,26 +2076,19 @@ QString APhotSimWin::updateBombHandler()
     return "";
 }
 
-void APhotSimWin::setGuiEnabled(bool flag)
-{
-    qApp->processEvents();
-    setEnabled(flag);
-    qApp->processEvents();
-}
-
 void APhotSimWin::on_pbEventNumberLess_clicked()
 {
     int iEvent = ui->sbEvent->value();
     if (iEvent == 0) return;
 
     ui->sbEvent->setValue(iEvent - 1);
-    on_pbShowEvent_clicked();
+    doShowEvent(false);
 }
 
 void APhotSimWin::on_pbEventNumberMore_clicked()
 {
     ui->sbEvent->setValue(ui->sbEvent->value() + 1);
-    on_pbShowEvent_clicked();
+    doShowEvent(false);
 }
 
 void APhotSimWin::on_pbChooseSensorSigFile_clicked()
@@ -2158,10 +2151,7 @@ else
 
 void APhotSimWin::on_sbEvent_editingFinished()
 {
-    ui->sbEvent->blockSignals(true);
-    on_pbShowEvent_clicked();
-    ui->sbEvent->blockSignals(false);
-    //ui->sbEvent->setFocus();
+    doShowEvent(false);
 }
 
 void APhotSimWin::on_pbSelectLogFile_clicked()

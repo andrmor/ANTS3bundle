@@ -1464,6 +1464,11 @@ bool AParticleSimWin::isTrackingDataFileExists()
 
 void AParticleSimWin::on_pbEventView_clicked()
 {
+    doShowEvent(true);
+}
+
+void AParticleSimWin::doShowEvent(bool activateGeometry)
+{
     if (!isTrackingDataFileExists()) return;
 
     EV_showTree();
@@ -1474,7 +1479,7 @@ void AParticleSimWin::on_pbEventView_clicked()
         if (!fileName.contains('/')) fileName = ui->leWorkingDirectory->text() + '/' + fileName;
 
         AGeometryHub::getInstance().GeoManager->ClearTracks();
-        emit requestShowGeometry(true, true, true);
+        emit requestShowGeometry(activateGeometry, true, true);
 
         ATrackingDataExplorer explorer;
         explorer.buildTracksForEventRecord(CurrentEventRecord, ui->cbEVsupressSec->isChecked());
@@ -2281,7 +2286,7 @@ void AParticleSimWin::on_pbShowMonitorTimeOverall_clicked()
 
 void AParticleSimWin::on_sbShowEvent_editingFinished()
 {
-    on_pbEventView_clicked();
+    doShowEvent(false);
 }
 
 #include "atrackdrawdialog.h"
@@ -2375,7 +2380,7 @@ void AParticleSimWin::on_pbPreviousEvent_clicked()
     else if (ev >= 0)
     {
         ui->sbShowEvent->setValue(ev);
-        on_pbEventView_clicked();
+        doShowEvent(false);
     }
 }
 
@@ -2392,7 +2397,7 @@ void AParticleSimWin::on_pbNextEvent_clicked()
     else if (ev >= 0)
     {
         ui->sbShowEvent->setValue(ev);
-        on_pbEventView_clicked();
+        doShowEvent(false);
     }
 }
 

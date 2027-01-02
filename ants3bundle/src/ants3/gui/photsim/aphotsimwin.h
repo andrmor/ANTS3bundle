@@ -252,10 +252,7 @@ private:
 
     void disableInterface(bool flag);
 
-    void setGuiEnabled(bool flag); // make it public to use in global disable/enable?
-
-    void doShowEvent();
-
+    void doShowEvent(bool activateGeometry);
     void showSensorSignals(bool suppressMessage);
     void showSensorSignalDraw(const std::vector<float> & signalArray, const std::vector<int> & enabledSensors);
     void showSensorSignalTable(const std::vector<float> & signalArray, const std::vector<int> & enabledSensors);
@@ -263,13 +260,13 @@ private:
     void reshapeSensorSignalTable();
     void loadAllSensorSignals();
 
-    void showBombSingleEvent(bool suppressMessages);
+    void showBombSingleEvent(bool suppressMessages, bool activateGeometry);
     QString updateBombHandler();
 
     void loadStatistics(bool suppressMessage);
     void loadMonitorsData(bool suppressMessage);
-    void loadAndShowTracks(bool suppressMessage, int selectedEvent = -1);
-    void showTracksSingleEvent();
+    void loadAndShowTracks(bool suppressMessage, int selectedEvent = -1, bool activateGeometry = true);
+    void showTracksSingleEvent(bool activateGeometry);
 
     QString initPhotonLogHandler(); // returns error if any
     void showLogRecord();

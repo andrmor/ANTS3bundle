@@ -194,9 +194,8 @@ void AGeometryWindow::prepareGeoManager(bool ColorUpdateAllowed)
 void AGeometryWindow::on_pbShowGeometry_clicked()
 {
     //qDebug() << "Redraw triggered!";
-    ShowAndFocus();
     if (!UseJSRoot) fRecallWindow = false;
-    ShowGeometry(true, false); //not doing "same" option!
+    ShowGeometry(false, false); //not doing "same" option!
 }
 
 void AGeometryWindow::ShowGeometry(bool activateWindow, bool same, bool colorUpdateAllowed)
@@ -440,6 +439,7 @@ void AGeometryWindow::onNewConfigLoaded()
 {
     clearGeoMarkers();
     ClearTracks(false);
+    ShowAndFocus();
     on_pbShowGeometry_clicked();
 }
 
@@ -859,7 +859,7 @@ void AGeometryWindow::on_cbColor_toggled(bool checked)
 {
     ColorByMaterial = checked;
     //emit requestUpdateMaterialListWidget();
-    ShowGeometry(true, false);
+    ShowGeometry(false, false);
 }
 
 void AGeometryWindow::on_pbShowTracks_clicked()
@@ -1179,7 +1179,7 @@ void AGeometryWindow::on_pbClearTracks_clicked()
 {
     Geometry.GeoManager->ClearTracks();
     //Geometry.notifyRootServerGeometryChanged();
-    ShowGeometry(true, false);
+    ShowGeometry(false, false);
 }
 
 void AGeometryWindow::on_pbTop_clicked()
@@ -1250,7 +1250,7 @@ void AGeometryWindow::on_cbShowAxes_toggled(bool /*checked*/)
         TView *v = RasterWindow->fCanvas->GetView();
         v->ShowAxis(); //it actually toggles show<->hide
     }
-    else ShowGeometry(true, false);
+    else ShowGeometry(false, false);
 }
 
 void AGeometryWindow::Zoom(bool update)
@@ -1316,7 +1316,7 @@ void AGeometryWindow::doChangeLineWidth(int deltaWidth)
         tv->SetLineWidth(LWidth);
     }
     Geometry.changeLineWidthOfVolumes(deltaWidth);
-    ShowGeometry(true, false);
+    ShowGeometry(false, false);
 }
 
 void AGeometryWindow::redrawWebView(QString extraArguments)
@@ -1424,19 +1424,14 @@ void AGeometryWindow::on_cbLimitVisibility_clicked()
 {
     int Mode = ui->cobViewer->currentIndex(); // 0 - standard, 1 - jsroot
     if (Mode == 0)
-        ShowGeometry(true, false);
+        ShowGeometry(false, false);
     else
         redrawWebView();
 }
 
 void AGeometryWindow::on_sbLimitVisibility_editingFinished()
 {
-    ui->sbLimitVisibility->blockSignals(true);
-
-    ui->sbLimitVisibility->clearFocus();
     on_cbLimitVisibility_clicked();
-
-    ui->sbLimitVisibility->blockSignals(false);
 }
 
 void AGeometryWindow::on_cobViewType_currentIndexChanged(int index)
@@ -1544,7 +1539,7 @@ void AGeometryWindow::on_pbClearMarkers_clicked()
 {
     clearGeoMarkers();
     //on_pbShowGeometry_clicked();
-    ShowGeometry(true, false);
+    ShowGeometry(false, false);
 }
 
 void AGeometryWindow::showParticleMonIndexes()
@@ -1672,18 +1667,18 @@ void AGeometryWindow::on_pbShowNumbers_clicked()
 
 void AGeometryWindow::on_cbWireFrame_clicked(bool)
 {
-    ShowGeometry(true, false);
+    ShowGeometry(false, false);
 }
 
 void AGeometryWindow::on_sbTransparency_editingFinished()
 {
-    ShowGeometry(true, false);
+    if (UseJSRoot) ShowGeometry(false, false);
 }
 
 void AGeometryWindow::on_cbShowTop_clicked(bool checked)
 {
     Geometry.Top->SetVisibility(checked);
-    ShowGeometry(true, false);
+    ShowGeometry(false, false);
 /*
     int Mode = ui->cobViewer->currentIndex(); // 0 - standard, 1 - jsroot
     if (Mode == 0)

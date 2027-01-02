@@ -229,6 +229,7 @@ private:
 
     //event viewer
     void fillEvTabViewRecord(QTreeWidgetItem * item, const AParticleTrackingRecord * pr, int ExpansionLevel) const;
+    void doShowEvent(bool activateGeometry);
     void EV_showTree();  // !!!***
     void doProcessExpandedStatus(QTreeWidgetItem *item, int &counter, bool bStore);
     void updatePTHistoryBinControl();
