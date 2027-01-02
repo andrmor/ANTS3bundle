@@ -23,7 +23,8 @@ private:
     // rectangle perpendicular to the axis at axialOffset; halfSizes are the box half sizes in X, Y, Z
     static void formRectangle(const double * center, const double * halfSizes, int axis, double axialOffset, int lineWidth = 3);
 
-    static void plotFlood();
+    static AGeoMarkerClass * plotPoint(const double * position);
+    static AGeoMarkerClass * plotFlood();
 };
 
 #endif // APHOTONSOURCEPLOTTER_H

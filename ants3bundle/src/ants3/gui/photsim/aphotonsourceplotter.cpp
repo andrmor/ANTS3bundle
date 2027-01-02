@@ -73,7 +73,14 @@ void APhotonSourcePlotter::formRectangle(const double * center, const double * h
     }
 }
 
-void APhotonSourcePlotter::plotFlood()
+AGeoMarkerClass * APhotonSourcePlotter::plotPoint(const double * position)
+{
+    AGeoMarkerClass * marks = new AGeoMarkerClass(EGeoMarkerType::PrimarySource, 3, 3, 51);
+    marks->SetNextPoint(position[0], position[1], position[2]);
+    return marks;
+}
+
+AGeoMarkerClass * APhotonSourcePlotter::plotFlood()
 {
     const AFloodSettings & fs = APhotonSimHub::getConstInstance().Settings.BombSet.FloodSettings;
     const double center[3] = {fs.X0, fs.Y0, fs.Z0};
@@ -83,6 +90,8 @@ void APhotonSourcePlotter::plotFlood()
     {
     case AFloodSettings::Box :
     {
+        if (fs.SizeX == 0 && fs.SizeY == 0 && fs.SizeZ == 0) return plotPoint(center);
+
         const double half[3] = {0.5 * fs.SizeX, 0.5 * fs.SizeY, 0.5 * fs.SizeZ};
         // two faces perpendicular to Z plus the four vertical edges (a single rectangle if SizeZ = 0)
         formRectangle(center, half, 2, -half[2]);
@@ -114,6 +123,20 @@ void APhotonSourcePlotter::plotFlood()
         const double halfL = 0.5 * fs.Length;
         const double rOut  = 0.5 * fs.OuterDiameter;
         const double rIn   = 0.5 * fs.InnerDiameter;
+        if (fs.OuterDiameter == 0 && fs.InnerDiameter == 0)
+        {
+            if (fs.Length == 0) return plotPoint(center);
+
+            TVirtualGeoTrack * track = createTrack();
+            for (double offset : {-halfL, halfL})
+            {
+                double r[3];
+                floodLocalToGlobal(center, axis, 0, 0, offset, r);
+                track->AddPoint(r[0], r[1], r[2], 0);
+            }
+            break;
+        }
+
         for (double offset : {-halfL, halfL})
         {
             formCircle(rOut, center, axis, offset);
@@ -130,6 +153,8 @@ void APhotonSourcePlotter::plotFlood()
     }
     case AFloodSettings::Sphere :
     {
+        if (fs.SphereOuterDiameter == 0 && fs.SphereInnerDiameter == 0) return plotPoint(center);
+
         for (int axis = 0; axis < 3; axis++)
         {
             formCircle(0.5 * fs.SphereOuterDiameter, center, axis, 0);
@@ -138,6 +163,7 @@ void APhotonSourcePlotter::plotFlood()
         break;
     }
     }
+    return nullptr;
 }
 
 AGeoMarkerClass * APhotonSourcePlotter::plotSource()
@@ -146,11 +172,7 @@ AGeoMarkerClass * APhotonSourcePlotter::plotSource()
     switch (bombSet.GenerationMode)
     {
     case EBombGen::Single:
-    {
-        AGeoMarkerClass * marks = new AGeoMarkerClass(EGeoMarkerType::PrimarySource, 3, 3, 51);
-        marks->SetNextPoint(bombSet.SingleSettings.Position[0], bombSet.SingleSettings.Position[1], bombSet.SingleSettings.Position[2]);
-        return marks;
-    }
+        return plotPoint(bombSet.SingleSettings.Position);
     case EBombGen::Grid:
     {
         AGeoMarkerClass * marks = new AGeoMarkerClass(EGeoMarkerType::PrimarySource, 3, 3, 51);
@@ -215,8 +237,7 @@ AGeoMarkerClass * APhotonSourcePlotter::plotSource()
         return marks;
     }
     case EBombGen::Flood :
-        plotFlood();
-        return nullptr;
+        return plotFlood();
     default: break;
     }
     return nullptr;
