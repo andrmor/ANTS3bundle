@@ -221,6 +221,7 @@ void AGeoTreeWin::onRequestShowMonitorActiveDirection(const AGeoObject * mon)
 
     TGeoManager * GeoManager = Geometry.GeoManager;
     GeoManager->ClearTracks();
+    emit requestShowGeometry(true, true, true);
 
     for (const AMonitorData * MonData : Mons)
     {
@@ -277,7 +278,6 @@ void AGeoTreeWin::onRequestShowMonitorActiveDirection(const AGeoObject * mon)
         }
     }
 
-    emit requestShowGeometry(true, true, true);
     emit requestShowTracks();
 }
 
